@@ -1,3 +1,144 @@
 <resources>
-    <string name="app_name">ProjectPAM</string>
+    <string name="app_name">ClassMU</string>
+    <string name="app_tagline">Info &amp; Broadcast Perkuliahan</string>
+
+    <!-- Common -->
+    <string name="action_back">Kembali</string>
+    <string name="action_logout">Keluar</string>
+    <string name="action_search">Cari</string>
+    <string name="action_clear_search">Hapus pencarian</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_save_changes">Simpan Perubahan</string>
+    <string name="filter_all">Semua</string>
+    <string name="label_pinned">Disematkan</string>
+    <string name="time_just_now">Baru saja</string>
+    <string name="default_prodi">Teknologi Informasi</string>
+
+    <!-- Roles -->
+    <string name="role_mahasiswa">Mahasiswa</string>
+    <string name="role_dosen">Dosen</string>
+    <string name="role_admin">Admin</string>
+
+    <!-- Broadcast Categories -->
+    <string name="category_penting">Penting</string>
+    <string name="category_jadwal">Jadwal</string>
+    <string name="category_tugas">Tugas</string>
+    <string name="category_pengumuman">Pengumuman</string>
+
+    <!-- Login Screen -->
+    <string name="login_title">Masuk ke akun Anda</string>
+    <string name="login_subtitle">Gunakan NIM, NIDN, atau email kampus yang terdaftar untuk melihat informasi perkuliahan.</string>
+    <string name="login_identifier_label">NIM / NIDN / Email</string>
+    <string name="login_identifier_placeholder">Contoh: 20240140260 atau email kampus</string>
+    <string name="login_password_label">Kata Sandi</string>
+    <string name="login_password_placeholder">Masukkan kata sandi</string>
+    <string name="login_show_password">Tampilkan sandi</string>
+    <string name="login_hide_password">Sembunyikan sandi</string>
+    <string name="login_button">Masuk</string>
+    <string name="login_error_empty_identifier">Masukkan NIM, NIDN, atau email terlebih dahulu.</string>
+    <string name="login_error_empty_password">Kata sandi tidak boleh kosong.</string>
+    <string name="login_error_not_found">Akun tidak ditemukan. Coba akses cepat role di bawah untuk pratinjau UI.</string>
+    <string name="login_preview_divider">PRATINJAU ROLE</string>
+    <string name="login_preview_mahasiswa_desc">Lihat daftar informasi dan pengumuman mata kuliah</string>
+    <string name="login_preview_dosen_desc">Buat dan kirim pesan info perkuliahan yang diampu</string>
+    <string name="login_preview_admin_desc">Kelola daftar akun mahasiswa, dosen, dan status user</string>
+
+    <!-- Mahasiswa Screen -->
+    <string name="mahasiswa_tab_info">Info Kuliah</string>
+    <string name="mahasiswa_tab_courses">Mata Kuliah</string>
+    <string name="mahasiswa_header_info">Info Perkuliahan</string>
+    <string name="mahasiswa_unread_summary">%1$d pesan belum dibaca · %2$d mata kuliah</string>
+    <string name="mahasiswa_all_read_summary">Semua info sudah dibaca · %1$d mata kuliah</string>
+    <string name="mahasiswa_mark_all_read">Tandai dibaca</string>
+    <string name="mahasiswa_search_placeholder">Cari pengumuman, mata kuliah, atau dosen…</string>
+    <string name="mahasiswa_course_filter_chip">Filter kelas: %1$s</string>
+    <string name="mahasiswa_clear_course_filter">Hapus filter mata kuliah</string>
+    <string name="mahasiswa_empty_title">Belum ada informasi</string>
+    <string name="mahasiswa_empty_subtitle">Tidak ditemukan pengumuman yang sesuai dengan filter saat ini.</string>
+    <string name="mahasiswa_courses_title">Mata Kuliah Diikuti</string>
+    <string name="mahasiswa_courses_subtitle">Pilih mata kuliah untuk melihat riwayat info dari dosen pengampu.</string>
+    <string name="mahasiswa_course_new_count">%1$d baru</string>
+    <string name="mahasiswa_course_info_count">%1$d info</string>
+
+    <!-- Broadcast Detail Screen -->
+    <string name="detail_title">Detail Informasi</string>
+    <string name="detail_sent_at">Dikirim %1$s</string>
+
+    <!-- Dosen Screen -->
+    <string name="dosen_subtitle_format">NIDN %1$s · Dosen Pengampu</string>
+    <string name="dosen_fab_create">Buat Pesan</string>
+    <string name="dosen_courses_title">Kelas yang Diampu</string>
+    <string name="dosen_courses_subtitle">Ketuk kelas untuk menyaring riwayat pesan broadcast.</string>
+    <string name="dosen_all_label">SEMUA</string>
+    <string name="dosen_all_classes">Semua Kelas</string>
+    <string name="dosen_courses_count">%1$d mata kuliah</string>
+    <string name="dosen_sent_count">%1$d pesan terkirim</string>
+    <string name="dosen_history_title">Riwayat Broadcast</string>
+    <string name="dosen_message_count">%1$d pesan</string>
+    <string name="dosen_search_placeholder">Cari judul atau isi broadcast…</string>
+    <string name="dosen_empty_title">Belum ada pesan broadcast</string>
+    <string name="dosen_empty_subtitle">Tekan tombol Buat Pesan untuk mengirim informasi ke kelas Anda.</string>
+    <string name="dosen_menu_options">Opsi pesan</string>
+    <string name="dosen_menu_pin">Sematkan di atas</string>
+    <string name="dosen_menu_unpin">Lepas sematan</string>
+    <string name="dosen_menu_delete">Hapus pesan</string>
+    <string name="dosen_delete_dialog_title">Hapus broadcast?</string>
+    <string name="dosen_delete_dialog_body">Pesan \"%1$s\" akan dihapus dari daftar informasi mahasiswa.</string>
+
+    <!-- Create Broadcast Screen -->
+    <string name="create_broadcast_title">Buat Pesan Broadcast</string>
+    <string name="create_broadcast_submit">Kirim ke Mahasiswa</string>
+    <string name="create_broadcast_target_course">Mata Kuliah Tujuan</string>
+    <string name="create_broadcast_category">Kategori Pesan</string>
+    <string name="create_broadcast_subject_label">Judul Informasi</string>
+    <string name="create_broadcast_subject_placeholder">Contoh: Perubahan jadwal praktikum minggu ini</string>
+    <string name="create_broadcast_body_label">Isi Pesan</string>
+    <string name="create_broadcast_body_placeholder">Tulis detail informasi perkuliahan untuk mahasiswa…</string>
+    <string name="create_broadcast_char_count">%1$d karakter</string>
+    <string name="create_broadcast_note_label">Catatan Waktu / Ruang (Opsional)</string>
+    <string name="create_broadcast_note_placeholder">Contoh: Selasa, 08:40 WIB · Lab TI-04</string>
+    <string name="create_broadcast_pin_title">Sematkan di bagian atas</string>
+    <string name="create_broadcast_pin_subtitle">Tampilkan pesan ini paling awal pada beranda mahasiswa.</string>
+
+    <!-- Admin Screen -->
+    <string name="admin_title">Manajemen User</string>
+    <string name="admin_subtitle_format">%1$s · Admin ClassMU</string>
+    <string name="admin_fab_add_user">Tambah User</string>
+    <string name="admin_stat_total">Total User</string>
+    <string name="admin_stat_mahasiswa">Mahasiswa</string>
+    <string name="admin_stat_dosen">Dosen</string>
+    <string name="admin_search_placeholder">Cari nama, NIM/NIDN, atau email…</string>
+    <string name="admin_empty_title">Pengguna tidak ditemukan</string>
+    <string name="admin_empty_subtitle">Ubah kata kunci pencarian atau filter role untuk melihat daftar user.</string>
+    <string name="admin_user_actions">Aksi user</string>
+    <string name="admin_menu_edit">Edit data</string>
+    <string name="admin_menu_deactivate">Nonaktifkan akun</string>
+    <string name="admin_menu_activate">Aktifkan akun</string>
+    <string name="admin_menu_delete">Hapus user</string>
+    <string name="admin_status_active">Aktif</string>
+    <string name="admin_status_inactive">Nonaktif</string>
+    <string name="admin_delete_dialog_title">Hapus akun user?</string>
+    <string name="admin_delete_dialog_body">Akun %1$s (%2$s) akan dihapus dari sistem ClassMU.</string>
+
+    <!-- Admin User Form Sheet -->
+    <string name="user_form_add_title">Tambah Pengguna Baru</string>
+    <string name="user_form_edit_title">Edit Data Pengguna</string>
+    <string name="user_form_subtitle">Lengkapi identitas akun untuk akses sistem ClassMU.</string>
+    <string name="user_form_role_label">Role Pengguna</string>
+    <string name="user_form_name_label">Nama Lengkap</string>
+    <string name="user_form_name_placeholder">Masukkan nama lengkap</string>
+    <string name="user_form_id_nim">NIM</string>
+    <string name="user_form_id_nidn">NIDN</string>
+    <string name="user_form_id_admin">ID Admin</string>
+    <string name="user_form_id_placeholder">Masukkan %1$s</string>
+    <string name="user_form_email_label">Email Kampus</string>
+    <string name="user_form_email_placeholder">nama@umy.ac.id</string>
+    <string name="user_form_prodi_label">Program Studi / Unit</string>
+    <string name="user_form_prodi_placeholder">Teknologi Informasi</string>
+    <string name="user_form_courses_label">Mata Kuliah Diampu (pisahkan koma)</string>
+    <string name="user_form_courses_placeholder">Pengembangan Aplikasi Mobile, RPL</string>
+    <string name="user_form_status_title">Status Akun Aktif</string>
+    <string name="user_form_status_subtitle">User nonaktif tidak dapat masuk ke aplikasi.</string>
+    <string name="user_form_submit_add">Tambahkan User</string>
 </resources>
