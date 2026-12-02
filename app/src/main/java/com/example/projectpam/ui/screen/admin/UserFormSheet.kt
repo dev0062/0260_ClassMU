@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -26,36 +27,69 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.data.model.UserModel
 import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.data.repository.UserSaveResult
 import com.example.projectpam.ui.components.FilterChipRow
-import java.util.UUID
+import com.example.projectpam.utils.ClassMuUtils
 
+/**
+ * Bottom Sheet Tambah & Edit User sesuai REQ-ADM-3 & REQ-ADM-4:
+ * - Password awal saat tambah user
+ * - Validasi duplikat NIM/NIDN dan Email dengan pesan error inline merah
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserFormSheet(
     initialUser: UserModel?,
     onDismiss: () -> Unit,
-    onSave: (UserModel) -> Unit
+    onSubmitAdd: suspend (
+        nama: String,
+        nomorInduk: String,
+        email: String,
+        password: String,
+        role: UserRole,
+        prodi: String,
+        isActive: Boolean
+    ) -> UserSaveResult,
+    onSubmitEdit: suspend (
+        userId: String,
+        nama: String,
+        nomorInduk: String,
+        email: String,
+        role: UserRole,
+        prodi: String,
+        isActive: Boolean
+    ) -> UserSaveResult
 ) {
+    val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val defaultProdi = stringResource(R.string.default_prodi)
+    val isAddMode = initialUser == null
 
     var nama by remember(initialUser) { mutableStateOf(initialUser?.nama ?: "") }
     var role by remember(initialUser) { mutableStateOf(initialUser?.role ?: UserRole.MAHASISWA) }
     var nomorInduk by remember(initialUser) { mutableStateOf(initialUser?.nomorInduk ?: "") }
     var email by remember(initialUser) { mutableStateOf(initialUser?.email ?: "") }
+    var password by remember(initialUser) { mutableStateOf("") }
     var prodi by remember(initialUser) { mutableStateOf(initialUser?.prodi ?: defaultProdi) }
-    var matkulText by remember(initialUser) {
-        mutableStateOf(initialUser?.mataKuliahDiampu?.joinToString(", ") ?: "")
-    }
     var isActive by remember(initialUser) { mutableStateOf(initialUser?.isActive ?: true) }
+
+    var nameErrorRes by remember { mutableStateOf<Int?>(null) }
+    var idErrorRes by remember { mutableStateOf<Int?>(null) }
+    var emailErrorRes by remember { mutableStateOf<Int?>(null) }
+    var passwordErrorRes by remember { mutableStateOf<Int?>(null) }
 
     val idLabel = stringResource(
         when (role) {
@@ -65,7 +99,39 @@ fun UserFormSheet(
         }
     )
 
-    val isValid = nama.isNotBlank() && nomorInduk.isNotBlank() && email.isNotBlank()
+    fun handleSubmit() {
+        nameErrorRes = if (nama.isBlank()) R.string.user_form_error_name else null
+        idErrorRes = if (nomorInduk.isBlank()) R.string.user_form_error_id_empty else null
+        emailErrorRes = when {
+            email.isBlank() -> R.string.user_form_error_email_empty
+            !ClassMuUtils.isValidEmail(email) -> R.string.user_form_error_email_invalid
+            else -> null
+        }
+        passwordErrorRes = if (isAddMode && password.trim().length < ClassMuUtils.MIN_PASSWORD_LENGTH) {
+            R.string.user_form_error_password
+        } else {
+            null
+        }
+
+        if (nameErrorRes != null || idErrorRes != null || emailErrorRes != null || passwordErrorRes != null) {
+            return
+        }
+
+        val cleanProdi = prodi.trim().ifBlank { defaultProdi }
+        coroutineScope.launch {
+            val result = if (isAddMode) {
+                onSubmitAdd(nama, nomorInduk, email, password.trim(), role, cleanProdi, isActive)
+            } else {
+                onSubmitEdit(initialUser.id, nama, nomorInduk, email, role, cleanProdi, isActive)
+            }
+
+            when (result) {
+                UserSaveResult.DuplicateIdentifier -> idErrorRes = R.string.user_form_error_id_duplicate
+                UserSaveResult.DuplicateEmail -> emailErrorRes = R.string.user_form_error_email_duplicate
+                is UserSaveResult.Success -> Unit
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -84,11 +150,7 @@ fun UserFormSheet(
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
                     text = stringResource(
-                        if (initialUser == null) {
-                            R.string.user_form_add_title
-                        } else {
-                            R.string.user_form_edit_title
-                        }
+                        if (isAddMode) R.string.user_form_add_title else R.string.user_form_edit_title
                     ),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface
@@ -124,36 +186,56 @@ fun UserFormSheet(
                 FormField(
                     label = stringResource(R.string.user_form_name_label),
                     value = nama,
-                    onValueChange = { nama = it },
-                    placeholder = stringResource(R.string.user_form_name_placeholder)
+                    onValueChange = {
+                        nama = it
+                        nameErrorRes = null
+                    },
+                    placeholder = stringResource(R.string.user_form_name_placeholder),
+                    errorText = nameErrorRes?.let { stringResource(it) }
                 )
                 FormField(
                     label = idLabel,
                     value = nomorInduk,
-                    onValueChange = { nomorInduk = it },
-                    placeholder = stringResource(R.string.user_form_id_placeholder, idLabel)
+                    onValueChange = {
+                        nomorInduk = it
+                        idErrorRes = null
+                    },
+                    placeholder = stringResource(R.string.user_form_id_placeholder, idLabel),
+                    errorText = idErrorRes?.let { stringResource(it) }
                 )
                 FormField(
                     label = stringResource(R.string.user_form_email_label),
                     value = email,
-                    onValueChange = { email = it },
-                    placeholder = stringResource(R.string.user_form_email_placeholder)
+                    onValueChange = {
+                        email = it
+                        emailErrorRes = null
+                    },
+                    placeholder = stringResource(R.string.user_form_email_placeholder),
+                    keyboardType = KeyboardType.Email,
+                    errorText = emailErrorRes?.let { stringResource(it) }
                 )
+
+                if (isAddMode) {
+                    FormField(
+                        label = stringResource(R.string.user_form_password_label),
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            passwordErrorRes = null
+                        },
+                        placeholder = stringResource(R.string.user_form_password_placeholder),
+                        keyboardType = KeyboardType.Password,
+                        isPassword = true,
+                        errorText = passwordErrorRes?.let { stringResource(it) }
+                    )
+                }
+
                 FormField(
                     label = stringResource(R.string.user_form_prodi_label),
                     value = prodi,
                     onValueChange = { prodi = it },
                     placeholder = stringResource(R.string.user_form_prodi_placeholder)
                 )
-
-                if (role == UserRole.DOSEN) {
-                    FormField(
-                        label = stringResource(R.string.user_form_courses_label),
-                        value = matkulText,
-                        onValueChange = { matkulText = it },
-                        placeholder = stringResource(R.string.user_form_courses_placeholder)
-                    )
-                }
 
                 Row(
                     modifier = Modifier
@@ -183,28 +265,7 @@ fun UserFormSheet(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Button(
-                    onClick = {
-                        val matkulList = if (role == UserRole.DOSEN) {
-                            matkulText.split(",")
-                                .map { it.trim() }
-                                .filter { it.isNotBlank() }
-                        } else {
-                            emptyList()
-                        }
-                        onSave(
-                            UserModel(
-                                id = initialUser?.id ?: "u-${UUID.randomUUID().toString().take(6)}",
-                                nama = nama.trim(),
-                                nomorInduk = nomorInduk.trim(),
-                                email = email.trim(),
-                                role = role,
-                                prodi = prodi.trim().ifBlank { defaultProdi },
-                                mataKuliahDiampu = matkulList,
-                                isActive = isActive
-                            )
-                        )
-                    },
-                    enabled = isValid,
+                    onClick = ::handleSubmit,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -216,7 +277,7 @@ fun UserFormSheet(
                 ) {
                     Text(
                         text = stringResource(
-                            if (initialUser == null) {
+                            if (isAddMode) {
                                 R.string.user_form_submit_add
                             } else {
                                 R.string.action_save_changes
@@ -235,7 +296,10 @@ private fun FormField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String
+    placeholder: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isPassword: Boolean = false,
+    errorText: String? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(
@@ -247,7 +311,14 @@ private fun FormField(
             value = value,
             onValueChange = onValueChange,
             placeholder = { Text(placeholder) },
+            isError = errorText != null,
             singleLine = true,
+            visualTransformation = if (isPassword) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -255,5 +326,12 @@ private fun FormField(
             ),
             modifier = Modifier.fillMaxWidth()
         )
+        if (errorText != null) {
+            Text(
+                text = errorText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }
