@@ -10,65 +10,169 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.example.projectpam.data.model.UserRole
 
-private val LightColorScheme = lightColorScheme(
-    primary = EmeraldPrimary,
-    onPrimary = Color.White,
-    primaryContainer = EmeraldSoft,
-    onPrimaryContainer = EmeraldPrimary,
-    secondary = EmeraldMuted,
-    onSecondary = Color.White,
-    secondaryContainer = SurfaceSubtle,
-    onSecondaryContainer = InkPrimary,
-    tertiary = InfoAmber,
-    onTertiary = Color.White,
-    tertiaryContainer = InfoAmberBg,
-    onTertiaryContainer = InfoAmber,
-    background = PaperBackground,
-    onBackground = InkPrimary,
-    surface = CardSurface,
-    onSurface = InkPrimary,
-    surfaceVariant = SurfaceSubtle,
-    onSurfaceVariant = InkSecondary,
-    outline = BorderStrong,
-    outlineVariant = BorderHairline,
-    error = UrgentRed,
-    onError = Color.White,
-    errorContainer = UrgentRedBg,
-    onErrorContainer = UrgentRed
-)
+private fun lightSchemeFor(role: UserRole?) = when (role) {
+    UserRole.DOSEN -> lightColorScheme(
+        primary = TealPrimary,
+        onPrimary = Color.White,
+        primaryContainer = TealSoft,
+        onPrimaryContainer = TealPrimary,
+        secondary = TealMuted,
+        onSecondary = Color.White,
+        secondaryContainer = SurfaceSubtle,
+        onSecondaryContainer = InkPrimary,
+        tertiary = CategoryTugasFg,
+        onTertiary = Color.White,
+        tertiaryContainer = CategoryTugasBg,
+        onTertiaryContainer = CategoryTugasFg,
+        background = PaperBackground,
+        onBackground = InkPrimary,
+        surface = CardSurface,
+        onSurface = InkPrimary,
+        surfaceVariant = SurfaceSubtle,
+        onSurfaceVariant = InkSecondary,
+        outline = BorderStrong,
+        outlineVariant = BorderHairline,
+        error = ErrorRed,
+        onError = Color.White,
+        errorContainer = ErrorRedBg,
+        onErrorContainer = ErrorRed
+    )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = DarkOnPrimary,
-    primaryContainer = Color(0xFF173D28),
-    onPrimaryContainer = DarkPrimary,
-    secondary = Color(0xFF93C5AA),
-    onSecondary = DarkOnPrimary,
-    secondaryContainer = DarkSurfaceSubtle,
-    onSecondaryContainer = DarkInkPrimary,
-    tertiary = Color(0xFFFBBF24),
-    onTertiary = Color(0xFF2D1B00),
-    background = DarkBackground,
-    onBackground = DarkInkPrimary,
-    surface = DarkSurface,
-    onSurface = DarkInkPrimary,
-    surfaceVariant = DarkSurfaceSubtle,
-    onSurfaceVariant = DarkInkSecondary,
-    outline = Color(0xFF3E4D44),
-    outlineVariant = DarkBorder,
-    error = Color(0xFFF87171),
-    onError = Color(0xFF3B0909),
-    errorContainer = Color(0xFF4C1414),
-    onErrorContainer = Color(0xFFFECACA)
-)
+    UserRole.ADMIN -> lightColorScheme(
+        primary = SlateAdminPrimary,
+        onPrimary = Color.White,
+        primaryContainer = SlateAdminSoft,
+        onPrimaryContainer = SlateAdminPrimary,
+        secondary = SlateAdminMuted,
+        onSecondary = Color.White,
+        secondaryContainer = SurfaceSubtle,
+        onSecondaryContainer = InkPrimary,
+        tertiary = NavyPrimary,
+        onTertiary = Color.White,
+        tertiaryContainer = NavySoft,
+        onTertiaryContainer = NavyPrimary,
+        background = PaperBackground,
+        onBackground = InkPrimary,
+        surface = CardSurface,
+        onSurface = InkPrimary,
+        surfaceVariant = SurfaceSubtle,
+        onSurfaceVariant = InkSecondary,
+        outline = BorderStrong,
+        outlineVariant = BorderHairline,
+        error = ErrorRed,
+        onError = Color.White,
+        errorContainer = ErrorRedBg,
+        onErrorContainer = ErrorRed
+    )
+
+    UserRole.MAHASISWA, null -> lightColorScheme(
+        primary = NavyPrimary,
+        onPrimary = Color.White,
+        primaryContainer = NavySoft,
+        onPrimaryContainer = NavyPrimary,
+        secondary = NavyMuted,
+        onSecondary = Color.White,
+        secondaryContainer = SurfaceSubtle,
+        onSecondaryContainer = InkPrimary,
+        tertiary = CategoryTugasFg,
+        onTertiary = Color.White,
+        tertiaryContainer = CategoryTugasBg,
+        onTertiaryContainer = CategoryTugasFg,
+        background = PaperBackground,
+        onBackground = InkPrimary,
+        surface = CardSurface,
+        onSurface = InkPrimary,
+        surfaceVariant = SurfaceSubtle,
+        onSurfaceVariant = InkSecondary,
+        outline = BorderStrong,
+        outlineVariant = BorderHairline,
+        error = ErrorRed,
+        onError = Color.White,
+        errorContainer = ErrorRedBg,
+        onErrorContainer = ErrorRed
+    )
+}
+
+private fun darkSchemeFor(role: UserRole?) = when (role) {
+    UserRole.DOSEN -> darkColorScheme(
+        primary = DarkTealPrimary,
+        onPrimary = DarkOnPrimary,
+        primaryContainer = Color(0xFF134E4A),
+        onPrimaryContainer = DarkTealPrimary,
+        secondary = Color(0xFF99F6E4),
+        onSecondary = DarkOnPrimary,
+        secondaryContainer = DarkSurfaceSubtle,
+        onSecondaryContainer = DarkInkPrimary,
+        background = DarkBackground,
+        onBackground = DarkInkPrimary,
+        surface = DarkSurface,
+        onSurface = DarkInkPrimary,
+        surfaceVariant = DarkSurfaceSubtle,
+        onSurfaceVariant = DarkInkSecondary,
+        outline = Color(0xFF475569),
+        outlineVariant = DarkBorder,
+        error = Color(0xFFF87171),
+        onError = Color(0xFF450A0A),
+        errorContainer = Color(0xFF7F1D1D),
+        onErrorContainer = Color(0xFFFECACA)
+    )
+
+    UserRole.ADMIN -> darkColorScheme(
+        primary = DarkSlatePrimary,
+        onPrimary = DarkOnPrimary,
+        primaryContainer = Color(0xFF334155),
+        onPrimaryContainer = DarkSlatePrimary,
+        secondary = Color(0xFF94A3B8),
+        onSecondary = DarkOnPrimary,
+        secondaryContainer = DarkSurfaceSubtle,
+        onSecondaryContainer = DarkInkPrimary,
+        background = DarkBackground,
+        onBackground = DarkInkPrimary,
+        surface = DarkSurface,
+        onSurface = DarkInkPrimary,
+        surfaceVariant = DarkSurfaceSubtle,
+        onSurfaceVariant = DarkInkSecondary,
+        outline = Color(0xFF475569),
+        outlineVariant = DarkBorder,
+        error = Color(0xFFF87171),
+        onError = Color(0xFF450A0A),
+        errorContainer = Color(0xFF7F1D1D),
+        onErrorContainer = Color(0xFFFECACA)
+    )
+
+    UserRole.MAHASISWA, null -> darkColorScheme(
+        primary = DarkNavyPrimary,
+        onPrimary = DarkOnPrimary,
+        primaryContainer = Color(0xFF1E3A8A),
+        onPrimaryContainer = DarkNavyPrimary,
+        secondary = Color(0xFFBFDBFE),
+        onSecondary = DarkOnPrimary,
+        secondaryContainer = DarkSurfaceSubtle,
+        onSecondaryContainer = DarkInkPrimary,
+        background = DarkBackground,
+        onBackground = DarkInkPrimary,
+        surface = DarkSurface,
+        onSurface = DarkInkPrimary,
+        surfaceVariant = DarkSurfaceSubtle,
+        onSurfaceVariant = DarkInkSecondary,
+        outline = Color(0xFF475569),
+        outlineVariant = DarkBorder,
+        error = Color(0xFFF87171),
+        onError = Color(0xFF450A0A),
+        errorContainer = Color(0xFF7F1D1D),
+        onErrorContainer = Color(0xFFFECACA)
+    )
+}
 
 @Composable
 fun ProjectPAMTheme(
+    activeRole: UserRole? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = if (darkTheme) darkSchemeFor(activeRole) else lightSchemeFor(activeRole)
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
