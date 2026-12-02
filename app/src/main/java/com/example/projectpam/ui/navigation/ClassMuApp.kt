@@ -1,18 +1,24 @@
 package com.example.projectpam.ui.navigation
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
-import com.example.projectpam.data.model.BroadcastMessage
-import com.example.projectpam.data.model.UserModel
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.projectpam.data.model.UserRole
 import com.example.projectpam.ui.screen.admin.AdminHomeScreen
 import com.example.projectpam.ui.screen.auth.LoginScreen
@@ -20,209 +26,269 @@ import com.example.projectpam.ui.screen.dosen.CreateBroadcastScreen
 import com.example.projectpam.ui.screen.dosen.DosenHomeScreen
 import com.example.projectpam.ui.screen.mahasiswa.BroadcastDetailScreen
 import com.example.projectpam.ui.screen.mahasiswa.MahasiswaHomeScreen
-import java.util.UUID
+import com.example.projectpam.ui.screen.onboarding.OnboardingScreen
+import com.example.projectpam.ui.theme.ProjectPAMTheme
+import com.example.projectpam.viewmodel.ClassMuViewModel
+import com.example.projectpam.viewmodel.PenyediaViewModel
 
-private sealed interface AppRoute {
-    data object Login : AppRoute
-    data object MahasiswaHome : AppRoute
-    data object DosenHome : AppRoute
-    data object CreateBroadcast : AppRoute
-    data object AdminHome : AppRoute
-    data class BroadcastDetail(val messageId: String, val returnTo: AppRoute) : AppRoute
+/**
+ * Entry Navigasi utama ClassMU (selaras pola PetaNavigasi / HostNavigasi Praktikum 8 & 10).
+ */
+@Composable
+fun ClassMuApp(
+    navController: NavHostController = rememberNavController(),
+    viewModel: ClassMuViewModel = viewModel(factory = PenyediaViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(uiState.snackbarMessageRes) {
+        val messageRes = uiState.snackbarMessageRes
+        if (messageRes != null) {
+            snackbarHostState.showSnackbar(context.getString(messageRes))
+            viewModel.clearSnackbar()
+        }
+    }
+
+    ProjectPAMTheme(activeRole = uiState.currentUser?.role) {
+        if (!uiState.isReady) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return@ProjectPAMTheme
+        }
+
+        val startDestination = remember(uiState.isReady) {
+            when {
+                !uiState.hasCompletedOnboarding -> DestinasiOnboarding.route
+                uiState.currentUser == null -> DestinasiLogin.route
+                else -> routeForRole(uiState.currentUser!!.role)
+            }
+        }
+
+        HostNavigasi(
+            navController = navController,
+            startDestination = startDestination,
+            viewModel = viewModel,
+            snackbarHostState = snackbarHostState
+        )
+    }
+}
+
+private fun routeForRole(role: UserRole): String = when (role) {
+    UserRole.MAHASISWA -> DestinasiMahasiswa.route
+    UserRole.DOSEN -> DestinasiDosen.route
+    UserRole.ADMIN -> DestinasiAdmin.route
 }
 
 @Composable
-fun ClassMuApp() {
-    val users = remember { mutableStateListOf(*DummyData.initialUsers.toTypedArray()) }
-    val broadcasts = remember { mutableStateListOf(*DummyData.initialBroadcasts.toTypedArray()) }
-    val courses = remember { DummyData.initialCourses }
-    val justNowLabel = stringResource(R.string.time_just_now)
+fun HostNavigasi(
+    navController: NavHostController,
+    startDestination: String,
+    viewModel: ClassMuViewModel,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
 
-    var currentUser by remember { mutableStateOf<UserModel?>(null) }
-    var currentRoute by remember { mutableStateOf<AppRoute>(AppRoute.Login) }
-
-    fun navigateForUser(user: UserModel) {
-        currentUser = user
-        currentRoute = when (user.role) {
-            UserRole.MAHASISWA -> AppRoute.MahasiswaHome
-            UserRole.DOSEN -> AppRoute.DosenHome
-            UserRole.ADMIN -> AppRoute.AdminHome
+    fun navigateRoot(route: String) {
+        navController.navigate(route) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
         }
     }
 
-    fun logout() {
-        currentUser = null
-        currentRoute = AppRoute.Login
-    }
-
-    when (val route = currentRoute) {
-        is AppRoute.BroadcastDetail -> {
-            BackHandler { currentRoute = route.returnTo }
-        }
-        AppRoute.CreateBroadcast -> {
-            BackHandler { currentRoute = AppRoute.DosenHome }
-        }
-        else -> Unit
-    }
-
-    Crossfade(targetState = currentRoute, label = "ClassMuRoute") { route ->
-        when (route) {
-            AppRoute.Login -> {
-                LoginScreen(
-                    onLoginWithRole = { role ->
-                        val matched = users.firstOrNull { it.role == role && it.isActive }
-                            ?: users.firstOrNull { it.role == role }
-                        if (matched != null) {
-                            navigateForUser(matched)
-                        }
-                    },
-                    onLoginWithIdentifier = { input ->
-                        val matched = users.firstOrNull {
-                            it.isActive && (
-                                it.nomorInduk.equals(input, ignoreCase = true) ||
-                                    it.email.equals(input, ignoreCase = true) ||
-                                    it.nama.equals(input, ignoreCase = true)
-                                )
-                        }
-                        if (matched != null) {
-                            navigateForUser(matched)
-                            true
-                        } else {
-                            false
-                        }
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier
+    ) {
+        composable(DestinasiOnboarding.route) {
+            OnboardingScreen(
+                onFinish = {
+                    viewModel.completeOnboarding()
+                    val user = uiState.currentUser
+                    if (user != null) {
+                        navigateRoot(routeForRole(user.role))
+                    } else {
+                        navigateRoot(DestinasiLogin.route)
                     }
-                )
-            }
+                }
+            )
+        }
 
-            AppRoute.MahasiswaHome -> {
-                val user = currentUser ?: users.first { it.role == UserRole.MAHASISWA }
-                MahasiswaHomeScreen(
-                    currentUser = user,
-                    broadcasts = broadcasts,
-                    courses = courses,
-                    onBroadcastClick = { message ->
-                        val idx = broadcasts.indexOfFirst { it.id == message.id }
-                        if (idx != -1 && !broadcasts[idx].isRead) {
-                            broadcasts[idx] = broadcasts[idx].copy(isRead = true)
-                        }
-                        currentRoute = AppRoute.BroadcastDetail(
-                            messageId = message.id,
-                            returnTo = AppRoute.MahasiswaHome
-                        )
-                    },
-                    onMarkAllRead = {
-                        for (i in broadcasts.indices) {
-                            if (!broadcasts[i].isRead) {
-                                broadcasts[i] = broadcasts[i].copy(isRead = true)
-                            }
-                        }
-                    },
-                    onLogout = ::logout
-                )
-            }
-
-            AppRoute.DosenHome -> {
-                val user = currentUser ?: users.first { it.role == UserRole.DOSEN }
-                val taughtCourses = courses.filter { it.namaDosen == user.nama }
-                    .ifEmpty { courses.take(2) }
-                DosenHomeScreen(
-                    currentUser = user,
-                    taughtCourses = taughtCourses,
-                    broadcasts = broadcasts,
-                    onBroadcastClick = { message ->
-                        currentRoute = AppRoute.BroadcastDetail(
-                            messageId = message.id,
-                            returnTo = AppRoute.DosenHome
-                        )
-                    },
-                    onCreateBroadcastClick = {
-                        currentRoute = AppRoute.CreateBroadcast
-                    },
-                    onTogglePin = { messageId ->
-                        val idx = broadcasts.indexOfFirst { it.id == messageId }
-                        if (idx != -1) {
-                            broadcasts[idx] = broadcasts[idx].copy(isPinned = !broadcasts[idx].isPinned)
-                        }
-                    },
-                    onDeleteBroadcast = { messageId ->
-                        broadcasts.removeAll { it.id == messageId }
-                    },
-                    onLogout = ::logout
-                )
-            }
-
-            AppRoute.CreateBroadcast -> {
-                val user = currentUser ?: users.first { it.role == UserRole.DOSEN }
-                val taughtCourses = courses.filter { it.namaDosen == user.nama }
-                    .ifEmpty { courses.take(2) }
-                CreateBroadcastScreen(
-                    taughtCourses = taughtCourses,
-                    onBack = { currentRoute = AppRoute.DosenHome },
-                    onSubmit = { course, category, judul, isi, infoTambahan, isPinned ->
-                        broadcasts.add(
-                            index = 0,
-                            element = BroadcastMessage(
-                                id = "bc-${UUID.randomUUID().toString().take(6)}",
-                                judul = judul,
-                                isi = isi,
-                                kodeMatkul = course.kode,
-                                namaMatkul = course.nama,
-                                kelas = course.kelas,
-                                namaDosen = user.nama,
-                                dosenId = user.id,
-                                waktuKirim = justNowLabel,
-                                kategori = category,
-                                infoTambahan = infoTambahan,
-                                isPinned = isPinned,
-                                isRead = false
-                            )
-                        )
-                        currentRoute = AppRoute.DosenHome
-                    }
-                )
-            }
-
-            AppRoute.AdminHome -> {
-                val user = currentUser ?: users.first { it.role == UserRole.ADMIN }
-                AdminHomeScreen(
-                    currentUser = user,
-                    users = users,
-                    onAddUser = { newUser ->
-                        users.add(0, newUser)
-                    },
-                    onUpdateUser = { updated ->
-                        val idx = users.indexOfFirst { it.id == updated.id }
-                        if (idx != -1) {
-                            users[idx] = updated
-                            if (currentUser?.id == updated.id) {
-                                currentUser = updated
-                            }
-                        }
-                    },
-                    onToggleUserActive = { userId ->
-                        val idx = users.indexOfFirst { it.id == userId }
-                        if (idx != -1) {
-                            users[idx] = users[idx].copy(isActive = !users[idx].isActive)
-                        }
-                    },
-                    onDeleteUser = { userId ->
-                        users.removeAll { it.id == userId }
-                    },
-                    onLogout = ::logout
-                )
-            }
-
-            is AppRoute.BroadcastDetail -> {
-                val message = broadcasts.firstOrNull { it.id == route.messageId }
-                if (message != null) {
-                    BroadcastDetailScreen(
-                        message = message,
-                        onBack = { currentRoute = route.returnTo }
-                    )
-                } else {
-                    currentRoute = route.returnTo
+        composable(DestinasiLogin.route) {
+            val demoAccounts = remember(uiState.users) {
+                buildList {
+                    uiState.users.firstOrNull { it.role == UserRole.MAHASISWA && it.isActive }?.let(::add)
+                    uiState.users.firstOrNull { it.role == UserRole.DOSEN && it.isActive }?.let(::add)
+                    uiState.users.firstOrNull { it.role == UserRole.ADMIN && it.isActive }?.let(::add)
+                    uiState.users.firstOrNull { !it.isActive }?.let(::add)
                 }
             }
+            LoginScreen(
+                demoAccounts = demoAccounts,
+                onLogin = { identifier, password ->
+                    val result = viewModel.login(identifier, password)
+                    if (result is com.example.projectpam.data.repository.AuthResult.Success) {
+                        navigateRoot(routeForRole(result.user.role))
+                    }
+                    result
+                },
+                onOpenOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                }
+            )
+        }
+
+        composable(DestinasiMahasiswa.route) {
+            val user = uiState.currentUser ?: return@composable
+            val takenCourses = viewModel.getCoursesForCurrentMahasiswa()
+            val feed = viewModel.getBroadcastsForCurrentMahasiswa()
+            MahasiswaHomeScreen(
+                currentUser = user,
+                broadcasts = feed,
+                courses = takenCourses,
+                isRefreshing = uiState.isRefreshing,
+                snackbarHostState = snackbarHostState,
+                onRefresh = { viewModel.refreshFeed() },
+                onBroadcastClick = { msg ->
+                    viewModel.markBroadcastRead(msg.id)
+                    navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
+                },
+                onMarkAllRead = { viewModel.markAllBroadcastsRead() },
+                onReplayOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                },
+                onLogout = {
+                    viewModel.logout()
+                    navigateRoot(DestinasiLogin.route)
+                }
+            )
+        }
+
+        composable(DestinasiDosen.route) {
+            val user = uiState.currentUser ?: return@composable
+            val taughtCourses = viewModel.getCoursesForCurrentDosen()
+            DosenHomeScreen(
+                currentUser = user,
+                taughtCourses = taughtCourses,
+                broadcasts = uiState.broadcasts,
+                snackbarHostState = snackbarHostState,
+                onBroadcastClick = { msg ->
+                    navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
+                },
+                onCreateBroadcastClick = {
+                    navController.navigate(DestinasiBroadcastEntry.route)
+                },
+                onEditBroadcastClick = { msg ->
+                    navController.navigate("${DestinasiBroadcastEdit.route}/${msg.id}")
+                },
+                onDeleteBroadcast = { id ->
+                    viewModel.deleteBroadcast(id)
+                },
+                onReplayOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                },
+                onLogout = {
+                    viewModel.logout()
+                    navigateRoot(DestinasiLogin.route)
+                }
+            )
+        }
+
+        composable(DestinasiAdmin.route) {
+            val user = uiState.currentUser ?: return@composable
+            AdminHomeScreen(
+                currentUser = user,
+                users = uiState.users,
+                snackbarHostState = snackbarHostState,
+                onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive ->
+                    viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive)
+                },
+                onUpdateUser = { userId, nama, nomorInduk, email, role, prodi, isActive ->
+                    viewModel.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
+                },
+                onToggleUserActive = { userId ->
+                    viewModel.toggleUserActive(userId)
+                },
+                onResetPassword = { userId, newPassword ->
+                    viewModel.resetUserPassword(userId, newPassword)
+                },
+                onDeleteUser = { userId ->
+                    viewModel.deleteUser(userId)
+                },
+                onReplayOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                },
+                onLogout = {
+                    viewModel.logout()
+                    navigateRoot(DestinasiLogin.route)
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiDetailBroadcast.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiDetailBroadcast.broadcastIdArg) {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val broadcastId = backStackEntry.arguments?.getString(DestinasiDetailBroadcast.broadcastIdArg)
+            val message = uiState.broadcasts.firstOrNull { it.id == broadcastId }
+            if (message != null) {
+                BroadcastDetailScreen(
+                    message = message,
+                    onBack = { navController.navigateUp() }
+                )
+            }
+        }
+
+        composable(DestinasiBroadcastEntry.route) {
+            val taughtCourses = viewModel.getCoursesForCurrentDosen()
+            CreateBroadcastScreen(
+                taughtCourses = taughtCourses,
+                editingMessage = null,
+                onBack = { navController.popBackStack() },
+                onSubmit = { course, category, judul, isi ->
+                    viewModel.createBroadcast(course, category, judul, isi)
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiBroadcastEdit.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiBroadcastEdit.broadcastIdArg) {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val broadcastId = backStackEntry.arguments?.getString(DestinasiBroadcastEdit.broadcastIdArg)
+            val editingMessage = uiState.broadcasts.firstOrNull { it.id == broadcastId }
+            val taughtCourses = viewModel.getCoursesForCurrentDosen()
+            CreateBroadcastScreen(
+                taughtCourses = taughtCourses,
+                editingMessage = editingMessage,
+                onBack = { navController.popBackStack() },
+                onSubmit = { course, category, judul, isi ->
+                    if (editingMessage != null) {
+                        viewModel.updateBroadcast(editingMessage.id, course, category, judul, isi)
+                    }
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }
