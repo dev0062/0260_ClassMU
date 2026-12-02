@@ -22,8 +22,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,20 +43,20 @@ import com.example.projectpam.R
 import com.example.projectpam.data.model.BroadcastCategory
 import com.example.projectpam.data.model.BroadcastMessage
 import com.example.projectpam.data.model.UserRole
-import com.example.projectpam.ui.theme.InfoAmber
-import com.example.projectpam.ui.theme.InfoAmberBg
+import com.example.projectpam.ui.theme.CategoryJadwalBg
+import com.example.projectpam.ui.theme.CategoryJadwalFg
+import com.example.projectpam.ui.theme.CategoryRuanganBg
+import com.example.projectpam.ui.theme.CategoryRuanganFg
+import com.example.projectpam.ui.theme.CategoryTugasBg
+import com.example.projectpam.ui.theme.CategoryTugasFg
+import com.example.projectpam.ui.theme.CategoryUmumBg
+import com.example.projectpam.ui.theme.CategoryUmumFg
 import com.example.projectpam.ui.theme.RoleAdminBg
 import com.example.projectpam.ui.theme.RoleAdminFg
 import com.example.projectpam.ui.theme.RoleDosenBg
 import com.example.projectpam.ui.theme.RoleDosenFg
 import com.example.projectpam.ui.theme.RoleMahasiswaBg
 import com.example.projectpam.ui.theme.RoleMahasiswaFg
-import com.example.projectpam.ui.theme.ScheduleGreen
-import com.example.projectpam.ui.theme.ScheduleGreenBg
-import com.example.projectpam.ui.theme.TaskBlue
-import com.example.projectpam.ui.theme.TaskBlueBg
-import com.example.projectpam.ui.theme.UrgentRed
-import com.example.projectpam.ui.theme.UrgentRedBg
 
 @Composable
 fun ClassMuLogoMark(
@@ -87,10 +85,10 @@ fun CategoryTag(
     modifier: Modifier = Modifier
 ) {
     val (bg, fg) = when (category) {
-        BroadcastCategory.PENTING -> UrgentRedBg to UrgentRed
-        BroadcastCategory.JADWAL -> ScheduleGreenBg to ScheduleGreen
-        BroadcastCategory.TUGAS -> TaskBlueBg to TaskBlue
-        BroadcastCategory.PENGUMUMAN -> InfoAmberBg to InfoAmber
+        BroadcastCategory.JADWAL -> CategoryJadwalBg to CategoryJadwalFg
+        BroadcastCategory.TUGAS -> CategoryTugasBg to CategoryTugasFg
+        BroadcastCategory.RUANGAN -> CategoryRuanganBg to CategoryRuanganFg
+        BroadcastCategory.UMUM -> CategoryUmumBg to CategoryUmumFg
     }
 
     Surface(
@@ -116,6 +114,22 @@ fun CategoryTag(
                 fontWeight = FontWeight.SemiBold
             )
         }
+    }
+}
+
+@Composable
+fun EditedTag(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Text(
+            text = stringResource(R.string.label_edited),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+        )
     }
 }
 
@@ -247,10 +261,10 @@ fun BroadcastCard(
     message: BroadcastMessage,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showUnreadDot: Boolean = true,
+    isUnread: Boolean = false,
     trailingAction: (@Composable () -> Unit)? = null
 ) {
-    val borderColor = if (message.isPinned) {
+    val borderColor = if (isUnread) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
     } else {
         MaterialTheme.colorScheme.outlineVariant
@@ -265,9 +279,7 @@ fun BroadcastCard(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, borderColor)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -279,23 +291,8 @@ fun BroadcastCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     CategoryTag(category = message.kategori)
-                    if (message.isPinned) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.PushPin,
-                                contentDescription = stringResource(R.string.label_pinned),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.label_pinned),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                    if (message.isEdited) {
+                        EditedTag()
                     }
                 }
 
@@ -303,7 +300,7 @@ fun BroadcastCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (showUnreadDot && !message.isRead) {
+                    if (isUnread) {
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
@@ -311,11 +308,6 @@ fun BroadcastCard(
                                 .background(MaterialTheme.colorScheme.primary)
                         )
                     }
-                    Text(
-                        text = message.waktuKirim,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     if (trailingAction != null) {
                         trailingAction()
                     }
@@ -352,43 +344,28 @@ fun BroadcastCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (!message.infoTambahan.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = message.infoTambahan,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(10.dp))
 
-            Text(
-                text = message.namaDosen,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = message.namaDosen,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = message.createdAt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
