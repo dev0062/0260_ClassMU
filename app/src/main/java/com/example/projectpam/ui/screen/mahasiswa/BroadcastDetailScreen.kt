@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,11 +34,16 @@ import com.example.projectpam.R
 import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.data.model.BroadcastMessage
 import com.example.projectpam.ui.components.CategoryTag
+import com.example.projectpam.ui.components.EditedTag
 import com.example.projectpam.ui.components.InitialsAvatar
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 import com.example.projectpam.ui.theme.RoleDosenBg
 import com.example.projectpam.ui.theme.RoleDosenFg
 
+/**
+ * Detail Pengumuman sesuai REQ-MHS-4:
+ * memuat Judul, Nama Mata Kuliah, Nama Dosen Pengirim, Kategori, Waktu Publikasi, status Diedit, dan Isi Pesan lengkap.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BroadcastDetailScreen(
@@ -92,26 +94,11 @@ fun BroadcastDetailScreen(
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CategoryTag(category = message.kategori)
-                        if (message.isPinned) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.PushPin,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.label_pinned),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                        if (message.isEdited) {
+                            EditedTag()
                         }
                     }
 
@@ -150,35 +137,15 @@ fun BroadcastDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = stringResource(R.string.detail_sent_at, message.waktuKirim),
+                                text = stringResource(R.string.detail_sent_at, message.createdAt),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                    }
-
-                    if (!message.infoTambahan.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Schedule,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                            if (!message.updatedAt.isNullOrBlank()) {
                                 Text(
-                                    text = message.infoTambahan,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    text = stringResource(R.string.detail_edited_at, message.updatedAt),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -204,7 +171,7 @@ fun BroadcastDetailScreen(
 private fun BroadcastDetailPreview() {
     ProjectPAMTheme(darkTheme = false) {
         BroadcastDetailScreen(
-            message = DummyData.initialBroadcasts.first(),
+            message = DummyData.initialBroadcasts[1],
             onBack = {}
         )
     }
