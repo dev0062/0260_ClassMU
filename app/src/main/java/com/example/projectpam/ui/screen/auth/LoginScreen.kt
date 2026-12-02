@@ -13,18 +13,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -37,15 +31,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,15 +51,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.data.local.DummyData
+import com.example.projectpam.data.model.UserModel
+import com.example.projectpam.data.repository.AuthResult
 import com.example.projectpam.ui.components.ClassMuLogoMark
+import com.example.projectpam.ui.components.RoleBadge
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 
+/**
+ * Halaman Login sesuai REQ-AUTH-1 s/d REQ-AUTH-4.
+ */
 @Composable
 fun LoginScreen(
-    onLoginWithRole: (UserRole) -> Unit,
-    onLoginWithIdentifier: (String) -> Boolean
+    demoAccounts: List<UserModel>,
+    onLogin: suspend (identifier: String, password: String) -> AuthResult,
+    onOpenOnboarding: () -> Unit
 ) {
+    val coroutineScope = rememberCoroutineScope()
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -77,9 +81,9 @@ fun LoginScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp)
+            .padding(horizontal = 24.dp, vertical = 24.dp)
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -100,7 +104,7 @@ fun LoginScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
         Text(
             text = stringResource(R.string.login_title),
@@ -114,7 +118,7 @@ fun LoginScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -144,6 +148,7 @@ fun LoginScreen(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         },
+                        isError = errorResId != null && identifier.isBlank(),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
@@ -176,6 +181,7 @@ fun LoginScreen(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         },
+                        isError = errorResId != null && password.isBlank(),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         visualTransformation = if (passwordVisible) {
@@ -226,15 +232,12 @@ fun LoginScreen(
 
                 Button(
                     onClick = {
-                        when {
-                            identifier.isBlank() -> {
-                                errorResId = R.string.login_error_empty_identifier
-                            }
-                            password.isBlank() -> {
-                                errorResId = R.string.login_error_empty_password
-                            }
-                            !onLoginWithIdentifier(identifier.trim()) -> {
-                                errorResId = R.string.login_error_not_found
+                        coroutineScope.launch {
+                            when (onLogin(identifier, password)) {
+                                AuthResult.EmptyFields -> errorResId = R.string.login_error_required
+                                AuthResult.InvalidCredentials -> errorResId = R.string.login_error_invalid
+                                AuthResult.AccountInactive -> errorResId = R.string.login_error_inactive
+                                is AuthResult.Success -> errorResId = null
                             }
                         }
                     },
@@ -255,7 +258,7 @@ fun LoginScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -266,10 +269,10 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.outlineVariant
             )
             Text(
-                text = stringResource(R.string.login_preview_divider),
+                text = stringResource(R.string.login_demo_accounts_title),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp)
+                modifier = Modifier.padding(horizontal = 10.dp)
             )
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
@@ -277,86 +280,77 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoleQuickEntryCard(
-                title = stringResource(R.string.role_mahasiswa),
-                subtitle = stringResource(R.string.login_preview_mahasiswa_desc),
-                icon = Icons.Outlined.School,
-                onClick = { onLoginWithRole(UserRole.MAHASISWA) }
-            )
-            RoleQuickEntryCard(
-                title = stringResource(R.string.role_dosen),
-                subtitle = stringResource(R.string.login_preview_dosen_desc),
-                icon = Icons.Outlined.Badge,
-                onClick = { onLoginWithRole(UserRole.DOSEN) }
-            )
-            RoleQuickEntryCard(
-                title = stringResource(R.string.role_admin),
-                subtitle = stringResource(R.string.login_preview_admin_desc),
-                icon = Icons.Outlined.AdminPanelSettings,
-                onClick = { onLoginWithRole(UserRole.ADMIN) }
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            demoAccounts.forEach { account ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            identifier = account.nomorInduk
+                            password = account.password
+                            errorResId = null
+                        },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = account.nama,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${account.nomorInduk} · ${account.password}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (!account.isActive) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.errorContainer
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.login_demo_inactive_tag),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                            RoleBadge(role = account.role)
+                        }
+                    }
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-}
+        Spacer(modifier = Modifier.height(12.dp))
 
-@Composable
-private fun RoleQuickEntryCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
+        TextButton(
+            onClick = onOpenOnboarding,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Surface(
-                modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(8.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+            Text(
+                text = stringResource(R.string.login_open_onboarding),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -367,8 +361,14 @@ private fun RoleQuickEntryCard(
 private fun LoginScreenPreview() {
     ProjectPAMTheme(darkTheme = false) {
         LoginScreen(
-            onLoginWithRole = {},
-            onLoginWithIdentifier = { true }
+            demoAccounts = listOf(
+                DummyData.initialUsers[0],
+                DummyData.initialUsers[3],
+                DummyData.initialUsers[6],
+                DummyData.initialUsers[2]
+            ),
+            onLogin = { _, _ -> AuthResult.InvalidCredentials },
+            onOpenOnboarding = {}
         )
     }
 }
