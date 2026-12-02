@@ -3,25 +3,37 @@ package com.example.projectpam.data.model
 import androidx.annotation.StringRes
 import com.example.projectpam.R
 
+/**
+ * Kategori info sesuai REQ-DSN-2 & Tabel InfoPengumuman:
+ * JADWAL, TUGAS, RUANGAN, UMUM.
+ */
 enum class BroadcastCategory(@param:StringRes val labelRes: Int) {
-    PENTING(R.string.category_penting),
     JADWAL(R.string.category_jadwal),
     TUGAS(R.string.category_tugas),
-    PENGUMUMAN(R.string.category_pengumuman)
+    RUANGAN(R.string.category_ruangan),
+    UMUM(R.string.category_umum)
 }
 
+/**
+ * Selaras Tabel InfoPengumuman + DetailBroadcast pada SRS Kamus Data.
+ */
 data class BroadcastMessage(
     val id: String,
-    val judul: String,
-    val isi: String,
+    val idMk: String,
     val kodeMatkul: String,
     val namaMatkul: String,
     val kelas: String,
-    val namaDosen: String,
     val dosenId: String,
-    val waktuKirim: String,
+    val namaDosen: String,
+    val judul: String,
+    val isi: String,
     val kategori: BroadcastCategory,
-    val infoTambahan: String? = null,
-    val isPinned: Boolean = false,
-    val isRead: Boolean = false
-)
+    val createdAt: String,
+    val updatedAt: String? = null,
+    val readByUserIds: Set<String> = emptySet()
+) {
+    val isEdited: Boolean
+        get() = !updatedAt.isNullOrBlank()
+
+    fun isReadBy(userId: String): Boolean = userId in readByUserIds
+}
