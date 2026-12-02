@@ -1,0 +1,92 @@
+package com.example.projectpam.data.remote
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class LoginRequest(
+    @SerialName("nomor_induk") val nomorInduk: String,
+    val password: String
+)
+
+@Serializable
+data class LoginResponse(
+    val token: String,
+    val user: UserDto
+)
+
+@Serializable
+data class UserDto(
+    @SerialName("id_user") val idUser: String,
+    @SerialName("nomor_induk") val nomorInduk: String,
+    @SerialName("nama_lengkap") val namaLengkap: String,
+    val email: String,
+    val role: String,
+    val prodi: String = "Teknologi Informasi",
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = ""
+)
+
+@Serializable
+data class CreateUserRequest(
+    @SerialName("nomor_induk") val nomorInduk: String,
+    @SerialName("nama_lengkap") val namaLengkap: String,
+    val email: String,
+    val password: String,
+    val role: String,
+    val prodi: String,
+    @SerialName("is_active") val isActive: Boolean = true
+)
+
+@Serializable
+data class UpdateUserRequest(
+    @SerialName("nomor_induk") val nomorInduk: String,
+    @SerialName("nama_lengkap") val namaLengkap: String,
+    val email: String,
+    val role: String,
+    val prodi: String,
+    @SerialName("is_active") val isActive: Boolean
+)
+
+@Serializable
+data class ResetPasswordRequest(
+    @SerialName("new_password") val newPassword: String
+)
+
+@Serializable
+data class CourseDto(
+    @SerialName("id_mk") val idMk: String,
+    @SerialName("kode_mk") val kodeMk: String,
+    @SerialName("nama_mk") val namaMk: String,
+    val kelas: String,
+    @SerialName("id_dosen") val idDosen: String,
+    @SerialName("nama_dosen") val namaDosen: String = "",
+    val jadwal: String = "",
+    val ruang: String = "",
+    val semester: String = ""
+)
+
+@Serializable
+data class BroadcastDto(
+    @SerialName("id_pengumuman") val idPengumuman: String,
+    @SerialName("id_mk") val idMk: String,
+    @SerialName("kode_mk") val kodeMk: String = "",
+    @SerialName("nama_mk") val namaMk: String = "",
+    val kelas: String = "",
+    @SerialName("id_dosen") val idDosen: String,
+    @SerialName("nama_dosen") val namaDosen: String = "",
+    val judul: String,
+    @SerialName("isi_pesan") val isiPesan: String,
+    val kategori: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
+data class BroadcastPayloadRequest(
+    @SerialName("id_mk") val idMk: String,
+    val kategori: String,
+    val judul: String,
+    @SerialName("isi_pesan") val isiPesan: String
+)
