@@ -1,0 +1,84 @@
+package com.example.projectpam.data.remote
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+/**
+ * Kontrak REST API ClassMU (selaras pola ServiceApiSiswa Praktikum 10 & SRS 4.3/4.4).
+ * Endpoint ditujukan untuk Backend REST API yang terhubung ke database PostgreSQL.
+ */
+interface ServiceApiClassMu {
+
+    // Autentikasi (REQ-AUTH-1..5)
+    @POST("auth/login")
+    suspend fun login(@Body request: LoginRequest): LoginResponse
+
+    // Manajemen User oleh Admin (REQ-ADM-1..5)
+    @GET("users")
+    suspend fun getUsers(@Header("Authorization") bearerToken: String): List<UserDto>
+
+    @POST("users")
+    suspend fun createUser(
+        @Header("Authorization") bearerToken: String,
+        @Body request: CreateUserRequest
+    ): UserDto
+
+    @PUT("users/{id}")
+    suspend fun updateUser(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") userId: String,
+        @Body request: UpdateUserRequest
+    ): UserDto
+
+    @POST("users/{id}/reset-password")
+    suspend fun resetUserPassword(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") userId: String,
+        @Body request: ResetPasswordRequest
+    ): Response<Unit>
+
+    @DELETE("users/{id}")
+    suspend fun deleteUser(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") userId: String
+    ): Response<Unit>
+
+    // Mata Kuliah (REQ-DSN-1 & REQ-MHS-1)
+    @GET("courses")
+    suspend fun getCourses(@Header("Authorization") bearerToken: String): List<CourseDto>
+
+    // Broadcast Pengumuman (REQ-DSN-1..5 & REQ-MHS-1..5)
+    @GET("broadcasts")
+    suspend fun getBroadcasts(@Header("Authorization") bearerToken: String): List<BroadcastDto>
+
+    @POST("broadcasts")
+    suspend fun createBroadcast(
+        @Header("Authorization") bearerToken: String,
+        @Body request: BroadcastPayloadRequest
+    ): BroadcastDto
+
+    @PUT("broadcasts/{id}")
+    suspend fun updateBroadcast(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") broadcastId: String,
+        @Body request: BroadcastPayloadRequest
+    ): BroadcastDto
+
+    @DELETE("broadcasts/{id}")
+    suspend fun deleteBroadcast(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") broadcastId: String
+    ): Response<Unit>
+
+    @POST("broadcasts/{id}/read")
+    suspend fun markBroadcastRead(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") broadcastId: String
+    ): Response<Unit>
+}
