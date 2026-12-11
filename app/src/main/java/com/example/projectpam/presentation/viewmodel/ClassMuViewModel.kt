@@ -1,19 +1,18 @@
-package com.example.projectpam.viewmodel
+package com.example.projectpam.presentation.viewmodel
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.projectpam.R
-import com.example.projectpam.data.local.SessionManager
-import com.example.projectpam.data.model.BroadcastCategory
-import com.example.projectpam.data.model.BroadcastMessage
-import com.example.projectpam.data.model.CourseInfo
-import com.example.projectpam.data.model.KrsEntry
-import com.example.projectpam.data.model.UserModel
-import com.example.projectpam.data.model.UserRole
-import com.example.projectpam.data.repository.AuthResult
-import com.example.projectpam.data.repository.ClassMuRepository
-import com.example.projectpam.data.repository.UserSaveResult
+import com.example.projectpam.domain.model.AuthResult
+import com.example.projectpam.domain.model.BroadcastActionResult
+import com.example.projectpam.domain.model.BroadcastCategory
+import com.example.projectpam.domain.model.BroadcastMessage
+import com.example.projectpam.domain.model.CourseInfo
+import com.example.projectpam.domain.model.UserDeleteResult
+import com.example.projectpam.domain.model.UserModel
+import com.example.projectpam.domain.model.UserRole
+import com.example.projectpam.domain.model.UserSaveResult
+import com.example.projectpam.domain.usecase.ClassMuUseCases
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,22 +21,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class ClassMuUiState(
-    val isReady: Boolean = false,
-    val hasCompletedOnboarding: Boolean = false,
-    val currentUser: UserModel? = null,
-    val authToken: String? = null,
-    val users: List<UserModel> = emptyList(),
-    val courses: List<CourseInfo> = emptyList(),
-    val krsEntries: List<KrsEntry> = emptyList(),
-    val broadcasts: List<BroadcastMessage> = emptyList(),
-    val isRefreshing: Boolean = false,
-    @param:StringRes val snackbarMessageRes: Int? = null
-)
-
+/**
+ * ViewModel Presentation Layer berbasis Clean Architecture.
+ * Seluruh aturan bisnis didelegasikan ke Domain UseCases (ClassMuUseCases)
+ * tanpa menyentuh Room DAO, DataStore, atau Retrofit secara langsung.
+ */
 class ClassMuViewModel(
-    private val repository: ClassMuRepository,
-    private val sessionManager: SessionManager
+    private val useCases: ClassMuUseCases
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ClassMuUiState())
@@ -45,14 +35,14 @@ class ClassMuViewModel(
 
     init {
         viewModelScope.launch {
-            repository.ensureSeedDataIfEmpty()
+            useCases.observeData.ensureSeedData()
 
             combine(
-                sessionManager.sessionFlow,
-                repository.observeUsers(),
-                repository.observeCourses(),
-                repository.observeKrs(),
-                repository.observeBroadcasts()
+                useCases.observeSession(),
+                useCases.observeData.observeUsers(),
+                useCases.observeData.observeCourses(),
+                useCases.observeData.observeKrs(),
+                useCases.observeData.observeBroadcasts()
             ) { session, users, courses, krs, broadcasts ->
                 val activeUser = session.loggedInUserId?.let { id ->
                     users.firstOrNull { it.id == id && it.isActive }
@@ -73,57 +63,55 @@ class ClassMuViewModel(
         }
     }
 
+    // --- Onboarding & Autentikasi (REQ-AUTH-1..5) ---
+
     fun completeOnboarding() {
         viewModelScope.launch {
-            sessionManager.setOnboardingCompleted(true)
+            useCases.manageOnboarding.complete()
         }
     }
 
     fun reopenOnboarding() {
         viewModelScope.launch {
-            sessionManager.setOnboardingCompleted(false)
+            useCases.manageOnboarding.reopen()
         }
     }
 
     suspend fun login(identifier: String, password: String): AuthResult {
-        val result = repository.authenticate(identifier, password)
-        if (result is AuthResult.Success) {
-            sessionManager.saveUserSession(userId = result.user.id, token = result.token)
-        }
-        return result
+        return useCases.login(identifier, password)
     }
 
     fun logout() {
         viewModelScope.launch {
-            sessionManager.clearUserSession()
+            useCases.logout()
         }
     }
 
+    // --- Mahasiswa (REQ-MHS-1..5) ---
+
     fun getCoursesForCurrentMahasiswa(): List<CourseInfo> {
         val state = _uiState.value
-        val user = state.currentUser ?: return emptyList()
-        val takenIds = state.krsEntries
-            .filter { it.idMahasiswa == user.id }
-            .map { it.idMk }
-            .toSet()
-        return state.courses.filter { it.idMk in takenIds }
-    }
-
-    fun getCoursesForCurrentDosen(): List<CourseInfo> {
-        val state = _uiState.value
-        val user = state.currentUser ?: return emptyList()
-        return state.courses.filter { it.idDosen == user.id }
+        return useCases.getEnrolledCourses(
+            currentUser = state.currentUser,
+            allCourses = state.courses,
+            krsEntries = state.krsEntries
+        )
     }
 
     fun getBroadcastsForCurrentMahasiswa(): List<BroadcastMessage> {
-        val takenIds = getCoursesForCurrentMahasiswa().map { it.idMk }.toSet()
-        return _uiState.value.broadcasts.filter { it.idMk in takenIds }
+        val state = _uiState.value
+        return useCases.getMahasiswaFeed(
+            currentUser = state.currentUser,
+            allCourses = state.courses,
+            krsEntries = state.krsEntries,
+            allBroadcasts = state.broadcasts
+        )
     }
 
     fun refreshFeed() {
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
-            repository.syncFromServerIfAvailable(_uiState.value.authToken)
+            useCases.refreshFeed(_uiState.value.authToken)
             delay(350)
             _uiState.update {
                 it.copy(
@@ -137,20 +125,26 @@ class ClassMuViewModel(
     fun markBroadcastRead(messageId: String) {
         val userId = _uiState.value.currentUser?.id ?: return
         viewModelScope.launch {
-            repository.markBroadcastRead(messageId, userId)
+            useCases.markBroadcastRead(messageId, userId)
         }
     }
 
     fun markAllBroadcastsRead() {
         val userId = _uiState.value.currentUser?.id ?: return
-        val unreadIds = getBroadcastsForCurrentMahasiswa()
-            .filter { !it.isReadBy(userId) }
-            .map { it.id }
+        val feed = getBroadcastsForCurrentMahasiswa()
         viewModelScope.launch {
-            unreadIds.forEach { id ->
-                repository.markBroadcastRead(id, userId)
-            }
+            useCases.markBroadcastRead.markAll(userId, feed)
         }
+    }
+
+    // --- Dosen (REQ-DSN-1..5) ---
+
+    fun getCoursesForCurrentDosen(): List<CourseInfo> {
+        val state = _uiState.value
+        return useCases.getTaughtCourses(
+            currentUser = state.currentUser,
+            allCourses = state.courses
+        )
     }
 
     fun createBroadcast(
@@ -160,11 +154,12 @@ class ClassMuViewModel(
         isi: String
     ) {
         val dosen = _uiState.value.currentUser ?: return
-        if (dosen.role != UserRole.DOSEN) return
         val token = _uiState.value.authToken
         viewModelScope.launch {
-            repository.createBroadcast(dosen, course, category, judul, isi, token)
-            _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_created) }
+            val result = useCases.createBroadcast(dosen, course, category, judul, isi, token)
+            if (result is BroadcastActionResult.Success) {
+                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_created) }
+            }
         }
     }
 
@@ -176,23 +171,27 @@ class ClassMuViewModel(
         isi: String
     ) {
         val dosen = _uiState.value.currentUser ?: return
-        if (dosen.role != UserRole.DOSEN) return
         val token = _uiState.value.authToken
         viewModelScope.launch {
-            repository.updateBroadcast(messageId, course, category, judul, isi, token)
-            _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_updated) }
+            val result = useCases.updateBroadcast(dosen, messageId, course, category, judul, isi, token)
+            if (result is BroadcastActionResult.Success) {
+                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_updated) }
+            }
         }
     }
 
     fun deleteBroadcast(messageId: String) {
         val dosen = _uiState.value.currentUser ?: return
-        if (dosen.role != UserRole.DOSEN) return
         val token = _uiState.value.authToken
         viewModelScope.launch {
-            repository.deleteBroadcast(messageId, token)
-            _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_deleted) }
+            val result = useCases.deleteBroadcast(dosen, messageId, token)
+            if (result is BroadcastActionResult.Success) {
+                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_deleted) }
+            }
         }
     }
+
+    // --- Admin (REQ-ADM-1..5) ---
 
     suspend fun addUser(
         nama: String,
@@ -203,7 +202,7 @@ class ClassMuViewModel(
         prodi: String,
         isActive: Boolean
     ): UserSaveResult {
-        val result = repository.addUser(nama, nomorInduk, email, password, role, prodi, isActive)
+        val result = useCases.addUser(nama, nomorInduk, email, password, role, prodi, isActive)
         if (result is UserSaveResult.Success) {
             _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_added) }
         }
@@ -219,7 +218,7 @@ class ClassMuViewModel(
         prodi: String,
         isActive: Boolean
     ): UserSaveResult {
-        val result = repository.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
+        val result = useCases.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
         if (result is UserSaveResult.Success) {
             _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_updated) }
         }
@@ -227,29 +226,35 @@ class ClassMuViewModel(
     }
 
     fun toggleUserActive(userId: String) {
-        if (_uiState.value.currentUser?.id == userId) return
+        val actor = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            repository.toggleUserActive(userId)
-            _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_status_changed) }
+            if (useCases.toggleUserStatus(actor, userId) != null) {
+                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_status_changed) }
+            }
         }
     }
 
     fun resetUserPassword(userId: String, newPassword: String) {
+        val actor = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            if (repository.resetUserPassword(userId, newPassword)) {
+            if (useCases.resetUserPassword(actor, userId, newPassword)) {
                 _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_password_reset) }
             }
         }
     }
 
     fun deleteUser(userId: String) {
-        if (_uiState.value.currentUser?.id == userId) {
-            _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_cannot_delete_self) }
-            return
-        }
+        val actor = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            repository.deleteUser(userId)
-            _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_deleted) }
+            when (useCases.deleteUser(actor, userId)) {
+                UserDeleteResult.CannotDeleteSelf -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_cannot_delete_self) }
+                }
+                UserDeleteResult.Success -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_deleted) }
+                }
+                UserDeleteResult.Unauthorized -> Unit
+            }
         }
     }
 
