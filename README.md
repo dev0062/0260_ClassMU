@@ -38,9 +38,9 @@ app/src/main/java/com/example/projectpam/
 │   └── usecase/
 │       ├── ClassMuUseCases.kt            # Aggregator seluruh Domain Use Cases
 │       ├── auth/                         # LoginUseCase, LogoutUseCase, ManageOnboardingUseCase, ObserveSessionUseCase
-│       ├── admin/                        # AddUser, UpdateUser, ToggleUserStatus, ResetUserPassword, DeleteUser
+│       ├── admin/                        # AddUser, UpdateUser, ToggleUserStatus, ResetUserPassword, DeleteUser, FilterUsers
 │       ├── dosen/                        # GetTaughtCourses, CreateBroadcast, UpdateBroadcast, DeleteBroadcast
-│       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, MarkBroadcastRead, RefreshFeed, ObserveClassMuData
+│       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, FilterBroadcasts, MarkBroadcastRead, RefreshFeed, ObserveClassMuData
 ├── data/                                 # Lapisan Data (Implementasi kontrak Domain)
 │   ├── local/
 │   │   ├── DummyData.kt                  # Seed data awal master tabel
@@ -102,6 +102,6 @@ Berikut adalah linimasa pengembangan proyek ClassMU yang direkonstruksi secara r
 - **Penyelarasan Fitur 3 Role & Migrasi Navigation Compose** (`36c169f`, `1553adc`, `ac37a4d`, `0d49488`, `6be0e9e`): Penambahan pull-to-refresh & filter KRS Mahasiswa (`REQ-MHS-1..5`), fitur edit broadcast + batas 100/1.000 karakter Dosen (`REQ-DSN-1..5`), password awal + validasi duplikat + reset kata sandi + proteksi hapus diri sendiri Admin (`REQ-ADM-1..5`), serta migrasi ke `NavHost` & `DestinasiNavigasi`.
 
 📅 **Minggu 4 (11 Desember 2026)**
-- **Lapisan Domain Clean Architecture (Pure Kotlin)** (`23987d5`, `2ac5d11`, `ef6bf3c`, `47f83df`, `ef95186`): Pemisahan entitas domain bebas dependensi Android (`domain/model`), kontrak repository (`ClassMuRepository`, `SessionRepository`), serta 18 Use Case modular untuk 4 modul SRS (`auth`, `admin`, `dosen`, `mahasiswa`) yang tergabung di `ClassMuUseCases`.
-- **Refaktor Data Mapper, Repository, DI & Presentation Layer** (`4687ee6`, `534cf31`, `fc40094`, `fcf1ffb`): Pemisahan mapper Entity/DTO ke `ClassMuMappers`, pemindahan `OfflineFirstClassMuRepository` & `SessionManager` sebagai implementasi kontrak domain, penyusunan `AppContainer` (`di/AppContainer.kt`), pemisahan `UiLabelMapper`, `ClassMuUiState`, `ClassMuViewModel`, `PenyediaViewModel` di `presentation/`, serta penyelarasan seluruh layar Jetpack Compose.
-- **Unit Test Domain SRS & Dokumentasi UML** (`1b54491`, `0bd982c`): Penambahan unit test `ClassMuDomainUseCaseTest` (verifikasi `REQ-AUTH`, `REQ-ADM`, `REQ-DSN`, `REQ-MHS` tanpa Android/Room), diagram UML Use Case & 4 Activity di `docs/diagrams/`, serta panduan migrasi laptop.
+- **Lapisan Domain Clean Architecture (Pure Kotlin)** (`23987d5`, `2ac5d11`, `ef6bf3c`, `47f83df`, `ef95186`, `030fe63`): Pemisahan entitas domain bebas dependensi Android (`domain/model`), kontrak repository (`ClassMuRepository`, `SessionRepository`), serta 20 Use Case modular untuk 4 modul SRS (`auth`, `admin`, `dosen`, `mahasiswa` termasuk `FilterUsersUseCase` & `FilterBroadcastsUseCase`) yang tergabung di `ClassMuUseCases`.
+- **Refaktor Data Mapper, Offline-First Sync, DI & Presentation Layer** (`4687ee6`, `534cf31`, `fc40094`, `fcf1ffb`, `ab84556`, `9c8daeb`): Pemisahan mapper Entity/DTO (`ClassMuMappers` termasuk `UserDto` & `CourseDto`), pemindahan `OfflineFirstClassMuRepository` (autentikasi REST API + fallback Room offline + sync mata kuliah) & `SessionManager`, penyusunan `AppContainer`, pemisahan lapisan `presentation/`, serta penyelarasan seluruh layar Jetpack Compose.
+- **Unit Test Domain SRS & Dokumentasi UML** (`1b54491`, `0bd982c`, `226be67`): Penambahan unit test `ClassMuDomainUseCaseTest` & `ClassMuFilterUseCaseTest` (10/10 lulus verifikasi `REQ-AUTH`, `REQ-ADM`, `REQ-DSN`, `REQ-MHS`), diagram UML Use Case & 4 Activity di `docs/diagrams/`, serta panduan migrasi laptop.
