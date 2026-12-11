@@ -6,6 +6,7 @@ import com.example.projectpam.data.local.room.DetailBroadcastEntity
 import com.example.projectpam.data.mapper.toDomain
 import com.example.projectpam.data.mapper.toEntity
 import com.example.projectpam.data.remote.BroadcastPayloadRequest
+import com.example.projectpam.data.remote.LoginRequest
 import com.example.projectpam.data.remote.ServiceApiClassMu
 import com.example.projectpam.domain.model.AuthResult
 import com.example.projectpam.domain.model.BroadcastCategory
@@ -95,6 +96,22 @@ class OfflineFirstClassMuRepository(
             return AuthResult.EmptyFields
         }
 
+        // Coba autentikasi ke Backend REST API PostgreSQL terlebih dahulu;
+        // bila server offline, lanjutkan dengan cache lokal Room (SRS 5.4 Reliability).
+        val remoteSuccess = runCatching {
+            apiService.login(LoginRequest(nomorInduk = cleanId, password = cleanPass))
+        }.getOrNull()
+        if (remoteSuccess != null) {
+            if (!remoteSuccess.user.isActive) {
+                return AuthResult.AccountInactive
+            }
+            dao.insertUser(remoteSuccess.user.toEntity(localPassword = cleanPass))
+            return AuthResult.Success(
+                user = remoteSuccess.user.toDomain(localPassword = cleanPass),
+                token = remoteSuccess.token
+            )
+        }
+
         val entity = dao.findUserByIdentifier(cleanId) ?: return AuthResult.InvalidCredentials
         if (entity.passwordHash != cleanPass) {
             return AuthResult.InvalidCredentials
@@ -110,6 +127,11 @@ class OfflineFirstClassMuRepository(
     override suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean {
         val authHeader = bearerToken?.let { "Bearer $it" } ?: return false
         return runCatching {
+            val remoteCourses = apiService.getCourses(authHeader)
+            if (remoteCourses.isNotEmpty()) {
+                dao.insertCourses(remoteCourses.map { it.toEntity() })
+            }
+
             val remoteBroadcasts = apiService.getBroadcasts(authHeader)
             if (remoteBroadcasts.isNotEmpty()) {
                 val now = System.currentTimeMillis()
