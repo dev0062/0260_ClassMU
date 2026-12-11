@@ -43,9 +43,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.model.CourseInfo
-import com.example.projectpam.data.model.UserModel
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.domain.model.CourseInfo
+import com.example.projectpam.domain.model.UserModel
+import com.example.projectpam.domain.model.UserRole
 import com.example.projectpam.ui.components.InitialsAvatar
 import com.example.projectpam.ui.components.RoleBadge
 import com.example.projectpam.ui.theme.RoleAdminBg

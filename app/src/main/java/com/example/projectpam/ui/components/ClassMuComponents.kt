@@ -40,9 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.model.BroadcastCategory
-import com.example.projectpam.data.model.BroadcastMessage
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.domain.model.BroadcastCategory
+import com.example.projectpam.domain.model.BroadcastMessage
+import com.example.projectpam.domain.model.UserRole
+import com.example.projectpam.presentation.mapper.labelRes
 import com.example.projectpam.ui.theme.CategoryJadwalBg
 import com.example.projectpam.ui.theme.CategoryJadwalFg
 import com.example.projectpam.ui.theme.CategoryRuanganBg

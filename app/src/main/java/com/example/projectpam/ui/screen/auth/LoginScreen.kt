@@ -52,8 +52,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.data.local.DummyData
-import com.example.projectpam.data.model.UserModel
-import com.example.projectpam.data.repository.AuthResult
+import com.example.projectpam.domain.model.AuthResult
+import com.example.projectpam.domain.model.UserModel
 import com.example.projectpam.ui.components.ClassMuLogoMark
 import com.example.projectpam.ui.components.RoleBadge
 import com.example.projectpam.ui.theme.ProjectPAMTheme

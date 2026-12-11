@@ -19,7 +19,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.domain.model.AuthResult
+import com.example.projectpam.domain.model.UserRole
+import com.example.projectpam.presentation.viewmodel.ClassMuViewModel
+import com.example.projectpam.presentation.viewmodel.PenyediaViewModel
 import com.example.projectpam.ui.screen.admin.AdminHomeScreen
 import com.example.projectpam.ui.screen.auth.LoginScreen
 import com.example.projectpam.ui.screen.dosen.CreateBroadcastScreen
@@ -28,8 +31,6 @@ import com.example.projectpam.ui.screen.mahasiswa.BroadcastDetailScreen
 import com.example.projectpam.ui.screen.mahasiswa.MahasiswaHomeScreen
 import com.example.projectpam.ui.screen.onboarding.OnboardingScreen
 import com.example.projectpam.ui.theme.ProjectPAMTheme
-import com.example.projectpam.viewmodel.ClassMuViewModel
-import com.example.projectpam.viewmodel.PenyediaViewModel
 
 /**
  * Entry Navigasi utama ClassMU (selaras pola PetaNavigasi / HostNavigasi Praktikum 8 & 10).
@@ -134,7 +135,7 @@ fun HostNavigasi(
                 demoAccounts = demoAccounts,
                 onLogin = { identifier, password ->
                     val result = viewModel.login(identifier, password)
-                    if (result is com.example.projectpam.data.repository.AuthResult.Success) {
+                    if (result is AuthResult.Success) {
                         navigateRoot(routeForRole(result.user.role))
                     }
                     result

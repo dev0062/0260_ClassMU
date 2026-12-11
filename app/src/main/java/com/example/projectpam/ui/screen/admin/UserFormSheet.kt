@@ -38,9 +38,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.model.UserModel
-import com.example.projectpam.data.model.UserRole
-import com.example.projectpam.data.repository.UserSaveResult
+import com.example.projectpam.domain.model.UserModel
+import com.example.projectpam.domain.model.UserRole
+import com.example.projectpam.domain.model.UserSaveResult
+import com.example.projectpam.presentation.mapper.labelRes
 import com.example.projectpam.ui.components.FilterChipRow
 import com.example.projectpam.utils.ClassMuUtils
 
@@ -128,6 +129,7 @@ fun UserFormSheet(
             when (result) {
                 UserSaveResult.DuplicateIdentifier -> idErrorRes = R.string.user_form_error_id_duplicate
                 UserSaveResult.DuplicateEmail -> emailErrorRes = R.string.user_form_error_email_duplicate
+                UserSaveResult.InvalidInput -> Unit
                 is UserSaveResult.Success -> Unit
             }
         }

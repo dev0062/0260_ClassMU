@@ -32,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.data.local.DummyData
-import com.example.projectpam.data.model.BroadcastMessage
+import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.ui.components.CategoryTag
 import com.example.projectpam.ui.components.EditedTag
 import com.example.projectpam.ui.components.InitialsAvatar

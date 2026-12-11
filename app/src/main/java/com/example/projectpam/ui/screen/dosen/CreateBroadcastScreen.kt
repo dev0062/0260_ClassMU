@@ -52,10 +52,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.data.local.DummyData
-import com.example.projectpam.data.model.BroadcastCategory
-import com.example.projectpam.data.model.BroadcastMessage
-import com.example.projectpam.data.model.CourseInfo
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.domain.model.BroadcastCategory
+import com.example.projectpam.domain.model.BroadcastMessage
+import com.example.projectpam.domain.model.CourseInfo
+import com.example.projectpam.domain.model.UserRole
+import com.example.projectpam.presentation.mapper.labelRes
 import com.example.projectpam.ui.components.FilterChipRow
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 import com.example.projectpam.utils.ClassMuUtils

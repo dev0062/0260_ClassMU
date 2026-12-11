@@ -10,7 +10,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.domain.model.UserRole
 
 private fun lightSchemeFor(role: UserRole?) = when (role) {
     UserRole.DOSEN -> lightColorScheme(
