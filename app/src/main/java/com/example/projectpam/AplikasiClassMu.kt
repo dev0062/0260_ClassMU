@@ -1,17 +1,17 @@
 package com.example.projectpam
 
 import android.app.Application
-import com.example.projectpam.data.repository.ContainerApp
-import com.example.projectpam.data.repository.ContainerDataApp
+import com.example.projectpam.di.AppContainer
+import com.example.projectpam.di.DefaultAppContainer
 
 /**
- * Application class ClassMU (selaras pola AplikasiSiswa pada Praktikum 8 & 10).
+ * Application class ClassMU sebagai Composition Root Clean Architecture.
  */
 class AplikasiClassMu : Application() {
-    lateinit var container: ContainerApp
+    lateinit var container: AppContainer
 
     override fun onCreate() {
         super.onCreate()
-        container = ContainerDataApp(this)
+        container = DefaultAppContainer(this)
     }
 }
