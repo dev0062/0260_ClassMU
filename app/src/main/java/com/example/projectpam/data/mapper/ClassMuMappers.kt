@@ -5,6 +5,8 @@ import com.example.projectpam.data.local.room.KrsEntity
 import com.example.projectpam.data.local.room.MataKuliahEntity
 import com.example.projectpam.data.local.room.UserEntity
 import com.example.projectpam.data.remote.BroadcastDto
+import com.example.projectpam.data.remote.CourseDto
+import com.example.projectpam.data.remote.UserDto
 import com.example.projectpam.domain.model.BroadcastCategory
 import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.domain.model.CourseInfo
@@ -41,10 +43,48 @@ fun UserEntity.toDomain(): UserModel = UserModel(
     updatedAt = updatedAt
 )
 
+fun UserDto.toDomain(localPassword: String = ""): UserModel = UserModel(
+    id = idUser,
+    nomorInduk = nomorInduk,
+    nama = namaLengkap,
+    email = email,
+    password = localPassword,
+    role = runCatching { UserRole.valueOf(role) }.getOrDefault(UserRole.MAHASISWA),
+    prodi = prodi,
+    isActive = isActive,
+    createdAt = createdAt,
+    updatedAt = updatedAt
+)
+
+fun UserDto.toEntity(localPassword: String = ""): UserEntity = UserEntity(
+    idUser = idUser,
+    nomorInduk = nomorInduk,
+    namaLengkap = namaLengkap,
+    email = email,
+    passwordHash = localPassword,
+    role = role,
+    prodi = prodi,
+    isActive = isActive,
+    createdAt = createdAt,
+    updatedAt = updatedAt
+)
+
 fun CourseInfo.toEntity(): MataKuliahEntity = MataKuliahEntity(
     idMk = idMk,
     kodeMk = kode,
     namaMk = nama,
+    kelas = kelas,
+    idDosen = idDosen,
+    namaDosen = namaDosen,
+    jadwal = jadwal,
+    ruang = ruang,
+    semester = semester
+)
+
+fun CourseDto.toEntity(): MataKuliahEntity = MataKuliahEntity(
+    idMk = idMk,
+    kodeMk = kodeMk,
+    namaMk = namaMk,
     kelas = kelas,
     idDosen = idDosen,
     namaDosen = namaDosen,
