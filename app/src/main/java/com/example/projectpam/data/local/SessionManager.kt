@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.projectpam.domain.model.SessionState
+import com.example.projectpam.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -14,16 +16,10 @@ private val Context.classMuDataStore: DataStore<Preferences> by preferencesDataS
     name = "classmu_session_prefs"
 )
 
-data class SessionState(
-    val hasCompletedOnboarding: Boolean = false,
-    val loggedInUserId: String? = null,
-    val authToken: String? = null
-)
-
 /**
- * Manajemen sesi lokal berbasis DataStore Preferences (sesuai SRS 2.4 & REQ-AUTH-3/5).
+ * Implementasi SessionRepository berbasis DataStore Preferences (sesuai SRS 2.4 & REQ-AUTH-3/5).
  */
-class SessionManager(private val context: Context) {
+class SessionManager(private val context: Context) : SessionRepository {
 
     private object Keys {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
@@ -31,7 +27,7 @@ class SessionManager(private val context: Context) {
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
     }
 
-    val sessionFlow: Flow<SessionState> = context.classMuDataStore.data.map { prefs ->
+    override val sessionFlow: Flow<SessionState> = context.classMuDataStore.data.map { prefs ->
         SessionState(
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
             loggedInUserId = prefs[Keys.LOGGED_IN_USER_ID],
@@ -39,20 +35,20 @@ class SessionManager(private val context: Context) {
         )
     }
 
-    suspend fun setOnboardingCompleted(completed: Boolean) {
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
         context.classMuDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_DONE] = completed
         }
     }
 
-    suspend fun saveUserSession(userId: String, token: String) {
+    override suspend fun saveUserSession(userId: String, token: String) {
         context.classMuDataStore.edit { prefs ->
             prefs[Keys.LOGGED_IN_USER_ID] = userId
             prefs[Keys.AUTH_TOKEN] = token
         }
     }
 
-    suspend fun clearUserSession() {
+    override suspend fun clearUserSession() {
         context.classMuDataStore.edit { prefs ->
             prefs.remove(Keys.LOGGED_IN_USER_ID)
             prefs.remove(Keys.AUTH_TOKEN)

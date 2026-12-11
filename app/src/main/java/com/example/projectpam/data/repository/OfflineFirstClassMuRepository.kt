@@ -3,103 +3,29 @@ package com.example.projectpam.data.repository
 import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.data.local.room.ClassMuDao
 import com.example.projectpam.data.local.room.DetailBroadcastEntity
-import com.example.projectpam.data.local.room.InfoPengumumanEntity
-import com.example.projectpam.data.local.room.KrsEntity
-import com.example.projectpam.data.local.room.MataKuliahEntity
-import com.example.projectpam.data.local.room.UserEntity
-import com.example.projectpam.data.model.BroadcastCategory
-import com.example.projectpam.data.model.BroadcastMessage
-import com.example.projectpam.data.model.CourseInfo
-import com.example.projectpam.data.model.KrsEntry
-import com.example.projectpam.data.model.UserModel
-import com.example.projectpam.data.model.UserRole
+import com.example.projectpam.data.mapper.toDomain
+import com.example.projectpam.data.mapper.toEntity
 import com.example.projectpam.data.remote.BroadcastPayloadRequest
 import com.example.projectpam.data.remote.ServiceApiClassMu
+import com.example.projectpam.domain.model.AuthResult
+import com.example.projectpam.domain.model.BroadcastCategory
+import com.example.projectpam.domain.model.BroadcastMessage
+import com.example.projectpam.domain.model.CourseInfo
+import com.example.projectpam.domain.model.KrsEntry
+import com.example.projectpam.domain.model.UserModel
+import com.example.projectpam.domain.model.UserRole
+import com.example.projectpam.domain.model.UserSaveResult
+import com.example.projectpam.domain.repository.ClassMuRepository
 import com.example.projectpam.utils.ClassMuUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
-sealed interface AuthResult {
-    data class Success(val user: UserModel, val token: String) : AuthResult
-    data object EmptyFields : AuthResult
-    data object InvalidCredentials : AuthResult
-    data object AccountInactive : AuthResult
-}
-
-sealed interface UserSaveResult {
-    data class Success(val user: UserModel) : UserSaveResult
-    data object DuplicateIdentifier : UserSaveResult
-    data object DuplicateEmail : UserSaveResult
-}
-
 /**
- * Kontrak Repository ClassMU (selaras pola RepositoriSiswa Praktikum 8 & 10).
- */
-interface ClassMuRepository {
-    suspend fun ensureSeedDataIfEmpty()
-
-    fun observeUsers(): Flow<List<UserModel>>
-    fun observeCourses(): Flow<List<CourseInfo>>
-    fun observeKrs(): Flow<List<KrsEntry>>
-    fun observeBroadcasts(): Flow<List<BroadcastMessage>>
-
-    suspend fun getUserById(userId: String): UserModel?
-    suspend fun authenticate(identifier: String, password: String): AuthResult
-    suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean
-
-    suspend fun addUser(
-        nama: String,
-        nomorInduk: String,
-        email: String,
-        password: String,
-        role: UserRole,
-        prodi: String,
-        isActive: Boolean
-    ): UserSaveResult
-
-    suspend fun updateUser(
-        userId: String,
-        nama: String,
-        nomorInduk: String,
-        email: String,
-        role: UserRole,
-        prodi: String,
-        isActive: Boolean
-    ): UserSaveResult
-
-    suspend fun toggleUserActive(userId: String): UserModel?
-    suspend fun resetUserPassword(userId: String, newPassword: String): Boolean
-    suspend fun deleteUser(userId: String)
-
-    suspend fun createBroadcast(
-        dosen: UserModel,
-        course: CourseInfo,
-        category: BroadcastCategory,
-        judul: String,
-        isi: String,
-        bearerToken: String? = null
-    ): BroadcastMessage
-
-    suspend fun updateBroadcast(
-        messageId: String,
-        course: CourseInfo,
-        category: BroadcastCategory,
-        judul: String,
-        isi: String,
-        bearerToken: String? = null
-    ): BroadcastMessage?
-
-    suspend fun deleteBroadcast(messageId: String, bearerToken: String? = null)
-    suspend fun markBroadcastRead(messageId: String, userId: String)
-    suspend fun markAllBroadcastsRead(userId: String)
-}
-
-/**
- * Implementasi Offline-First Repository:
- * - Room Database (SQLite) menyimpan seluruh data secara permanen & mendukung akses offline (REQ-MHS-5).
- * - Retrofit API siap menyinkronkan data dengan Backend REST API PostgreSQL saat server tersedia.
+ * Implementasi Offline-First Repository (Lapisan Data -> implementasi kontrak Domain):
+ * - Room Database (SQLite) menyimpan seluruh data secara lokal untuk dukungan offline (REQ-MHS-5).
+ * - Retrofit API menyinkronkan data dengan Backend REST API PostgreSQL saat server tersedia.
  */
 class OfflineFirstClassMuRepository(
     private val dao: ClassMuDao,
@@ -136,13 +62,13 @@ class OfflineFirstClassMuRepository(
     }
 
     override fun observeUsers(): Flow<List<UserModel>> =
-        dao.observeAllUsers().map { list -> list.map { it.toModel() } }
+        dao.observeAllUsers().map { list -> list.map { it.toDomain() } }
 
     override fun observeCourses(): Flow<List<CourseInfo>> =
-        dao.observeAllCourses().map { list -> list.map { it.toModel() } }
+        dao.observeAllCourses().map { list -> list.map { it.toDomain() } }
 
     override fun observeKrs(): Flow<List<KrsEntry>> =
-        dao.observeAllKrs().map { list -> list.map { it.toModel() } }
+        dao.observeAllKrs().map { list -> list.map { it.toDomain() } }
 
     override fun observeBroadcasts(): Flow<List<BroadcastMessage>> =
         combine(
@@ -155,12 +81,12 @@ class OfflineFirstClassMuRepository(
                 .mapValues { (_, items) -> items.map { it.idMahasiswa }.toSet() }
 
             broadcasts.map { entity ->
-                entity.toModel(readByUserIds = readMap[entity.idPengumuman].orEmpty())
+                entity.toDomain(readByUserIds = readMap[entity.idPengumuman].orEmpty())
             }
         }
 
     override suspend fun getUserById(userId: String): UserModel? =
-        dao.getUserById(userId)?.toModel()
+        dao.getUserById(userId)?.toDomain()
 
     override suspend fun authenticate(identifier: String, password: String): AuthResult {
         val cleanId = identifier.trim()
@@ -178,7 +104,7 @@ class OfflineFirstClassMuRepository(
         }
 
         val localToken = "local-jwt-${entity.idUser}"
-        return AuthResult.Success(user = entity.toModel(), token = localToken)
+        return AuthResult.Success(user = entity.toDomain(), token = localToken)
     }
 
     override suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean {
@@ -189,21 +115,7 @@ class OfflineFirstClassMuRepository(
                 val now = System.currentTimeMillis()
                 dao.insertBroadcasts(
                     remoteBroadcasts.mapIndexed { idx, dto ->
-                        InfoPengumumanEntity(
-                            idPengumuman = dto.idPengumuman,
-                            idMk = dto.idMk,
-                            kodeMk = dto.kodeMk,
-                            namaMk = dto.namaMk,
-                            kelas = dto.kelas,
-                            idDosen = dto.idDosen,
-                            namaDosen = dto.namaDosen,
-                            judul = dto.judul,
-                            isiPesan = dto.isiPesan,
-                            kategori = dto.kategori,
-                            createdAt = dto.createdAt,
-                            updatedAt = dto.updatedAt,
-                            createdEpoch = now - idx
-                        )
+                        dto.toEntity(createdEpoch = now - idx)
                     }
                 )
             }
@@ -260,7 +172,7 @@ class OfflineFirstClassMuRepository(
             return UserSaveResult.DuplicateEmail
         }
 
-        val existing = dao.getUserById(userId) ?: return UserSaveResult.DuplicateIdentifier
+        val existing = dao.getUserById(userId) ?: return UserSaveResult.InvalidInput
         val updated = existing.copy(
             namaLengkap = nama.trim(),
             nomorInduk = nomorInduk.trim(),
@@ -271,7 +183,7 @@ class OfflineFirstClassMuRepository(
             updatedAt = ClassMuUtils.currentWibTimestamp()
         )
         dao.updateUser(updated)
-        return UserSaveResult.Success(updated.toModel())
+        return UserSaveResult.Success(updated.toDomain())
     }
 
     override suspend fun toggleUserActive(userId: String): UserModel? {
@@ -281,7 +193,7 @@ class OfflineFirstClassMuRepository(
             updatedAt = ClassMuUtils.currentWibTimestamp()
         )
         dao.updateUser(updated)
-        return updated.toModel()
+        return updated.toDomain()
     }
 
     override suspend fun resetUserPassword(userId: String, newPassword: String): Boolean {
@@ -376,7 +288,7 @@ class OfflineFirstClassMuRepository(
                 )
             }
         }
-        return updated.toModel(emptySet())
+        return updated.toDomain(emptySet())
     }
 
     override suspend fun deleteBroadcast(messageId: String, bearerToken: String?) {
@@ -400,109 +312,18 @@ class OfflineFirstClassMuRepository(
         )
     }
 
-    override suspend fun markAllBroadcastsRead(userId: String) {
-        val takenCourseIds = dao.getKrsForMahasiswa(userId).map { it.idMk }.toSet()
+    override suspend fun markAllBroadcastsRead(userId: String, unreadMessageIds: List<String>) {
+        if (unreadMessageIds.isEmpty()) return
         val now = ClassMuUtils.currentWibTimestamp()
-        val receipts = mutableListOf<DetailBroadcastEntity>()
-        // Ambil dari observe tidak diperlukan; simpan lewat daftar KRS
-        // Diisi oleh ViewModel dengan daftar broadcast aktif
-        if (takenCourseIds.isEmpty()) return
-        dao.upsertReadReceipts(receipts.filter { it.readAt == now })
+        val receipts = unreadMessageIds.map { messageId ->
+            DetailBroadcastEntity(
+                idDetail = "${messageId}_$userId",
+                idPengumuman = messageId,
+                idMahasiswa = userId,
+                isRead = true,
+                readAt = now
+            )
+        }
+        dao.upsertReadReceipts(receipts)
     }
 }
-
-private fun UserModel.toEntity(): UserEntity = UserEntity(
-    idUser = id,
-    nomorInduk = nomorInduk,
-    namaLengkap = nama,
-    email = email,
-    passwordHash = password,
-    role = role.name,
-    prodi = prodi,
-    isActive = isActive,
-    createdAt = createdAt,
-    updatedAt = updatedAt
-)
-
-private fun UserEntity.toModel(): UserModel = UserModel(
-    id = idUser,
-    nomorInduk = nomorInduk,
-    nama = namaLengkap,
-    email = email,
-    password = passwordHash,
-    role = runCatching { UserRole.valueOf(role) }.getOrDefault(UserRole.MAHASISWA),
-    prodi = prodi,
-    isActive = isActive,
-    createdAt = createdAt,
-    updatedAt = updatedAt
-)
-
-private fun CourseInfo.toEntity(): MataKuliahEntity = MataKuliahEntity(
-    idMk = idMk,
-    kodeMk = kode,
-    namaMk = nama,
-    kelas = kelas,
-    idDosen = idDosen,
-    namaDosen = namaDosen,
-    jadwal = jadwal,
-    ruang = ruang,
-    semester = semester
-)
-
-private fun MataKuliahEntity.toModel(): CourseInfo = CourseInfo(
-    idMk = idMk,
-    kode = kodeMk,
-    nama = namaMk,
-    kelas = kelas,
-    idDosen = idDosen,
-    namaDosen = namaDosen,
-    jadwal = jadwal,
-    ruang = ruang,
-    semester = semester
-)
-
-private fun KrsEntry.toEntity(): KrsEntity = KrsEntity(
-    idKrs = idKrs,
-    idMahasiswa = idMahasiswa,
-    idMk = idMk,
-    semester = semester
-)
-
-private fun KrsEntity.toModel(): KrsEntry = KrsEntry(
-    idKrs = idKrs,
-    idMahasiswa = idMahasiswa,
-    idMk = idMk,
-    semester = semester
-)
-
-private fun BroadcastMessage.toEntity(createdEpoch: Long): InfoPengumumanEntity = InfoPengumumanEntity(
-    idPengumuman = id,
-    idMk = idMk,
-    kodeMk = kodeMatkul,
-    namaMk = namaMatkul,
-    kelas = kelas,
-    idDosen = dosenId,
-    namaDosen = namaDosen,
-    judul = judul,
-    isiPesan = isi,
-    kategori = kategori.name,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-    createdEpoch = createdEpoch
-)
-
-private fun InfoPengumumanEntity.toModel(readByUserIds: Set<String>): BroadcastMessage = BroadcastMessage(
-    id = idPengumuman,
-    idMk = idMk,
-    kodeMatkul = kodeMk,
-    namaMatkul = namaMk,
-    kelas = kelas,
-    dosenId = idDosen,
-    namaDosen = namaDosen,
-    judul = judul,
-    isi = isiPesan,
-    kategori = runCatching { BroadcastCategory.valueOf(kategori) }.getOrDefault(BroadcastCategory.UMUM),
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-    readByUserIds = readByUserIds
-)
