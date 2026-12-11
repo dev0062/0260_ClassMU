@@ -1,6 +1,6 @@
 # ClassMU — Sistem Broadcast Message Info Perkuliahan
 
-Aplikasi mobile Android (**Jetpack Compose + Material 3**) bertema pendidikan untuk menyampaikan informasi dan pengumuman perkuliahan secara terpusat antara dosen dan mahasiswa, dengan manajemen akun terkelola oleh admin.
+Aplikasi mobile Android (**Jetpack Compose + Material 3 + Clean Architecture**) bertema pendidikan untuk menyampaikan informasi dan pengumuman perkuliahan secara terpusat antara dosen dan mahasiswa, dengan manajemen akun terkelola oleh admin.
 
 - **Mobile Repository**: `0260_ClassMU` (repositori ini)
 - **API Repository (PostgreSQL)**: [0260_API_ClassMU](https://github.com/dev0062/0260_API_ClassMU)
@@ -15,29 +15,54 @@ Aplikasi mobile Android (**Jetpack Compose + Material 3**) bertema pendidikan un
 2. **Dosen** — Melihat mata kuliah yang diampu, membuat pesan broadcast baru (validasi batas 100 karakter judul & 1.000 karakter isi), mengedit pesan dengan penanda status `Diedit`, serta menghapus pesan setelah konfirmasi.
 3. **Admin** — Mengelola akun pengguna (tambah user dengan password awal & validasi anti-duplikat NIM/email, ubah data, ubah status aktif/nonaktif, reset kata sandi, dan hapus akun selain akun sendiri) tanpa akses ke fitur broadcast.
 
-## 3. Struktur Proyek
+## 3. Struktur Proyek (Clean Architecture)
 
 ```text
 app/src/main/java/com/example/projectpam/
-├── AplikasiClassMu.kt                    # Application class & inisialisasi ContainerApp
+├── AplikasiClassMu.kt                    # Application class (Composition Root)
 ├── MainActivity.kt                       # Entry point aplikasi (orientasi portrait)
-├── data/
+├── di/
+│   └── AppContainer.kt                   # Manual DI Container (Data -> Domain UseCases -> Presentation)
+├── domain/                               # Lapisan Domain murni Kotlin (zero Android/Room/Retrofit)
+│   ├── model/
+│   │   ├── AuthResult.kt                 # Hasil validasi autentikasi (REQ-AUTH-1..4)
+│   │   ├── BroadcastActionResult.kt      # Hasil validasi & aksi broadcast (REQ-DSN-1..5)
+│   │   ├── BroadcastMessage.kt           # Model InfoPengumuman & BroadcastCategory
+│   │   ├── CourseInfo.kt                 # Model MataKuliah & KrsEntry
+│   │   ├── SessionState.kt               # State sesi login & onboarding
+│   │   ├── UserModel.kt                  # Model User & UserRole
+│   │   └── UserSaveResult.kt             # Hasil validasi simpan & hapus user (REQ-ADM-3..5)
+│   ├── repository/
+│   │   ├── ClassMuRepository.kt          # Kontrak Repository Domain (Dependency Inversion)
+│   │   └── SessionRepository.kt          # Kontrak Repository Sesi Lokal
+│   └── usecase/
+│       ├── ClassMuUseCases.kt            # Aggregator seluruh Domain Use Cases
+│       ├── auth/                         # LoginUseCase, LogoutUseCase, ManageOnboardingUseCase, ObserveSessionUseCase
+│       ├── admin/                        # AddUser, UpdateUser, ToggleUserStatus, ResetUserPassword, DeleteUser
+│       ├── dosen/                        # GetTaughtCourses, CreateBroadcast, UpdateBroadcast, DeleteBroadcast
+│       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, MarkBroadcastRead, RefreshFeed, ObserveClassMuData
+├── data/                                 # Lapisan Data (Implementasi kontrak Domain)
 │   ├── local/
 │   │   ├── DummyData.kt                  # Seed data awal master tabel
-│   │   ├── SessionManager.kt             # DataStore Preferences (sesi login & onboarding)
+│   │   ├── SessionManager.kt             # Implementasi SessionRepository (DataStore Preferences)
 │   │   └── room/
 │   │       ├── ClassMuDao.kt             # DAO Room (Flow & suspend query)
 │   │       ├── ClassMuEntities.kt        # 5 Entity 3NF (User, MataKuliah, KRS, InfoPengumuman, DetailBroadcast)
 │   │       └── DatabaseClassMu.kt        # RoomDatabase lokal
-│   ├── model/
-│   │   ├── BroadcastMessage.kt           # Model pengumuman & kategori (Jadwal, Tugas, Ruangan, Umum)
-│   │   └── UserModel.kt                  # Model User, Role, CourseInfo, & KrsEntry
+│   ├── mapper/
+│   │   └── ClassMuMappers.kt             # Pemetaan Room Entity / DTO <-> Domain Model
 │   ├── remote/
 │   │   ├── ApiDto.kt                     # DTO Kotlinx Serialization
 │   │   └── ServiceApiClassMu.kt          # Interface Retrofit 2 (REST API PostgreSQL)
 │   └── repository/
-│       ├── ClassMuRepository.kt          # Offline-First Repository (Room + Retrofit)
-│       └── ContainerApp.kt               # Manual DI Container (pola Praktikum PAM)
+│       └── OfflineFirstClassMuRepository.kt # Implementasi ClassMuRepository (Room + Retrofit)
+├── presentation/                         # Lapisan Presentation (MVVM)
+│   ├── mapper/
+│   │   └── UiLabelMapper.kt              # Pemetaan enum Domain -> @StringRes (pisah dari Domain)
+│   └── viewmodel/
+│       ├── ClassMuUiState.kt             # Immutable UI State
+│       ├── ClassMuViewModel.kt           # ViewModel hanya memanggil ClassMuUseCases
+│       └── PenyediaViewModel.kt          # ViewModelProvider Factory via AppContainer
 ├── ui/
 │   ├── components/
 │   │   └── ClassMuComponents.kt          # Komponen UI global reusable
@@ -52,11 +77,8 @@ app/src/main/java/com/example/projectpam/
 │   │   ├── onboarding/                   # OnboardingScreen (3 halaman)
 │   │   └── profile/                      # ProfileScreen & Logout
 │   └── theme/                            # Palet warna per role (Navy, Teal, Slate) & Tipografi
-├── utils/
-│   └── ClassMuUtils.kt                   # Formatter WIB & konstanta validasi
-└── viewmodel/
-    ├── ClassMuViewModel.kt               # ViewModel MVVM berbasis StateFlow
-    └── PenyediaViewModel.kt              # ViewModelProvider Factory
+└── utils/
+    └── ClassMuUtils.kt                   # Formatter WIB & konstanta validasi
 ```
 
 ## 4. Progress Mingguan (Weekly Progress)
@@ -77,4 +99,9 @@ Berikut adalah linimasa pengembangan proyek ClassMU yang direkonstruksi secara r
 - **Model 3NF, Room Database & DataStore Sesi** (`c272dd7`, `75e1c05`, `1526423`, `cc0eb5a`, `9816fb7`, `ef9d701`, `925668a`, `00056c1`): Penyelarasan model dengan Kamus Data SRS (`User`, `MataKuliah`, `KRS`, `InfoPengumuman`, `DetailBroadcast`), utilitas format waktu WIB & validasi karakter, implementasi 5 entitas Room + DAO + `DatabaseClassMu`, dan manajemen sesi lokal `SessionManager` (DataStore Preferences).
 - **Klien Retrofit API, Repository Offline-First & Arsitektur MVVM** (`e68fcb1`, `a24b14f`, `cc54d35`, `2950bd2`, `fc7238f`): Pembuatan DTO Kotlinx Serialization & interface `ServiceApiClassMu` untuk Backend PostgreSQL, implementasi `OfflineFirstClassMuRepository`, `ContainerApp` & `AplikasiClassMu`, serta `ClassMuViewModel` & `PenyediaViewModel` mengikuti pola Praktikum PAM.
 - **Onboarding 3 Halaman, Validasi Login & Halaman Profil** (`5cc483b`, `66131c2`, `1f61568`, `260e415`): Penambahan badge `Diedit` & kategori SRS pada komponen global, layar In-App Onboarding 3 halaman (`OnboardingScreen`), penegakan pesan error login sesuai `REQ-AUTH-2` & `REQ-AUTH-4`, serta halaman `ProfileScreen` dengan konfirmasi Logout (`REQ-AUTH-5`).
-- **Penyelarasan Fitur 3 Role & Migrasi Navigation Compose** (`36c169f`, `1553adc`, `ac37a4d`, `0d49488`): Penambahan pull-to-refresh & filter KRS Mahasiswa (`REQ-MHS-1..5`), fitur edit broadcast + batas 100/1.000 karakter Dosen (`REQ-DSN-1..5`), password awal + validasi duplikat + reset kata sandi + proteksi hapus diri sendiri Admin (`REQ-ADM-1..5`), serta migrasi ke `NavHost` & `DestinasiNavigasi`.
+- **Penyelarasan Fitur 3 Role & Migrasi Navigation Compose** (`36c169f`, `1553adc`, `ac37a4d`, `0d49488`, `6be0e9e`): Penambahan pull-to-refresh & filter KRS Mahasiswa (`REQ-MHS-1..5`), fitur edit broadcast + batas 100/1.000 karakter Dosen (`REQ-DSN-1..5`), password awal + validasi duplikat + reset kata sandi + proteksi hapus diri sendiri Admin (`REQ-ADM-1..5`), serta migrasi ke `NavHost` & `DestinasiNavigasi`.
+
+📅 **Minggu 4 (11 Desember 2026)**
+- **Lapisan Domain Clean Architecture (Pure Kotlin)** (`23987d5`, `2ac5d11`, `ef6bf3c`, `47f83df`, `ef95186`): Pemisahan entitas domain bebas dependensi Android (`domain/model`), kontrak repository (`ClassMuRepository`, `SessionRepository`), serta 18 Use Case modular untuk 4 modul SRS (`auth`, `admin`, `dosen`, `mahasiswa`) yang tergabung di `ClassMuUseCases`.
+- **Refaktor Data Mapper, Repository, DI & Presentation Layer** (`4687ee6`, `534cf31`, `fc40094`, `fcf1ffb`): Pemisahan mapper Entity/DTO ke `ClassMuMappers`, pemindahan `OfflineFirstClassMuRepository` & `SessionManager` sebagai implementasi kontrak domain, penyusunan `AppContainer` (`di/AppContainer.kt`), pemisahan `UiLabelMapper`, `ClassMuUiState`, `ClassMuViewModel`, `PenyediaViewModel` di `presentation/`, serta penyelarasan seluruh layar Jetpack Compose.
+- **Unit Test Domain SRS & Dokumentasi UML** (`1b54491`, `0bd982c`): Penambahan unit test `ClassMuDomainUseCaseTest` (verifikasi `REQ-AUTH`, `REQ-ADM`, `REQ-DSN`, `REQ-MHS` tanpa Android/Room), diagram UML Use Case & 4 Activity di `docs/diagrams/`, serta panduan migrasi laptop.
