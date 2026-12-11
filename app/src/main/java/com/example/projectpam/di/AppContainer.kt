@@ -10,6 +10,7 @@ import com.example.projectpam.domain.repository.SessionRepository
 import com.example.projectpam.domain.usecase.ClassMuUseCases
 import com.example.projectpam.domain.usecase.admin.AddUserUseCase
 import com.example.projectpam.domain.usecase.admin.DeleteUserUseCase
+import com.example.projectpam.domain.usecase.admin.FilterUsersUseCase
 import com.example.projectpam.domain.usecase.admin.ResetUserPasswordUseCase
 import com.example.projectpam.domain.usecase.admin.ToggleUserStatusUseCase
 import com.example.projectpam.domain.usecase.admin.UpdateUserUseCase
@@ -21,6 +22,7 @@ import com.example.projectpam.domain.usecase.dosen.CreateBroadcastUseCase
 import com.example.projectpam.domain.usecase.dosen.DeleteBroadcastUseCase
 import com.example.projectpam.domain.usecase.dosen.GetTaughtCoursesUseCase
 import com.example.projectpam.domain.usecase.dosen.UpdateBroadcastUseCase
+import com.example.projectpam.domain.usecase.mahasiswa.FilterBroadcastsUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.GetEnrolledCoursesUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.GetMahasiswaFeedUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.MarkBroadcastReadUseCase
@@ -111,6 +113,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             toggleUserStatus = ToggleUserStatusUseCase(classMuRepository),
             resetUserPassword = ResetUserPasswordUseCase(classMuRepository),
             deleteUser = DeleteUserUseCase(classMuRepository),
+            filterUsers = FilterUsersUseCase(),
             // Dosen (REQ-DSN-1..5)
             getTaughtCourses = GetTaughtCoursesUseCase(),
             createBroadcast = CreateBroadcastUseCase(classMuRepository),
@@ -119,6 +122,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             // Mahasiswa (REQ-MHS-1..5)
             getEnrolledCourses = getEnrolledCourses,
             getMahasiswaFeed = GetMahasiswaFeedUseCase(getEnrolledCourses),
+            filterBroadcasts = FilterBroadcastsUseCase(),
             markBroadcastRead = MarkBroadcastReadUseCase(classMuRepository),
             refreshFeed = RefreshFeedUseCase(classMuRepository)
         )
