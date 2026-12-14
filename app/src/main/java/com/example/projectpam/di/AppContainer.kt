@@ -2,11 +2,14 @@ package com.example.projectpam.di
 
 import android.content.Context
 import com.example.projectpam.BuildConfig
+import com.example.projectpam.data.local.NetworkMonitor
 import com.example.projectpam.data.local.SessionManager
 import com.example.projectpam.data.local.room.DatabaseClassMu
+import com.example.projectpam.data.local.security.SessionCryptoHelper
 import com.example.projectpam.data.remote.ServiceApiClassMu
 import com.example.projectpam.data.repository.OfflineFirstClassMuRepository
 import com.example.projectpam.domain.repository.ClassMuRepository
+import com.example.projectpam.domain.repository.NetworkObserver
 import com.example.projectpam.domain.repository.SessionRepository
 import com.example.projectpam.domain.usecase.ClassMuUseCases
 import com.example.projectpam.domain.usecase.admin.AddUserUseCase
@@ -44,6 +47,7 @@ import java.util.concurrent.TimeUnit
 interface AppContainer {
     val classMuRepository: ClassMuRepository
     val sessionRepository: SessionRepository
+    val networkObserver: NetworkObserver
     val useCases: ClassMuUseCases
 }
 
@@ -87,8 +91,16 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         DatabaseClassMu.getDatabase(context)
     }
 
+    private val sessionCryptoHelper: SessionCryptoHelper by lazy {
+        SessionCryptoHelper()
+    }
+
     override val sessionRepository: SessionRepository by lazy {
-        SessionManager(context)
+        SessionManager(context, sessionCryptoHelper)
+    }
+
+    override val networkObserver: NetworkObserver by lazy {
+        NetworkMonitor(context)
     }
 
     override val classMuRepository: ClassMuRepository by lazy {
