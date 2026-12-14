@@ -7,7 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.projectpam.AplikasiClassMu
 
 /**
- * Factory ViewModel Clean Architecture: menyuntikkan ClassMuUseCases dari AppContainer.
+ * Factory ViewModel Clean Architecture: menyuntikkan ClassMuUseCases & NetworkObserver dari AppContainer.
  */
 fun CreationExtras.aplikasiClassMu(): AplikasiClassMu = (
     this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as AplikasiClassMu
@@ -17,7 +17,10 @@ object PenyediaViewModel {
     val Factory = viewModelFactory {
         initializer {
             val container = aplikasiClassMu().container
-            ClassMuViewModel(useCases = container.useCases)
+            ClassMuViewModel(
+                useCases = container.useCases,
+                networkObserver = container.networkObserver
+            )
         }
     }
 }

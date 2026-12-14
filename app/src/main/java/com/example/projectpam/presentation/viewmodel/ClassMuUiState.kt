@@ -11,6 +11,7 @@ import com.example.projectpam.domain.model.UserModel
  */
 data class ClassMuUiState(
     val isReady: Boolean = false,
+    val isOffline: Boolean = false,
     val hasCompletedOnboarding: Boolean = false,
     val currentUser: UserModel? = null,
     val authToken: String? = null,
