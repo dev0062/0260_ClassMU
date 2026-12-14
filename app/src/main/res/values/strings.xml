@@ -17,10 +17,16 @@
     <string name="filter_all">Semua</string>
     <string name="filter_all_courses">Semua Matkul</string>
     <string name="label_edited">Diedit</string>
-    <string name="offline_banner_message">Mode offline — menampilkan data dari cache lokal</string>
+    <string name="offline_banner_message">Mode Offline — Menampilkan data cache lokal terakhir.</string>
+    <string name="action_refresh">Segarkan pengumuman</string>
+    <string name="label_attachment">Lampiran</string>
+    <string name="label_photo">Foto</string>
+    <string name="label_reactions_count">%1$d reaksi</string>
+    <string name="label_reactions_dot">• %1$d reaksi</string>
 
-    <!-- Bottom Navigation (SRS 4.1) -->
+    <!-- Bottom Navigation (SRS 4.1 & Stitch) -->
     <string name="nav_home">Beranda</string>
+    <string name="nav_broadcast">Broadcast</string>
     <string name="nav_users">Pengguna</string>
     <string name="nav_profile">Profil</string>
 
@@ -49,23 +55,28 @@
     <string name="login_subtitle">Gunakan NIM, NIDN, atau Username yang terdaftar untuk mengakses informasi perkuliahan.</string>
     <string name="login_identifier_label">NIM / NIDN / Username</string>
     <string name="login_identifier_placeholder">Masukkan NIM, NIDN, atau Username</string>
-    <string name="login_password_label">Password</string>
-    <string name="login_password_placeholder">Masukkan password</string>
-    <string name="login_show_password">Tampilkan password</string>
-    <string name="login_hide_password">Sembunyikan password</string>
+    <string name="login_password_label">Kata Sandi</string>
+    <string name="login_password_placeholder">Masukkan kata sandi</string>
+    <string name="login_show_password">Tampilkan kata sandi</string>
+    <string name="login_hide_password">Sembunyikan kata sandi</string>
     <string name="login_button">Masuk</string>
     <string name="login_error_required">Username dan Password wajib diisi</string>
     <string name="login_error_invalid">NIM/NIDN atau password salah</string>
     <string name="login_error_inactive">Akun Anda dinonaktifkan, hubungi Admin.</string>
     <string name="login_open_onboarding">Lihat panduan singkat aplikasi</string>
+    <string name="login_footer">ClassMU • Terhubung ke Server Akademik</string>
 
-    <!-- Profile Screen (REQ-AUTH-5 & SRS 4.1) -->
-    <string name="profile_title">Profil Pengguna</string>
+    <!-- Profile Screen (REQ-AUTH-5 & Stitch) -->
+    <string name="profile_title">Profil Akun</string>
     <string name="profile_section_identity">Informasi Akun</string>
     <string name="profile_field_id">Nomor Induk</string>
     <string name="profile_field_email">Email</string>
     <string name="profile_field_prodi">Program Studi / Unit</string>
     <string name="profile_field_status">Status Akun</string>
+    <string name="profile_field_fcm">Notifikasi Push (FCM)</string>
+    <string name="profile_field_cache">Cache Offline Lokal</string>
+    <string name="profile_cache_synced">Room DB • Tersinkron</string>
+    <string name="profile_cache_offline">Room DB • Mode Offline</string>
     <string name="profile_section_courses_mahasiswa">Mata Kuliah Diambil (KRS)</string>
     <string name="profile_section_courses_dosen">Mata Kuliah Diampu</string>
     <string name="profile_section_guide">Bantuan Aplikasi</string>
@@ -76,24 +87,34 @@
 
     <!-- Mahasiswa Screen (REQ-MHS-1..5) -->
     <string name="mahasiswa_header_info">Info Perkuliahan</string>
+    <string name="mahasiswa_all_courses_count">Semua Mata Kuliah (%1$d)</string>
+    <string name="mahasiswa_unread_badge">%1$d belum dibaca</string>
+    <string name="mahasiswa_all_read_badge">Semua dibaca</string>
     <string name="mahasiswa_unread_summary">%1$d belum dibaca · %2$d mata kuliah KRS</string>
     <string name="mahasiswa_all_read_summary">Semua pesan sudah dibaca · %1$d mata kuliah KRS</string>
     <string name="mahasiswa_mark_all_read">Tandai dibaca</string>
     <string name="mahasiswa_search_placeholder">Cari judul atau isi pengumuman…</string>
     <string name="mahasiswa_filter_course_label">Mata Kuliah</string>
     <string name="mahasiswa_filter_category_label">Kategori</string>
-    <string name="mahasiswa_empty_title">Belum ada pengumuman</string>
-    <string name="mahasiswa_empty_subtitle">Tidak ada pesan broadcast yang cocok dengan filter mata kuliah atau kategori saat ini.</string>
-    <string name="snackbar_feed_refreshed">Daftar informasi perkuliahan diperbarui</string>
+    <string name="mahasiswa_empty_title">Tidak ada pengumuman cocok</string>
+    <string name="mahasiswa_empty_subtitle">Coba ubah kata kunci pencarian atau pilih filter mata kuliah lain.</string>
+    <string name="snackbar_feed_refreshed">Pengumuman berhasil disegarkan</string>
 
-    <!-- Broadcast Detail Screen (REQ-MHS-4) -->
+    <!-- Broadcast Detail Screen (REQ-MHS-4 & Stitch SRS v0.2) -->
     <string name="detail_title">Detail Pengumuman</string>
+    <string name="detail_read_badge">Sudah Dibaca</string>
     <string name="detail_sent_at">Dipublikasikan %1$s</string>
     <string name="detail_edited_at">Terakhir diedit %1$s</string>
+    <string name="detail_attachment_caption">Lampiran: %1$s</string>
+    <string name="detail_reactions_title">Reaksi Mahasiswa (pilih 1)</string>
+    <string name="detail_sender_label">Dosen Pengirim</string>
     <string name="detail_not_found_title">Pengumuman tidak ditemukan</string>
     <string name="detail_not_found_subtitle">Pesan ini mungkin telah dihapus atau belum tersedia di cache lokal.</string>
 
-    <!-- Dosen Screen (REQ-DSN-1..5) -->
+    <!-- Dosen Screen (REQ-DSN-1..5 & Stitch) -->
+    <string name="dosen_panel_title">Panel Dosen</string>
+    <string name="dosen_courses_pill">%1$d MK Diampu</string>
+    <string name="dosen_all_mk">Semua MK</string>
     <string name="dosen_subtitle_format">NIDN %1$s · Dosen Pengampu</string>
     <string name="dosen_fab_create">Buat Broadcast</string>
     <string name="dosen_courses_title">Mata Kuliah Diampu</string>
@@ -102,92 +123,103 @@
     <string name="dosen_all_classes">Semua Kelas</string>
     <string name="dosen_courses_count">%1$d mata kuliah</string>
     <string name="dosen_sent_count">%1$d broadcast</string>
-    <string name="dosen_history_title">Riwayat Broadcast</string>
+    <string name="dosen_history_title">Riwayat Broadcast Terkirim</string>
     <string name="dosen_message_count">%1$d pesan</string>
     <string name="dosen_search_placeholder">Cari judul atau isi broadcast…</string>
     <string name="dosen_empty_title">Belum ada pesan broadcast</string>
     <string name="dosen_empty_subtitle">Tekan Buat Broadcast untuk mengirim pengumuman ke mahasiswa kelas Anda.</string>
     <string name="dosen_menu_options">Opsi pesan</string>
-    <string name="dosen_menu_edit">Edit pesan</string>
-    <string name="dosen_menu_delete">Hapus pesan</string>
-    <string name="dosen_delete_dialog_title">Hapus broadcast?</string>
-    <string name="dosen_delete_dialog_body">Pesan \"%1$s\" akan dihapus secara permanen dari riwayat dan daftar mahasiswa.</string>
-    <string name="snackbar_broadcast_created">Broadcast terkirim dan notifikasi diteruskan ke mahasiswa</string>
+    <string name="dosen_menu_edit">Edit</string>
+    <string name="dosen_menu_delete">Hapus</string>
+    <string name="dosen_delete_dialog_title">Hapus Pesan Broadcast?</string>
+    <string name="dosen_delete_dialog_body">Pesan \"%1$s\" akan ditarik dari daftar pengumuman mahasiswa dan tidak dapat dikembalikan.</string>
+    <string name="dosen_delete_confirm">Hapus Pesan</string>
+    <string name="snackbar_broadcast_created">Broadcast terkirim! Notifikasi mahasiswa dipicu.</string>
     <string name="snackbar_broadcast_updated">Pesan broadcast berhasil diperbarui</string>
     <string name="snackbar_broadcast_deleted">Pesan broadcast berhasil dihapus</string>
 
-    <!-- Create / Edit Broadcast Screen (REQ-DSN-2, REQ-DSN-5) -->
+    <!-- Create / Edit Broadcast Screen (REQ-DSN-2, REQ-DSN-5 & Stitch SRS v0.2) -->
     <string name="broadcast_form_create_title">Buat Broadcast Baru</string>
     <string name="broadcast_form_edit_title">Edit Broadcast</string>
     <string name="broadcast_form_submit_create">Kirim Broadcast</string>
     <string name="broadcast_form_submit_edit">Simpan Perubahan</string>
-    <string name="broadcast_form_target_course">Mata Kuliah Diampu</string>
-    <string name="broadcast_form_category">Kategori Informasi</string>
+    <string name="broadcast_form_target_course">Mata Kuliah Tujuan</string>
+    <string name="broadcast_form_category">Kategori Pengumuman</string>
     <string name="broadcast_form_subject_label">Judul Pesan</string>
-    <string name="broadcast_form_subject_placeholder">Contoh: Perubahan ruang kuliah pertemuan minggu ke-10</string>
+    <string name="broadcast_form_subject_placeholder">Contoh: Perkuliahan Hari Ini Ditiadakan</string>
     <string name="broadcast_form_body_label">Isi Pesan</string>
-    <string name="broadcast_form_body_placeholder">Tulis informasi lengkap untuk mahasiswa mata kuliah ini…</string>
-    <string name="broadcast_form_counter">%1$d / %2$d</string>
+    <string name="broadcast_form_body_placeholder">Tulis rincian informasi perkuliahan yang jelas untuk mahasiswa…</string>
+    <string name="broadcast_form_counter">%1$d/%2$d</string>
+    <string name="broadcast_form_attachment_label">Lampiran Gambar (Opsional)</string>
+    <string name="broadcast_form_attachment_limit">Maks. 2 MB</string>
+    <string name="broadcast_form_attachment_hint">Tambahkan foto ruangan atau jadwal</string>
+    <string name="broadcast_form_attachment_pick">Pilih Foto</string>
+    <string name="broadcast_form_attachment_remove">Hapus</string>
+    <string name="broadcast_form_attachment_too_large">Ukuran foto melebihi batas maksimal 2 MB.</string>
+    <string name="broadcast_form_fcm_info">Notifikasi otomatis (FCM) akan langsung dikirim ke seluruh mahasiswa kelas ini.</string>
     <string name="broadcast_form_error_course">Pilih mata kuliah tujuan terlebih dahulu.</string>
     <string name="broadcast_form_error_title_empty">Judul pesan wajib diisi.</string>
     <string name="broadcast_form_error_title_max">Judul pesan maksimal %1$d karakter.</string>
     <string name="broadcast_form_error_body_empty">Isi pesan wajib diisi.</string>
     <string name="broadcast_form_error_body_max">Isi pesan maksimal %1$d karakter.</string>
 
-    <!-- Admin Screen (REQ-ADM-1..5) -->
+    <!-- Admin Screen (REQ-ADM-1..5 & Stitch) -->
     <string name="admin_title">Manajemen Pengguna</string>
+    <string name="admin_panel_subtitle">Panel Admin • Hak Akses Akun</string>
+    <string name="admin_accounts_pill">%1$d akun</string>
     <string name="admin_subtitle_format">%1$s · Admin ClassMU</string>
     <string name="admin_fab_add_user">Tambah User</string>
     <string name="admin_stat_total">Total User</string>
     <string name="admin_stat_mahasiswa">Mahasiswa</string>
     <string name="admin_stat_dosen">Dosen</string>
-    <string name="admin_search_placeholder">Cari nama atau NIM/NIDN…</string>
+    <string name="admin_search_placeholder">Cari nama atau NIM / NIDN…</string>
     <string name="admin_empty_title">Pengguna tidak ditemukan</string>
     <string name="admin_empty_subtitle">Ubah kata kunci pencarian atau filter role untuk menampilkan akun pengguna.</string>
     <string name="admin_user_actions">Aksi pengguna</string>
-    <string name="admin_menu_edit">Edit data</string>
-    <string name="admin_menu_reset_password">Reset kata sandi</string>
-    <string name="admin_menu_deactivate">Nonaktifkan akun</string>
-    <string name="admin_menu_activate">Aktifkan akun</string>
-    <string name="admin_menu_delete">Hapus akun</string>
+    <string name="admin_menu_edit">Edit</string>
+    <string name="admin_menu_reset_password">Reset</string>
+    <string name="admin_menu_deactivate">Nonaktifkan</string>
+    <string name="admin_menu_activate">Aktifkan</string>
+    <string name="admin_menu_delete">Hapus</string>
     <string name="admin_status_active">Aktif</string>
     <string name="admin_status_inactive">Nonaktif</string>
-    <string name="admin_self_tag">Akun Anda</string>
-    <string name="admin_delete_dialog_title">Hapus akun pengguna?</string>
-    <string name="admin_delete_dialog_body">Akun %1$s (%2$s) akan dihapus dari sistem ClassMU.</string>
+    <string name="admin_self_tag">Anda</string>
+    <string name="admin_delete_dialog_title">Hapus Akun Pengguna?</string>
+    <string name="admin_delete_dialog_body">Akun %1$s (%2$s) akan dihapus dari sistem akses ClassMU.</string>
+    <string name="admin_delete_confirm">Hapus Akun</string>
     <string name="admin_reset_dialog_title">Reset Kata Sandi</string>
     <string name="admin_reset_dialog_body">Masukkan kata sandi baru untuk akun %1$s (%2$s).</string>
     <string name="admin_reset_password_label">Kata Sandi Baru</string>
     <string name="admin_reset_password_placeholder">Minimal 6 karakter</string>
     <string name="admin_reset_password_error">Kata sandi baru minimal 6 karakter.</string>
     <string name="admin_reset_confirm">Simpan Sandi Baru</string>
-    <string name="snackbar_user_added">Akun pengguna baru berhasil ditambahkan</string>
+    <string name="snackbar_user_added">Data pengguna berhasil disimpan</string>
     <string name="snackbar_user_updated">Data pengguna berhasil diperbarui</string>
     <string name="snackbar_user_status_changed">Status akun pengguna diperbarui</string>
     <string name="snackbar_user_password_reset">Kata sandi pengguna berhasil direset</string>
     <string name="snackbar_user_deleted">Akun pengguna berhasil dihapus</string>
     <string name="snackbar_cannot_delete_self">Admin tidak dapat menghapus akunnya sendiri yang sedang aktif</string>
 
-    <!-- Admin User Form Sheet (REQ-ADM-3, REQ-ADM-4) -->
+    <!-- Admin User Form Sheet (REQ-ADM-3, REQ-ADM-4 & Stitch) -->
     <string name="user_form_add_title">Tambah Pengguna Baru</string>
     <string name="user_form_edit_title">Edit Data Pengguna</string>
     <string name="user_form_subtitle">Lengkapi identitas akun untuk akses sistem ClassMU.</string>
-    <string name="user_form_role_label">Role Pengguna</string>
+    <string name="user_form_role_label">Role</string>
     <string name="user_form_name_label">Nama Lengkap</string>
-    <string name="user_form_name_placeholder">Masukkan nama lengkap</string>
+    <string name="user_form_name_placeholder">Nama lengkap pengguna</string>
     <string name="user_form_id_nim">NIM</string>
     <string name="user_form_id_nidn">NIDN</string>
-    <string name="user_form_id_admin">ID Admin</string>
+    <string name="user_form_id_admin">ID</string>
     <string name="user_form_id_placeholder">Masukkan %1$s</string>
     <string name="user_form_email_label">Email Kampus</string>
     <string name="user_form_email_placeholder">Masukkan alamat email kampus</string>
-    <string name="user_form_password_label">Password Awal</string>
+    <string name="user_form_password_label">Kata Sandi Awal</string>
     <string name="user_form_password_placeholder">Minimal 6 karakter</string>
     <string name="user_form_prodi_label">Program Studi / Unit</string>
     <string name="user_form_prodi_placeholder">Masukkan program studi atau unit</string>
-    <string name="user_form_status_title">Status Akun Aktif</string>
+    <string name="user_form_status_title">Status Akun</string>
     <string name="user_form_status_subtitle">Akun nonaktif tidak dapat masuk ke aplikasi.</string>
-    <string name="user_form_submit_add">Simpan User Baru</string>
+    <string name="user_form_submit_add">Simpan Data User</string>
     <string name="user_form_error_name">Nama lengkap wajib diisi.</string>
     <string name="user_form_error_id_empty">Nomor induk wajib diisi.</string>
     <string name="user_form_error_id_duplicate">NIM/NIDN/ID sudah terdaftar pada akun lain.</string>

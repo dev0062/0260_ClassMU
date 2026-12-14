@@ -2,59 +2,69 @@ package com.example.projectpam.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// SRS 4.1 Role-Based Primary Palettes
-val NavyPrimary = Color(0xFF1E3A8A)       // Umum & Mahasiswa
-val NavySoft = Color(0xFFE8EEFB)
+// Stitch Design System — Role-Based Palettes (ClassMU SRS v0.2)
+val NavyPrimary = Color(0xFF1E40AF)          // Biru Navy (Umum & Mahasiswa)
+val NavySoft = Color(0xFFEFEFFF)             // primary-container
+val NavyOnSoft = Color(0xFF001453)           // on-primary-container
 val NavyMuted = Color(0xFF3B5998)
 
-val TealPrimary = Color(0xFF0F766E)       // Dosen
-val TealSoft = Color(0xFFE6F4F1)
+val TealPrimary = Color(0xFF0F766E)          // Teal Dosen
+val TealSoft = Color(0xFFCCFBF1)             // secondary-container
+val TealOnSoft = Color(0xFF00201D)           // on-secondary-container
 val TealMuted = Color(0xFF148F85)
 
-val SlateAdminPrimary = Color(0xFF1E293B) // Admin
-val SlateAdminSoft = Color(0xFFE8ECF2)
+val SlateAdminPrimary = Color(0xFF0F172A)    // Slate Admin
+val SlateAdminSoft = Color(0xFFEEF0FF)       // tertiary-container
+val SlateAdminOnSoft = Color(0xFF131B2E)     // on-tertiary-container
 val SlateAdminMuted = Color(0xFF334155)
 
-// Neutral & Paper Surfaces (SRS 4.1: #F8FAFC)
-val PaperBackground = Color(0xFFF8FAFC)
-val CardSurface = Color(0xFFFFFFFF)
-val SurfaceSubtle = Color(0xFFF1F5F9)
-val BorderHairline = Color(0xFFE2E8F0)
-val BorderStrong = Color(0xFFCBD5E1)
+// Surfaces & Neutrals
+val PaperBackground = Color(0xFFF8FAFC)      // surface / latar-terang
+val CardSurface = Color(0xFFFFFFFF)          // surface-container-lowest
+val SurfaceSubtle = Color(0xFFF1F5F9)        // surface-container-low
+val BorderHairline = Color(0xFFE2E8F0)       // surface-container / outline-variant
+val BorderStrong = Color(0xFF64748B)         // outline
 
 // Ink / Typography Colors
-val InkPrimary = Color(0xFF0F172A)
-val InkSecondary = Color(0xFF475569)
-val InkMuted = Color(0xFF94A3B8)
+val InkPrimary = Color(0xFF0F172A)           // on-surface
+val InkSecondary = Color(0xFF475569)         // on-surface-variant
+val InkMuted = Color(0xFF64748B)             // outline / placeholder
 
-// Broadcast Category Tones (Jadwal, Tugas, Ruangan, Umum)
-val CategoryJadwalFg = Color(0xFF1E3A8A)
-val CategoryJadwalBg = Color(0xFFE8EEFB)
+// Semantic Status Colors (Stitch exact tokens)
+val ErrorRed = Color(0xFFBF0715)             // error
+val ErrorRedBg = Color(0xFFFFEDEA)           // error-container
+val ErrorRedOnBg = Color(0xFF410002)         // on-error-container
 
-val CategoryTugasFg = Color(0xFFB45309)
-val CategoryTugasBg = Color(0xFFFEF3C7)
+val WarningAmber = Color(0xFFB56100)         // warning
+val WarningAmberBg = Color(0xFFFFEDE3)       // warning-container
+val WarningAmberOnBg = Color(0xFF2F1500)     // on-warning-container
 
-val CategoryRuanganFg = Color(0xFF0F766E)
-val CategoryRuanganBg = Color(0xFFE6F4F1)
+val SuccessGreen = Color(0xFF006E2D)         // success
+val SuccessGreenBg = Color(0xFFDCFCE7)       // success-container
+val SuccessGreenOnBg = Color(0xFF002109)     // on-success-container
 
-val CategoryUmumFg = Color(0xFF334155)
-val CategoryUmumBg = Color(0xFFF1F5F9)
+// Broadcast Category Tones (Jadwal, Tugas, Ruangan, Umum — Stitch parity)
+val CategoryRuanganFg = NavyOnSoft
+val CategoryRuanganBg = NavySoft
 
-// Semantic / Error / Status
-val ErrorRed = Color(0xFFDC2626)
-val ErrorRedBg = Color(0xFFFEE2E2)
-val SuccessGreen = Color(0xFF15803D)
-val SuccessGreenBg = Color(0xFFDCFCE7)
+val CategoryTugasFg = WarningAmberOnBg
+val CategoryTugasBg = WarningAmberBg
+
+val CategoryJadwalFg = TealOnSoft
+val CategoryJadwalBg = TealSoft
+
+val CategoryUmumFg = InkSecondary
+val CategoryUmumBg = SurfaceSubtle
 
 // Role Badge Colors
 val RoleMahasiswaBg = NavySoft
-val RoleMahasiswaFg = NavyPrimary
+val RoleMahasiswaFg = NavyOnSoft
 
 val RoleDosenBg = TealSoft
-val RoleDosenFg = TealPrimary
+val RoleDosenFg = TealOnSoft
 
 val RoleAdminBg = SlateAdminSoft
-val RoleAdminFg = SlateAdminPrimary
+val RoleAdminFg = SlateAdminOnSoft
 
 // Dark mode equivalents
 val DarkBackground = Color(0xFF0B1120)
