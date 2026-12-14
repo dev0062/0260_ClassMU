@@ -74,6 +74,7 @@ import com.example.projectpam.ui.components.ClassMuSearchField
 import com.example.projectpam.ui.components.EmptyStateView
 import com.example.projectpam.ui.components.FilterChipRow
 import com.example.projectpam.ui.components.InitialsAvatar
+import com.example.projectpam.ui.components.OfflineStatusBanner
 import com.example.projectpam.ui.components.RoleBadge
 import com.example.projectpam.ui.screen.profile.ProfileScreen
 import com.example.projectpam.ui.theme.ProjectPAMTheme
@@ -93,6 +94,7 @@ import com.example.projectpam.utils.ClassMuUtils
 fun AdminHomeScreen(
     currentUser: UserModel,
     users: List<UserModel>,
+    isOffline: Boolean = false,
     snackbarHostState: SnackbarHostState,
     onAddUser: suspend (
         nama: String,
@@ -169,6 +171,9 @@ fun AdminHomeScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (isOffline) {
+                        OfflineStatusBanner()
+                    }
                 }
             }
         },

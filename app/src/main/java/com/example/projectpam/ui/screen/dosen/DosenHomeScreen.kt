@@ -65,6 +65,7 @@ import com.example.projectpam.domain.model.UserRole
 import com.example.projectpam.ui.components.BroadcastCard
 import com.example.projectpam.ui.components.ClassMuSearchField
 import com.example.projectpam.ui.components.EmptyStateView
+import com.example.projectpam.ui.components.OfflineStatusBanner
 import com.example.projectpam.ui.screen.profile.ProfileScreen
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 
@@ -76,6 +77,7 @@ fun DosenHomeScreen(
     currentUser: UserModel,
     taughtCourses: List<CourseInfo>,
     broadcasts: List<BroadcastMessage>,
+    isOffline: Boolean = false,
     snackbarHostState: SnackbarHostState,
     onBroadcastClick: (BroadcastMessage) -> Unit,
     onCreateBroadcastClick: () -> Unit,
@@ -133,6 +135,9 @@ fun DosenHomeScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (isOffline) {
+                        OfflineStatusBanner()
+                    }
                 }
             }
         },

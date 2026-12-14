@@ -50,6 +50,7 @@ import com.example.projectpam.ui.components.BroadcastCard
 import com.example.projectpam.ui.components.ClassMuSearchField
 import com.example.projectpam.ui.components.EmptyStateView
 import com.example.projectpam.ui.components.FilterChipRow
+import com.example.projectpam.ui.components.OfflineStatusBanner
 import com.example.projectpam.ui.screen.profile.ProfileScreen
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 
@@ -63,6 +64,7 @@ fun MahasiswaHomeScreen(
     broadcasts: List<BroadcastMessage>,
     courses: List<CourseInfo>,
     isRefreshing: Boolean,
+    isOffline: Boolean = false,
     snackbarHostState: SnackbarHostState,
     onRefresh: () -> Unit,
     onBroadcastClick: (BroadcastMessage) -> Unit,
@@ -124,6 +126,9 @@ fun MahasiswaHomeScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (isOffline) {
+                        OfflineStatusBanner()
+                    }
                 }
             }
         },
