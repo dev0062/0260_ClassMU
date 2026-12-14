@@ -1,33 +1,48 @@
 package com.example.projectpam.ui.screen.mahasiswa
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,8 +52,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.domain.model.BroadcastCategory
@@ -46,16 +63,19 @@ import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.domain.model.CourseInfo
 import com.example.projectpam.domain.model.UserModel
 import com.example.projectpam.presentation.mapper.labelRes
+import com.example.projectpam.ui.components.BottomNavItem
 import com.example.projectpam.ui.components.BroadcastCard
+import com.example.projectpam.ui.components.ClassMuLogoMark
 import com.example.projectpam.ui.components.ClassMuSearchField
 import com.example.projectpam.ui.components.EmptyStateView
 import com.example.projectpam.ui.components.FilterChipRow
 import com.example.projectpam.ui.components.OfflineStatusBanner
+import com.example.projectpam.ui.components.StitchBottomNavBar
 import com.example.projectpam.ui.screen.profile.ProfileScreen
-import com.example.projectpam.ui.theme.ProjectPAMTheme
 
 /**
- * Layar utama Mahasiswa sesuai REQ-MHS-1..5 & SRS 4.1 (Bottom Navigation: Beranda & Profil).
+ * Beranda Mahasiswa bergaya Stitch (REQ-MHS-1..5):
+ * Editorial white top bar + search bar + course dropdown + category chips + pull-to-refresh + pill bottom nav.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +96,7 @@ fun MahasiswaHomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCourseId by remember { mutableStateOf<String?>(null) }
     var selectedCategory by remember { mutableStateOf<BroadcastCategory?>(null) }
+    var courseDropdownExpanded by remember { mutableStateOf(false) }
 
     val unreadCount = broadcasts.count { !it.isReadBy(currentUser.id) }
 
@@ -90,39 +111,148 @@ fun MahasiswaHomeScreen(
             val matchesCategory = selectedCategory == null || msg.kategori == selectedCategory
             val matchesQuery = searchQuery.isBlank() ||
                 msg.judul.contains(searchQuery, ignoreCase = true) ||
-                msg.isi.contains(searchQuery, ignoreCase = true)
+                msg.isi.contains(searchQuery, ignoreCase = true) ||
+                msg.namaMatkul.contains(searchQuery, ignoreCase = true)
             matchesCourse && matchesCategory && matchesQuery
         }
     }
+
+    val spinTransition = rememberInfiniteTransition(label = "refreshSpin")
+    val spinDegrees by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 700, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "refreshAngle"
+    )
+
+    val navItems = listOf(
+        BottomNavItem(
+            label = stringResource(R.string.nav_home),
+            selectedIcon = Icons.Filled.Home,
+            unselectedIcon = Icons.Outlined.Home
+        ),
+        BottomNavItem(
+            label = stringResource(R.string.nav_profile),
+            selectedIcon = Icons.Filled.Person,
+            unselectedIcon = Icons.Outlined.Person
+        )
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
                 Column(modifier = Modifier.statusBarsPadding()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                    if (selectedTab == 0) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    ClassMuLogoMark(size = 40.dp, cornerRadius = 12.dp)
+                                    Column {
+                                        Text(
+                                            text = stringResource(R.string.mahasiswa_header_info),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "${currentUser.nama} • ${currentUser.nomorInduk}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (unreadCount > 0) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .clickable(onClick = onMarkAllRead),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.DoneAll,
+                                                    contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Surface(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .clickable(onClick = onRefresh),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Refresh,
+                                                contentDescription = stringResource(R.string.action_refresh),
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .rotate(if (isRefreshing) spinDegrees else 0f)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            ClassMuSearchField(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                placeholder = stringResource(R.string.mahasiswa_search_placeholder)
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
-                                text = if (selectedTab == 0) {
-                                    stringResource(R.string.mahasiswa_header_info)
-                                } else {
-                                    stringResource(R.string.profile_title)
-                                },
+                                text = stringResource(R.string.profile_title),
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text(
-                                text = "${currentUser.nama} · ${currentUser.nomorInduk}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.role_mahasiswa),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -133,53 +263,26 @@ fun MahasiswaHomeScreen(
             }
         },
         bottomBar = {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp
-                ) {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Home,
-                                contentDescription = stringResource(R.string.nav_home)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_home)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.PersonOutline,
-                                contentDescription = stringResource(R.string.nav_profile)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_profile)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
+            StitchBottomNavBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it }
+            )
         }
     ) { innerPadding ->
-        if (selectedTab == 0) {
+        if (selectedTab == 1) {
+            ProfileScreen(
+                user = currentUser,
+                relatedCourses = courses,
+                isOffline = isOffline,
+                onReplayOnboarding = onReplayOnboarding,
+                onLogout = onLogout,
+                modifier = Modifier.padding(innerPadding)
+            )
+        } else {
+            val selectedCourseName = courses.firstOrNull { it.idMk == selectedCourseId }?.nama
+                ?: stringResource(R.string.mahasiswa_all_courses_count, courses.size)
+
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
@@ -189,100 +292,110 @@ fun MahasiswaHomeScreen(
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Course dropdown + unread counter (Stitch layout)
                     item {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = if (unreadCount > 0) {
-                                    stringResource(R.string.mahasiswa_unread_summary, unreadCount, courses.size)
-                                } else {
-                                    stringResource(R.string.mahasiswa_all_read_summary, courses.size)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (unreadCount > 0) {
-                                TextButton(
-                                    onClick = onMarkAllRead,
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            Box(modifier = Modifier.weight(1f, fill = false)) {
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { courseDropdownExpanded = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.mahasiswa_mark_all_read),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = selectedCourseName,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                DropdownMenu(
+                                    expanded = courseDropdownExpanded,
+                                    onDismissRequest = { courseDropdownExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.mahasiswa_all_courses_count, courses.size))
+                                        },
+                                        onClick = {
+                                            selectedCourseId = null
+                                            courseDropdownExpanded = false
+                                        }
                                     )
+                                    courses.forEach { course ->
+                                        DropdownMenuItem(
+                                            text = { Text("${course.nama} (${course.kelas})") },
+                                            onClick = {
+                                                selectedCourseId = course.idMk
+                                                courseDropdownExpanded = false
+                                            }
+                                        )
+                                    }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Text(
+                                text = if (unreadCount > 0) {
+                                    stringResource(R.string.mahasiswa_unread_badge, unreadCount)
+                                } else {
+                                    stringResource(R.string.mahasiswa_all_read_badge)
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
 
+                    // Category filter chips
                     item {
-                        ClassMuSearchField(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            placeholder = stringResource(R.string.mahasiswa_search_placeholder),
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                        val categories: List<BroadcastCategory?> = listOf(null) + BroadcastCategory.entries
+                        FilterChipRow(
+                            items = categories,
+                            selectedItem = selectedCategory,
+                            itemLabel = { category ->
+                                if (category == null) {
+                                    stringResource(R.string.filter_all)
+                                } else {
+                                    stringResource(category.labelRes)
+                                }
+                            },
+                            onItemSelected = { selectedCategory = it }
                         )
-                    }
-
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = stringResource(R.string.mahasiswa_filter_course_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp)
-                            )
-                            val courseItems: List<CourseInfo?> = listOf(null) + courses
-                            FilterChipRow(
-                                items = courseItems,
-                                selectedItem = courses.find { it.idMk == selectedCourseId },
-                                itemLabel = { course ->
-                                    course?.nama ?: stringResource(R.string.filter_all_courses)
-                                },
-                                onSelect = { selectedCourseId = it?.idMk }
-                            )
-                        }
-                    }
-
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = stringResource(R.string.mahasiswa_filter_category_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp)
-                            )
-                            val categoryItems: List<BroadcastCategory?> =
-                                listOf(null) + BroadcastCategory.entries
-                            FilterChipRow(
-                                items = categoryItems,
-                                selectedItem = selectedCategory,
-                                itemLabel = { category ->
-                                    if (category == null) {
-                                        stringResource(R.string.filter_all)
-                                    } else {
-                                        stringResource(category.labelRes)
-                                    }
-                                },
-                                onSelect = { selectedCategory = it }
-                            )
-                        }
                     }
 
                     if (filteredBroadcasts.isEmpty()) {
                         item {
                             EmptyStateView(
                                 title = stringResource(R.string.mahasiswa_empty_title),
-                                subtitle = stringResource(R.string.mahasiswa_empty_subtitle)
+                                subtitle = stringResource(R.string.mahasiswa_empty_subtitle),
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             )
                         }
                     } else {
@@ -291,20 +404,12 @@ fun MahasiswaHomeScreen(
                                 message = message,
                                 isUnread = !message.isReadBy(currentUser.id),
                                 onClick = { onBroadcastClick(message) },
-                                modifier = Modifier.padding(horizontal = 20.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             )
                         }
                     }
                 }
             }
-        } else {
-            ProfileScreen(
-                user = currentUser,
-                relatedCourses = courses,
-                onReplayOnboarding = onReplayOnboarding,
-                onLogout = onLogout,
-                modifier = Modifier.padding(innerPadding)
-            )
         }
     }
 }
