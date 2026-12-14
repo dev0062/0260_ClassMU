@@ -6,8 +6,11 @@ import com.example.projectpam.data.local.room.KrsEntity
 import com.example.projectpam.data.mapper.toDomain
 import com.example.projectpam.data.mapper.toEntity
 import com.example.projectpam.data.remote.BroadcastPayloadRequest
+import com.example.projectpam.data.remote.CreateUserRequest
 import com.example.projectpam.data.remote.LoginRequest
+import com.example.projectpam.data.remote.ResetPasswordRequest
 import com.example.projectpam.data.remote.ServiceApiClassMu
+import com.example.projectpam.data.remote.UpdateUserRequest
 import com.example.projectpam.domain.model.AuthResult
 import com.example.projectpam.domain.model.BroadcastCategory
 import com.example.projectpam.domain.model.BroadcastMessage
@@ -26,8 +29,8 @@ import java.util.UUID
 
 /**
  * Implementasi Offline-First Repository (Lapisan Data -> implementasi kontrak Domain):
- * - Room Database (SQLite) menyimpan seluruh data secara lokal untuk dukungan offline (REQ-MHS-5).
- * - Retrofit API menyinkronkan data dengan Backend REST API PostgreSQL saat server tersedia.
+ * - Room Database (SQLite) menyimpan cache lokal untuk dukungan mode offline (REQ-MHS-5).
+ * - Retrofit API menyinkronkan seluruh modul Auth, Admin, Dosen, dan Mahasiswa ke PostgreSQL.
  */
 class OfflineFirstClassMuRepository(
     private val dao: ClassMuDao,
@@ -107,6 +110,7 @@ class OfflineFirstClassMuRepository(
     }
 
     private suspend fun syncAfterLogin(user: UserModel, bearerToken: String) {
+        if (bearerToken.isBlank()) return
         val authHeader = "Bearer $bearerToken"
         runCatching {
             when (user.role) {
@@ -147,8 +151,19 @@ class OfflineFirstClassMuRepository(
         }
     }
 
-    override suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean {
-        val authHeader = bearerToken?.let { "Bearer $it" } ?: return false
+    override suspend fun syncFromServerIfAvailable(
+        bearerToken: String?,
+        currentUser: UserModel?
+    ): Boolean {
+        if (bearerToken.isNullOrBlank()) return false
+        if (currentUser != null) {
+            return runCatching {
+                syncAfterLogin(currentUser, bearerToken)
+                true
+            }.getOrDefault(false)
+        }
+
+        val authHeader = "Bearer $bearerToken"
         return runCatching {
             runCatching {
                 val remoteUsers = apiService.getUsers(authHeader)
@@ -160,7 +175,6 @@ class OfflineFirstClassMuRepository(
             if (remoteCourses.isNotEmpty()) {
                 dao.insertCourses(remoteCourses.map { it.toEntity() })
             }
-
             val remoteBroadcasts = apiService.getBroadcasts(authHeader)
             if (remoteBroadcasts.isNotEmpty()) {
                 val now = System.currentTimeMillis()
@@ -181,13 +195,40 @@ class OfflineFirstClassMuRepository(
         password: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        bearerToken: String?
     ): UserSaveResult {
         if (dao.countByNomorInduk(nomorInduk.trim()) > 0) {
             return UserSaveResult.DuplicateIdentifier
         }
         if (dao.countByEmail(email.trim()) > 0) {
             return UserSaveResult.DuplicateEmail
+        }
+
+        if (!bearerToken.isNullOrBlank()) {
+            val remoteAttempt = runCatching {
+                apiService.createUser(
+                    bearerToken = "Bearer $bearerToken",
+                    request = CreateUserRequest(
+                        nomorInduk = nomorInduk.trim(),
+                        namaLengkap = nama.trim(),
+                        email = email.trim(),
+                        password = password,
+                        role = role.name,
+                        prodi = prodi.trim(),
+                        isActive = isActive
+                    )
+                )
+            }
+            val remoteCreated = remoteAttempt.getOrNull()
+            if (remoteCreated != null) {
+                dao.insertUser(remoteCreated.toEntity(localPassword = password))
+                return UserSaveResult.Success(remoteCreated.toDomain(localPassword = password))
+            }
+            val err = remoteAttempt.exceptionOrNull()
+            if (err is HttpException && err.code() == 409) {
+                return UserSaveResult.DuplicateIdentifier
+            }
         }
 
         val now = ClassMuUtils.currentWibTimestamp()
@@ -214,13 +255,41 @@ class OfflineFirstClassMuRepository(
         email: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        bearerToken: String?
     ): UserSaveResult {
         if (dao.countByNomorInduk(nomorInduk.trim(), excludeId = userId) > 0) {
             return UserSaveResult.DuplicateIdentifier
         }
         if (dao.countByEmail(email.trim(), excludeId = userId) > 0) {
             return UserSaveResult.DuplicateEmail
+        }
+
+        if (!bearerToken.isNullOrBlank()) {
+            val remoteAttempt = runCatching {
+                apiService.updateUser(
+                    bearerToken = "Bearer $bearerToken",
+                    userId = userId,
+                    request = UpdateUserRequest(
+                        nomorInduk = nomorInduk.trim(),
+                        namaLengkap = nama.trim(),
+                        email = email.trim(),
+                        role = role.name,
+                        prodi = prodi.trim(),
+                        isActive = isActive
+                    )
+                )
+            }
+            val remoteUpdated = remoteAttempt.getOrNull()
+            if (remoteUpdated != null) {
+                val existingPass = dao.getUserById(userId)?.passwordHash.orEmpty()
+                dao.insertUser(remoteUpdated.toEntity(localPassword = existingPass))
+                return UserSaveResult.Success(remoteUpdated.toDomain(localPassword = existingPass))
+            }
+            val err = remoteAttempt.exceptionOrNull()
+            if (err is HttpException && err.code() == 409) {
+                return UserSaveResult.DuplicateIdentifier
+            }
         }
 
         val existing = dao.getUserById(userId) ?: return UserSaveResult.InvalidInput
@@ -237,17 +306,39 @@ class OfflineFirstClassMuRepository(
         return UserSaveResult.Success(updated.toDomain())
     }
 
-    override suspend fun toggleUserActive(userId: String): UserModel? {
+    override suspend fun toggleUserActive(userId: String, bearerToken: String?): UserModel? {
         val existing = dao.getUserById(userId) ?: return null
+        val nextActive = !existing.isActive
         val updated = existing.copy(
-            isActive = !existing.isActive,
+            isActive = nextActive,
             updatedAt = ClassMuUtils.currentWibTimestamp()
         )
         dao.updateUser(updated)
+
+        if (!bearerToken.isNullOrBlank()) {
+            runCatching {
+                apiService.updateUser(
+                    bearerToken = "Bearer $bearerToken",
+                    userId = userId,
+                    request = UpdateUserRequest(
+                        nomorInduk = updated.nomorInduk,
+                        namaLengkap = updated.namaLengkap,
+                        email = updated.email,
+                        role = updated.role,
+                        prodi = updated.prodi,
+                        isActive = nextActive
+                    )
+                )
+            }
+        }
         return updated.toDomain()
     }
 
-    override suspend fun resetUserPassword(userId: String, newPassword: String): Boolean {
+    override suspend fun resetUserPassword(
+        userId: String,
+        newPassword: String,
+        bearerToken: String?
+    ): Boolean {
         val existing = dao.getUserById(userId) ?: return false
         dao.updateUser(
             existing.copy(
@@ -255,11 +346,25 @@ class OfflineFirstClassMuRepository(
                 updatedAt = ClassMuUtils.currentWibTimestamp()
             )
         )
+        if (!bearerToken.isNullOrBlank()) {
+            runCatching {
+                apiService.resetUserPassword(
+                    bearerToken = "Bearer $bearerToken",
+                    userId = userId,
+                    request = ResetPasswordRequest(newPassword = newPassword)
+                )
+            }
+        }
         return true
     }
 
-    override suspend fun deleteUser(userId: String) {
+    override suspend fun deleteUser(userId: String, bearerToken: String?) {
         dao.deleteUserById(userId)
+        if (!bearerToken.isNullOrBlank()) {
+            runCatching {
+                apiService.deleteUser("Bearer $bearerToken", userId)
+            }
+        }
     }
 
     override suspend fun createBroadcast(
@@ -270,6 +375,25 @@ class OfflineFirstClassMuRepository(
         isi: String,
         bearerToken: String?
     ): BroadcastMessage {
+        if (!bearerToken.isNullOrBlank()) {
+            val remoteCreated = runCatching {
+                apiService.createBroadcast(
+                    bearerToken = "Bearer $bearerToken",
+                    request = BroadcastPayloadRequest(
+                        idMk = course.idMk,
+                        kategori = category.name,
+                        judul = judul.trim(),
+                        isiPesan = isi.trim()
+                    )
+                )
+            }.getOrNull()
+            if (remoteCreated != null) {
+                val entity = remoteCreated.toEntity(System.currentTimeMillis())
+                dao.insertBroadcast(entity)
+                return entity.toDomain(emptySet())
+            }
+        }
+
         val message = BroadcastMessage(
             id = "bc-${UUID.randomUUID().toString().take(6)}",
             idMk = course.idMk,
@@ -286,21 +410,6 @@ class OfflineFirstClassMuRepository(
             readByUserIds = emptySet()
         )
         dao.insertBroadcast(message.toEntity(System.currentTimeMillis()))
-
-        // Sinkronisasi opsional ke REST API PostgreSQL jika server aktif
-        if (!bearerToken.isNullOrBlank()) {
-            runCatching {
-                apiService.createBroadcast(
-                    bearerToken = "Bearer $bearerToken",
-                    request = BroadcastPayloadRequest(
-                        idMk = course.idMk,
-                        kategori = category.name,
-                        judul = message.judul,
-                        isiPesan = message.isi
-                    )
-                )
-            }
-        }
         return message
     }
 
@@ -351,7 +460,11 @@ class OfflineFirstClassMuRepository(
         }
     }
 
-    override suspend fun markBroadcastRead(messageId: String, userId: String) {
+    override suspend fun markBroadcastRead(
+        messageId: String,
+        userId: String,
+        bearerToken: String?
+    ) {
         dao.upsertReadReceipt(
             DetailBroadcastEntity(
                 idDetail = "${messageId}_$userId",
@@ -361,9 +474,18 @@ class OfflineFirstClassMuRepository(
                 readAt = ClassMuUtils.currentWibTimestamp()
             )
         )
+        if (!bearerToken.isNullOrBlank()) {
+            runCatching {
+                apiService.markBroadcastRead("Bearer $bearerToken", messageId)
+            }
+        }
     }
 
-    override suspend fun markAllBroadcastsRead(userId: String, unreadMessageIds: List<String>) {
+    override suspend fun markAllBroadcastsRead(
+        userId: String,
+        unreadMessageIds: List<String>,
+        bearerToken: String?
+    ) {
         if (unreadMessageIds.isEmpty()) return
         val now = ClassMuUtils.currentWibTimestamp()
         val receipts = unreadMessageIds.map { messageId ->
@@ -376,5 +498,13 @@ class OfflineFirstClassMuRepository(
             )
         }
         dao.upsertReadReceipts(receipts)
+
+        if (!bearerToken.isNullOrBlank()) {
+            unreadMessageIds.forEach { messageId ->
+                runCatching {
+                    apiService.markBroadcastRead("Bearer $bearerToken", messageId)
+                }
+            }
+        }
     }
 }
