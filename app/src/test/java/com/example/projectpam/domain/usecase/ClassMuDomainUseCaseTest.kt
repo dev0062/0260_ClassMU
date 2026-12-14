@@ -262,7 +262,6 @@ private class FakeClassMuRepository(
     private val krsFlow = MutableStateFlow(initialKrs)
     private val broadcastsFlow = MutableStateFlow<List<BroadcastMessage>>(emptyList())
 
-    override suspend fun ensureSeedDataIfEmpty() = Unit
     override fun observeUsers(): Flow<List<UserModel>> = usersFlow
     override fun observeCourses(): Flow<List<CourseInfo>> = coursesFlow
     override fun observeKrs(): Flow<List<KrsEntry>> = krsFlow

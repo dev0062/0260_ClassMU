@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.ui.components.CategoryTag
 import com.example.projectpam.ui.components.EditedTag
@@ -163,16 +162,5 @@ fun BroadcastDetailScreen(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BroadcastDetailPreview() {
-    ProjectPAMTheme(darkTheme = false) {
-        BroadcastDetailScreen(
-            message = DummyData.initialBroadcasts[1],
-            onBack = {}
-        )
     }
 }

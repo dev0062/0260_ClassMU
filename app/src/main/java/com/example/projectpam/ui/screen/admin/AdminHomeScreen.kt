@@ -66,7 +66,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.domain.model.UserModel
 import com.example.projectpam.domain.model.UserRole
 import com.example.projectpam.domain.model.UserSaveResult
@@ -726,25 +725,5 @@ private fun AdminUserCard(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun AdminHomePreview() {
-    val admin = DummyData.initialUsers.first { it.role == UserRole.ADMIN }
-    ProjectPAMTheme(activeRole = UserRole.ADMIN, darkTheme = false) {
-        AdminHomeScreen(
-            currentUser = admin,
-            users = DummyData.initialUsers,
-            snackbarHostState = remember { SnackbarHostState() },
-            onAddUser = { _, _, _, _, _, _, _ -> UserSaveResult.Success(admin) },
-            onUpdateUser = { _, _, _, _, _, _, _ -> UserSaveResult.Success(admin) },
-            onToggleUserActive = {},
-            onResetPassword = { _, _ -> },
-            onDeleteUser = {},
-            onReplayOnboarding = {},
-            onLogout = {}
-        )
     }
 }

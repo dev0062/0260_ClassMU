@@ -58,7 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.domain.model.CourseInfo
 import com.example.projectpam.domain.model.UserModel
@@ -484,27 +483,6 @@ fun DosenHomeScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             }
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun DosenHomePreview() {
-    val dosen = DummyData.initialUsers.first { it.role == UserRole.DOSEN }
-    val courses = DummyData.initialCourses.filter { it.idDosen == dosen.id }
-    ProjectPAMTheme(activeRole = UserRole.DOSEN, darkTheme = false) {
-        DosenHomeScreen(
-            currentUser = dosen,
-            taughtCourses = courses,
-            broadcasts = DummyData.initialBroadcasts,
-            snackbarHostState = remember { SnackbarHostState() },
-            onBroadcastClick = {},
-            onCreateBroadcastClick = {},
-            onEditBroadcastClick = {},
-            onDeleteBroadcast = {},
-            onReplayOnboarding = {},
-            onLogout = {}
         )
     }
 }

@@ -16,8 +16,6 @@ import kotlinx.coroutines.flow.Flow
  * Room + Retrofit berada pada lapisan data.
  */
 interface ClassMuRepository {
-    suspend fun ensureSeedDataIfEmpty()
-
     fun observeUsers(): Flow<List<UserModel>>
     fun observeCourses(): Flow<List<CourseInfo>>
     fun observeKrs(): Flow<List<KrsEntry>>

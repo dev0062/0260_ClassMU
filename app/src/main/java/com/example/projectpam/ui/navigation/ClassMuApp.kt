@@ -123,16 +123,7 @@ fun HostNavigasi(
         }
 
         composable(DestinasiLogin.route) {
-            val demoAccounts = remember(uiState.users) {
-                buildList {
-                    uiState.users.firstOrNull { it.role == UserRole.MAHASISWA && it.isActive }?.let(::add)
-                    uiState.users.firstOrNull { it.role == UserRole.DOSEN && it.isActive }?.let(::add)
-                    uiState.users.firstOrNull { it.role == UserRole.ADMIN && it.isActive }?.let(::add)
-                    uiState.users.firstOrNull { !it.isActive }?.let(::add)
-                }
-            }
             LoginScreen(
-                demoAccounts = demoAccounts,
                 onLogin = { identifier, password ->
                     val result = viewModel.login(identifier, password)
                     if (result is AuthResult.Success) {

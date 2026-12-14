@@ -35,8 +35,6 @@ class ClassMuViewModel(
 
     init {
         viewModelScope.launch {
-            useCases.observeData.ensureSeedData()
-
             combine(
                 useCases.observeSession(),
                 useCases.observeData.observeUsers(),

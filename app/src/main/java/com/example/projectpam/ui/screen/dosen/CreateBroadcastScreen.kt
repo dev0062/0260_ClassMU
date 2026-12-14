@@ -51,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.domain.model.BroadcastCategory
 import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.domain.model.CourseInfo
@@ -447,7 +446,7 @@ fun CreateBroadcastScreen(
 private fun CreateBroadcastPreview() {
     ProjectPAMTheme(activeRole = UserRole.DOSEN, darkTheme = false) {
         CreateBroadcastScreen(
-            taughtCourses = DummyData.initialCourses.take(2),
+            taughtCourses = emptyList(),
             onBack = {},
             onSubmit = { _, _, _, _ -> }
         )

@@ -51,11 +51,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.domain.model.AuthResult
-import com.example.projectpam.domain.model.UserModel
 import com.example.projectpam.ui.components.ClassMuLogoMark
-import com.example.projectpam.ui.components.RoleBadge
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 
 /**
@@ -63,7 +60,6 @@ import com.example.projectpam.ui.theme.ProjectPAMTheme
  */
 @Composable
 fun LoginScreen(
-    demoAccounts: List<UserModel>,
     onLogin: suspend (identifier: String, password: String) -> AuthResult,
     onOpenOnboarding: () -> Unit
 ) {
@@ -258,90 +254,7 @@ fun LoginScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-            Text(
-                text = stringResource(R.string.login_demo_accounts_title),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 10.dp)
-            )
-            HorizontalDivider(
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            demoAccounts.forEach { account ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            identifier = account.nomorInduk
-                            password = account.password
-                            errorResId = null
-                        },
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = account.nama,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "${account.nomorInduk} · ${account.password}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (!account.isActive) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.errorContainer
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.login_demo_inactive_tag),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-                            RoleBadge(role = account.role)
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(
             onClick = onOpenOnboarding,
@@ -361,12 +274,6 @@ fun LoginScreen(
 private fun LoginScreenPreview() {
     ProjectPAMTheme(darkTheme = false) {
         LoginScreen(
-            demoAccounts = listOf(
-                DummyData.initialUsers[0],
-                DummyData.initialUsers[3],
-                DummyData.initialUsers[6],
-                DummyData.initialUsers[2]
-            ),
             onLogin = { _, _ -> AuthResult.InvalidCredentials },
             onOpenOnboarding = {}
         )

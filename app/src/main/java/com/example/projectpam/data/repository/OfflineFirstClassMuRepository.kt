@@ -1,8 +1,8 @@
 package com.example.projectpam.data.repository
 
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.data.local.room.ClassMuDao
 import com.example.projectpam.data.local.room.DetailBroadcastEntity
+import com.example.projectpam.data.local.room.KrsEntity
 import com.example.projectpam.data.mapper.toDomain
 import com.example.projectpam.data.mapper.toEntity
 import com.example.projectpam.data.remote.BroadcastPayloadRequest
@@ -21,6 +21,7 @@ import com.example.projectpam.utils.ClassMuUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import retrofit2.HttpException
 import java.util.UUID
 
 /**
@@ -32,35 +33,6 @@ class OfflineFirstClassMuRepository(
     private val dao: ClassMuDao,
     private val apiService: ServiceApiClassMu
 ) : ClassMuRepository {
-
-    override suspend fun ensureSeedDataIfEmpty() {
-        if (dao.countUsers() > 0) return
-
-        dao.insertUsers(DummyData.initialUsers.map { it.toEntity() })
-        dao.insertCourses(DummyData.initialCourses.map { it.toEntity() })
-        dao.insertKrsEntries(DummyData.initialKrs.map { it.toEntity() })
-
-        val now = System.currentTimeMillis()
-        val broadcastEntities = DummyData.initialBroadcasts.mapIndexed { idx, msg ->
-            msg.toEntity(createdEpoch = now - (idx * 3_600_000L))
-        }
-        dao.insertBroadcasts(broadcastEntities)
-
-        val readReceipts = DummyData.initialBroadcasts.flatMap { msg ->
-            msg.readByUserIds.map { userId ->
-                DetailBroadcastEntity(
-                    idDetail = "${msg.id}_$userId",
-                    idPengumuman = msg.id,
-                    idMahasiswa = userId,
-                    isRead = true,
-                    readAt = msg.createdAt
-                )
-            }
-        }
-        if (readReceipts.isNotEmpty()) {
-            dao.upsertReadReceipts(readReceipts)
-        }
-    }
 
     override fun observeUsers(): Flow<List<UserModel>> =
         dao.observeAllUsers().map { list -> list.map { it.toDomain() } }
@@ -96,20 +68,31 @@ class OfflineFirstClassMuRepository(
             return AuthResult.EmptyFields
         }
 
-        // Coba autentikasi ke Backend REST API PostgreSQL terlebih dahulu;
-        // bila server offline, lanjutkan dengan cache lokal Room (SRS 5.4 Reliability).
-        val remoteSuccess = runCatching {
+        // Autentikasi utama ke Backend REST API PostgreSQL;
+        // bila server tidak terjangkau (offline), fallback ke cache lokal Room (SRS 5.4).
+        val remoteAttempt = runCatching {
             apiService.login(LoginRequest(nomorInduk = cleanId, password = cleanPass))
-        }.getOrNull()
+        }
+        val remoteSuccess = remoteAttempt.getOrNull()
         if (remoteSuccess != null) {
             if (!remoteSuccess.user.isActive) {
                 return AuthResult.AccountInactive
             }
+            val domainUser = remoteSuccess.user.toDomain(localPassword = cleanPass)
             dao.insertUser(remoteSuccess.user.toEntity(localPassword = cleanPass))
+            syncAfterLogin(domainUser, remoteSuccess.token)
             return AuthResult.Success(
-                user = remoteSuccess.user.toDomain(localPassword = cleanPass),
+                user = domainUser,
                 token = remoteSuccess.token
             )
+        }
+        val remoteError = remoteAttempt.exceptionOrNull()
+        if (remoteError is HttpException) {
+            return when (remoteError.code()) {
+                403 -> AuthResult.AccountInactive
+                401 -> AuthResult.InvalidCredentials
+                else -> AuthResult.InvalidCredentials
+            }
         }
 
         val entity = dao.findUserByIdentifier(cleanId) ?: return AuthResult.InvalidCredentials
@@ -124,9 +107,56 @@ class OfflineFirstClassMuRepository(
         return AuthResult.Success(user = entity.toDomain(), token = localToken)
     }
 
+    private suspend fun syncAfterLogin(user: UserModel, bearerToken: String) {
+        val authHeader = "Bearer $bearerToken"
+        runCatching {
+            when (user.role) {
+                UserRole.ADMIN -> {
+                    val remoteUsers = apiService.getUsers(authHeader)
+                    if (remoteUsers.isNotEmpty()) {
+                        dao.insertUsers(remoteUsers.map { it.toEntity() })
+                    }
+                }
+                UserRole.DOSEN, UserRole.MAHASISWA -> {
+                    val remoteCourses = apiService.getCourses(authHeader)
+                    if (remoteCourses.isNotEmpty()) {
+                        dao.insertCourses(remoteCourses.map { it.toEntity() })
+                        if (user.role == UserRole.MAHASISWA) {
+                            val krsEntries = remoteCourses.map { course ->
+                                KrsEntity(
+                                    idKrs = "krs_${user.id}_${course.idMk}",
+                                    idMahasiswa = user.id,
+                                    idMk = course.idMk,
+                                    semester = course.semester
+                                )
+                            }
+                            dao.insertKrsEntries(krsEntries)
+                        }
+                    }
+
+                    val remoteBroadcasts = apiService.getBroadcasts(authHeader)
+                    if (remoteBroadcasts.isNotEmpty()) {
+                        val now = System.currentTimeMillis()
+                        dao.insertBroadcasts(
+                            remoteBroadcasts.mapIndexed { idx, dto ->
+                                dto.toEntity(createdEpoch = now - idx)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     override suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean {
         val authHeader = bearerToken?.let { "Bearer $it" } ?: return false
         return runCatching {
+            runCatching {
+                val remoteUsers = apiService.getUsers(authHeader)
+                if (remoteUsers.isNotEmpty()) {
+                    dao.insertUsers(remoteUsers.map { it.toEntity() })
+                }
+            }
             val remoteCourses = apiService.getCourses(authHeader)
             if (remoteCourses.isNotEmpty()) {
                 dao.insertCourses(remoteCourses.map { it.toEntity() })

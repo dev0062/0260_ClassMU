@@ -57,8 +57,6 @@
     <string name="login_error_required">Username dan Password wajib diisi</string>
     <string name="login_error_invalid">NIM/NIDN atau password salah</string>
     <string name="login_error_inactive">Akun Anda dinonaktifkan, hubungi Admin.</string>
-    <string name="login_demo_accounts_title">Akun Uji Coba (Ketuk untuk isi form)</string>
-    <string name="login_demo_inactive_tag">Nonaktif</string>
     <string name="login_open_onboarding">Lihat panduan singkat aplikasi</string>
 
     <!-- Profile Screen (REQ-AUTH-5 & SRS 4.1) -->

@@ -41,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
-import com.example.projectpam.data.local.DummyData
 import com.example.projectpam.domain.model.BroadcastCategory
 import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.domain.model.CourseInfo
@@ -302,24 +301,5 @@ fun MahasiswaHomeScreen(
                 modifier = Modifier.padding(innerPadding)
             )
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun MahasiswaHomePreview() {
-    ProjectPAMTheme(darkTheme = false) {
-        MahasiswaHomeScreen(
-            currentUser = DummyData.initialUsers.first(),
-            broadcasts = DummyData.initialBroadcasts,
-            courses = DummyData.initialCourses,
-            isRefreshing = false,
-            snackbarHostState = remember { SnackbarHostState() },
-            onRefresh = {},
-            onBroadcastClick = {},
-            onMarkAllRead = {},
-            onReplayOnboarding = {},
-            onLogout = {}
-        )
     }
 }
