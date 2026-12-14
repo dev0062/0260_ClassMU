@@ -11,8 +11,8 @@ Aplikasi mobile Android (**Jetpack Compose + Material 3 + Clean Architecture**) 
 
 ## 2. Role & Fitur Utama
 
-1. **Mahasiswa** — Melihat feed pengumuman dari mata kuliah KRS yang diambil, menerima penanda belum dibaca, pull-to-refresh, mencari & memfilter berdasarkan mata kuliah/kategori, serta membaca detail pesan lengkap (termasuk akses cache lokal Room saat offline).
-2. **Dosen** — Melihat mata kuliah yang diampu, membuat pesan broadcast baru (validasi batas 100 karakter judul & 1.000 karakter isi), mengedit pesan dengan penanda status `Diedit`, serta menghapus pesan setelah konfirmasi.
+1. **Mahasiswa** — Melihat feed pengumuman dari mata kuliah KRS yang diambil, menerima penanda belum dibaca, pull-to-refresh, mencari & memfilter berdasarkan mata kuliah/kategori, memberikan reaksi emoji 1-pilihan per pengumuman, serta membaca detail pesan lengkap beserta lampiran foto (termasuk akses cache lokal Room saat offline).
+2. **Dosen** — Melihat mata kuliah yang diampu, membuat pesan broadcast baru (validasi batas 100 karakter judul & 1.000 karakter isi serta lampiran foto opsional maks. 2 MB), memantau ringkasan reaksi mahasiswa, mengedit pesan dengan penanda status `Diedit`, serta menghapus pesan setelah konfirmasi.
 3. **Admin** — Mengelola akun pengguna (tambah user dengan password awal & validasi anti-duplikat NIM/email, ubah data, ubah status aktif/nonaktif, reset kata sandi, dan hapus akun selain akun sendiri) tanpa akses ke fitur broadcast.
 
 ## 3. Struktur Proyek (Clean Architecture)
@@ -41,7 +41,7 @@ app/src/main/java/com/example/projectpam/
 │       ├── auth/                         # LoginUseCase, LogoutUseCase, ManageOnboardingUseCase, ObserveSessionUseCase
 │       ├── admin/                        # AddUser, UpdateUser, ToggleUserStatus, ResetUserPassword, DeleteUser, FilterUsers
 │       ├── dosen/                        # GetTaughtCourses, CreateBroadcast, UpdateBroadcast, DeleteBroadcast
-│       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, FilterBroadcasts, MarkBroadcastRead, RefreshFeed, ObserveClassMuData
+│       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, FilterBroadcasts, MarkBroadcastRead, ToggleBroadcastReaction, RefreshFeed, ObserveClassMuData
 ├── data/                                 # Lapisan Data (Implementasi kontrak Domain)
 │   ├── local/
 │   │   ├── NetworkMonitor.kt             # Implementasi NetworkObserver (ConnectivityManager)
@@ -51,7 +51,7 @@ app/src/main/java/com/example/projectpam/
 │   │   └── room/
 │   │       ├── ClassMuDao.kt             # DAO Room (Flow & suspend query)
 │   │       ├── ClassMuEntities.kt        # 5 Entity 3NF (User, MataKuliah, KRS, InfoPengumuman, DetailBroadcast)
-│   │       └── DatabaseClassMu.kt        # RoomDatabase lokal
+│   │       └── DatabaseClassMu.kt        # RoomDatabase lokal (v2: reaksi & lampiran)
 │   ├── mapper/
 │   │   └── ClassMuMappers.kt             # Pemetaan Room Entity / DTO <-> Domain Model
 │   ├── remote/
@@ -109,8 +109,9 @@ Berikut adalah linimasa pengembangan proyek ClassMU yang direkonstruksi secara r
 - **Refaktor Data Mapper, Offline-First Sync, DI & Presentation Layer** (`1adae55`, `15806d0`, `949fe7d`, `715e257`, `f082edc`, `e05a61c`): Pemisahan mapper Entity/DTO (`ClassMuMappers` termasuk `UserDto` & `CourseDto`), pemindahan `OfflineFirstClassMuRepository` (autentikasi REST API + fallback Room offline + sync mata kuliah) & `SessionManager`, penyusunan `AppContainer`, pemisahan lapisan `presentation/`, serta penyelarasan seluruh layar Jetpack Compose.
 - **Unit Test Domain SRS & Dokumentasi UML** (`32503c0`, `cb1707e`, `9b83587`): Penambahan unit test `ClassMuDomainUseCaseTest` & `ClassMuFilterUseCaseTest` (10/10 lulus verifikasi `REQ-AUTH`, `REQ-ADM`, `REQ-DSN`, `REQ-MHS`), diagram UML Use Case & 4 Activity di `docs/diagrams/`, serta panduan migrasi laptop.
 
-📅 **Minggu 5 (14 Desember 2026)**
+📅 **Minggu 5 (14–15 Desember 2026)**
 - **Penghapusan Data & Nilai Hardcoded + Pembersihan Riwayat Git** (`9c02949`, `e0395ec`): Penghapusan total `DummyData.kt` (termasuk pembersihan dari seluruh riwayat Git), penghapusan `ensureSeedDataIfEmpty()` dan `demoAccounts` pada `LoginScreen`, pemindahan API Base URL ke `BuildConfig.API_BASE_URL` (`gradle.properties`), serta penghapusan token lokal dan default prodi hardcoded.
 - **Sinkronisasi Penuh API Admin & Read-Receipt** (`3d64fb9`, `9347637`, `57859c7`, `aad85e5`): Penambahan `bearerToken` pada kontrak `ClassMuRepository` & Use Cases Admin/Mahasiswa, serta implementasi Retrofit CRUD Admin (`POST/PUT/DELETE /api/users`, `reset-password`) dengan penanganan error `409` dan sinkronisasi status baca (`POST /api/broadcasts/:id/read`) pada `OfflineFirstClassMuRepository`.
 - **Enkripsi Sesi AES-256-GCM, Deteksi Offline & Banner UI** (`fbeb64c`, `5d7800d`, `bc1158d`, `f390369`, `0f805b6`, `a2e8a26`, `db12a0c`, `87cc27b`): Implementasi `SessionCryptoHelper` (Android Keystore AES-256-GCM sesuai SRS 5.3), `NetworkObserver` & `NetworkMonitor` (`ACCESS_NETWORK_STATE`), state `isOffline` di `ClassMuViewModel`, serta `OfflineStatusBanner` pada layar Mahasiswa, Dosen, Admin dan fallback detail aman sesuai SRS 5.4.
-- **Unit Test Mapper & Utilitas SRS** (`c6f6438`): Pembaruan `ClassMuDomainUseCaseTest` dan penambahan `ClassMuMapperAndUtilsTest` (total **13/13 JUnit test lulus**).
+- **Unit Test Mapper & Utilitas SRS** (`c6f6438`): Pembaruan `ClassMuDomainUseCaseTest` dan penambahan `ClassMuMapperAndUtilsTest` (13/13 JUnit test lulus).
+- **Penerapan Desain UI/UX Baru, Reaksi Emoji 1-Pilihan & Lampiran Foto** (`cfe9d4a`, `2647305`, `c1a64a2`, `0b9c0fe`, `f1eb4fa`): Penyelarasan sistem warna (`#1E40AF` Navy, `#0F766E` Teal, `#0F172A` Slate, `#F8FAFC` Surface), tipografi monospace (`MonoSmallTextStyle`), serta pembaruan seluruh 7 layar Compose (`LoginScreen`, `MahasiswaHomeScreen`, `BroadcastDetailScreen`, `DosenHomeScreen`, `CreateBroadcastScreen`, `AdminHomeScreen`/`UserFormSheet`, `ProfileScreen`) lengkap dengan `AttachmentImagePreview` & `StitchBottomNavBar`; penambahan fitur reaksi emoji 1-pilihan (`ToggleBroadcastReactionUseCase`) dan lampiran gambar opsional `<= 2 MB` (`PickVisualMedia`) pada Room v2 tanpa data hardcoded (total **14/14 JUnit test lulus** & `assembleDebug` sukses).
