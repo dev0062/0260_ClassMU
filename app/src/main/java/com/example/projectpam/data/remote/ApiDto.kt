@@ -80,7 +80,9 @@ data class BroadcastDto(
     @SerialName("isi_pesan") val isiPesan: String,
     val kategori: String,
     @SerialName("created_at") val createdAt: String,
-    @SerialName("updated_at") val updatedAt: String? = null
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("attachment_uri") val attachmentUri: String? = null,
+    @SerialName("attachment_name") val attachmentName: String? = null
 )
 
 @Serializable
@@ -88,5 +90,7 @@ data class BroadcastPayloadRequest(
     @SerialName("id_mk") val idMk: String,
     val kategori: String,
     val judul: String,
-    @SerialName("isi_pesan") val isiPesan: String
+    @SerialName("isi_pesan") val isiPesan: String,
+    @SerialName("attachment_uri") val attachmentUri: String? = null,
+    @SerialName("attachment_name") val attachmentName: String? = null
 )

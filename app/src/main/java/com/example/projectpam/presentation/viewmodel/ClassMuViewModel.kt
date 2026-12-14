@@ -145,6 +145,13 @@ class ClassMuViewModel(
         }
     }
 
+    fun toggleBroadcastReaction(messageId: String, emoji: String) {
+        val userId = _uiState.value.currentUser?.id ?: return
+        viewModelScope.launch {
+            useCases.toggleReaction(messageId, userId, emoji)
+        }
+    }
+
     // --- Dosen (REQ-DSN-1..5) ---
 
     fun getCoursesForCurrentDosen(): List<CourseInfo> {
@@ -159,12 +166,23 @@ class ClassMuViewModel(
         course: CourseInfo,
         category: BroadcastCategory,
         judul: String,
-        isi: String
+        isi: String,
+        attachmentUri: String? = null,
+        attachmentName: String? = null
     ) {
         val dosen = _uiState.value.currentUser ?: return
         val token = _uiState.value.authToken
         viewModelScope.launch {
-            val result = useCases.createBroadcast(dosen, course, category, judul, isi, token)
+            val result = useCases.createBroadcast(
+                dosen = dosen,
+                course = course,
+                category = category,
+                judul = judul,
+                isi = isi,
+                attachmentUri = attachmentUri,
+                attachmentName = attachmentName,
+                bearerToken = token
+            )
             if (result is BroadcastActionResult.Success) {
                 _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_created) }
             }
@@ -176,12 +194,24 @@ class ClassMuViewModel(
         course: CourseInfo,
         category: BroadcastCategory,
         judul: String,
-        isi: String
+        isi: String,
+        attachmentUri: String? = null,
+        attachmentName: String? = null
     ) {
         val dosen = _uiState.value.currentUser ?: return
         val token = _uiState.value.authToken
         viewModelScope.launch {
-            val result = useCases.updateBroadcast(dosen, messageId, course, category, judul, isi, token)
+            val result = useCases.updateBroadcast(
+                dosen = dosen,
+                messageId = messageId,
+                course = course,
+                category = category,
+                judul = judul,
+                isi = isi,
+                attachmentUri = attachmentUri,
+                attachmentName = attachmentName,
+                bearerToken = token
+            )
             if (result is BroadcastActionResult.Success) {
                 _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_updated) }
             }

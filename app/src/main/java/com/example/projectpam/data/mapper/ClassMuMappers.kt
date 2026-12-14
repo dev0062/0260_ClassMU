@@ -132,10 +132,15 @@ fun BroadcastMessage.toEntity(createdEpoch: Long): InfoPengumumanEntity = InfoPe
     kategori = kategori.name,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    attachmentUri = attachmentUri,
+    attachmentName = attachmentName,
     createdEpoch = createdEpoch
 )
 
-fun InfoPengumumanEntity.toDomain(readByUserIds: Set<String>): BroadcastMessage = BroadcastMessage(
+fun InfoPengumumanEntity.toDomain(
+    readByUserIds: Set<String> = emptySet(),
+    reactionsByUserId: Map<String, String> = emptyMap()
+): BroadcastMessage = BroadcastMessage(
     id = idPengumuman,
     idMk = idMk,
     kodeMatkul = kodeMk,
@@ -148,7 +153,10 @@ fun InfoPengumumanEntity.toDomain(readByUserIds: Set<String>): BroadcastMessage 
     kategori = runCatching { BroadcastCategory.valueOf(kategori) }.getOrDefault(BroadcastCategory.UMUM),
     createdAt = createdAt,
     updatedAt = updatedAt,
-    readByUserIds = readByUserIds
+    attachmentUri = attachmentUri,
+    attachmentName = attachmentName,
+    readByUserIds = readByUserIds,
+    reactionsByUserId = reactionsByUserId
 )
 
 fun BroadcastDto.toEntity(createdEpoch: Long): InfoPengumumanEntity = InfoPengumumanEntity(
@@ -164,5 +172,7 @@ fun BroadcastDto.toEntity(createdEpoch: Long): InfoPengumumanEntity = InfoPengum
     kategori = kategori,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    attachmentUri = attachmentUri,
+    attachmentName = attachmentName,
     createdEpoch = createdEpoch
 )

@@ -117,6 +117,10 @@ data class InfoPengumumanEntity(
     val createdAt: String,
     @ColumnInfo(name = "updated_at")
     val updatedAt: String? = null,
+    @ColumnInfo(name = "attachment_uri")
+    val attachmentUri: String? = null,
+    @ColumnInfo(name = "attachment_name")
+    val attachmentName: String? = null,
     @ColumnInfo(name = "created_epoch")
     val createdEpoch: Long = System.currentTimeMillis()
 )
@@ -147,5 +151,7 @@ data class DetailBroadcastEntity(
     @ColumnInfo(name = "is_read")
     val isRead: Boolean = false,
     @ColumnInfo(name = "read_at")
-    val readAt: String? = null
+    val readAt: String? = null,
+    @ColumnInfo(name = "reaction")
+    val reaction: String? = null
 )

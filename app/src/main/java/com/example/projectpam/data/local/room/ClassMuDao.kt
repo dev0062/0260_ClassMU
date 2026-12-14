@@ -87,6 +87,9 @@ interface ClassMuDao {
     @Query("SELECT * FROM detail_broadcast")
     fun observeAllReadReceipts(): Flow<List<DetailBroadcastEntity>>
 
+    @Query("SELECT * FROM detail_broadcast WHERE id_pengumuman = :messageId AND id_mahasiswa = :userId LIMIT 1")
+    suspend fun getReadReceipt(messageId: String, userId: String): DetailBroadcastEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertReadReceipt(receipt: DetailBroadcastEntity)
 

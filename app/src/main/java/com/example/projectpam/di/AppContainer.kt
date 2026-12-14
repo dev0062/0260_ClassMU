@@ -32,6 +32,7 @@ import com.example.projectpam.domain.usecase.mahasiswa.GetMahasiswaFeedUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.MarkBroadcastReadUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.ObserveClassMuDataUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.RefreshFeedUseCase
+import com.example.projectpam.domain.usecase.mahasiswa.ToggleBroadcastReactionUseCase
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -137,6 +138,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             getMahasiswaFeed = GetMahasiswaFeedUseCase(getEnrolledCourses),
             filterBroadcasts = FilterBroadcastsUseCase(),
             markBroadcastRead = MarkBroadcastReadUseCase(classMuRepository),
+            toggleReaction = ToggleBroadcastReactionUseCase(classMuRepository),
             refreshFeed = RefreshFeedUseCase(classMuRepository)
         )
     }

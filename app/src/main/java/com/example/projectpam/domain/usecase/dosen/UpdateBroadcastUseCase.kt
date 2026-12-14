@@ -22,6 +22,8 @@ class UpdateBroadcastUseCase(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        attachmentUri: String? = null,
+        attachmentName: String? = null,
         bearerToken: String? = null
     ): BroadcastActionResult {
         if (dosen.role != UserRole.DOSEN) {
@@ -49,6 +51,8 @@ class UpdateBroadcastUseCase(
             category = category,
             judul = cleanTitle,
             isi = cleanBody,
+            attachmentUri = attachmentUri,
+            attachmentName = attachmentName,
             bearerToken = bearerToken
         ) ?: return BroadcastActionResult.NotFound
 

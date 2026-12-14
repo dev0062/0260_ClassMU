@@ -56,8 +56,18 @@ class OfflineFirstClassMuRepository(
                 .groupBy { it.idPengumuman }
                 .mapValues { (_, items) -> items.map { it.idMahasiswa }.toSet() }
 
+            val reactionMap = receipts
+                .filter { !it.reaction.isNullOrBlank() }
+                .groupBy { it.idPengumuman }
+                .mapValues { (_, items) ->
+                    items.associate { it.idMahasiswa to it.reaction!! }
+                }
+
             broadcasts.map { entity ->
-                entity.toDomain(readByUserIds = readMap[entity.idPengumuman].orEmpty())
+                entity.toDomain(
+                    readByUserIds = readMap[entity.idPengumuman].orEmpty(),
+                    reactionsByUserId = reactionMap[entity.idPengumuman].orEmpty()
+                )
             }
         }
 
@@ -373,6 +383,8 @@ class OfflineFirstClassMuRepository(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        attachmentUri: String?,
+        attachmentName: String?,
         bearerToken: String?
     ): BroadcastMessage {
         if (!bearerToken.isNullOrBlank()) {
@@ -383,12 +395,17 @@ class OfflineFirstClassMuRepository(
                         idMk = course.idMk,
                         kategori = category.name,
                         judul = judul.trim(),
-                        isiPesan = isi.trim()
+                        isiPesan = isi.trim(),
+                        attachmentUri = attachmentUri,
+                        attachmentName = attachmentName
                     )
                 )
             }.getOrNull()
             if (remoteCreated != null) {
-                val entity = remoteCreated.toEntity(System.currentTimeMillis())
+                val entity = remoteCreated.toEntity(System.currentTimeMillis()).copy(
+                    attachmentUri = remoteCreated.attachmentUri ?: attachmentUri,
+                    attachmentName = remoteCreated.attachmentName ?: attachmentName
+                )
                 dao.insertBroadcast(entity)
                 return entity.toDomain(emptySet())
             }
@@ -407,6 +424,8 @@ class OfflineFirstClassMuRepository(
             kategori = category,
             createdAt = ClassMuUtils.currentWibTimestamp(),
             updatedAt = null,
+            attachmentUri = attachmentUri,
+            attachmentName = attachmentName,
             readByUserIds = emptySet()
         )
         dao.insertBroadcast(message.toEntity(System.currentTimeMillis()))
@@ -419,6 +438,8 @@ class OfflineFirstClassMuRepository(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        attachmentUri: String?,
+        attachmentName: String?,
         bearerToken: String?
     ): BroadcastMessage? {
         val existing = dao.getBroadcastById(messageId) ?: return null
@@ -430,6 +451,8 @@ class OfflineFirstClassMuRepository(
             kategori = category.name,
             judul = judul.trim(),
             isiPesan = isi.trim(),
+            attachmentUri = attachmentUri,
+            attachmentName = attachmentName,
             updatedAt = ClassMuUtils.currentWibTimestamp()
         )
         dao.updateBroadcast(updated)
@@ -443,7 +466,9 @@ class OfflineFirstClassMuRepository(
                         idMk = course.idMk,
                         kategori = category.name,
                         judul = updated.judul,
-                        isiPesan = updated.isiPesan
+                        isiPesan = updated.isiPesan,
+                        attachmentUri = attachmentUri,
+                        attachmentName = attachmentName
                     )
                 )
             }
@@ -465,13 +490,15 @@ class OfflineFirstClassMuRepository(
         userId: String,
         bearerToken: String?
     ) {
+        val existing = dao.getReadReceipt(messageId, userId)
         dao.upsertReadReceipt(
             DetailBroadcastEntity(
                 idDetail = "${messageId}_$userId",
                 idPengumuman = messageId,
                 idMahasiswa = userId,
                 isRead = true,
-                readAt = ClassMuUtils.currentWibTimestamp()
+                readAt = existing?.readAt ?: ClassMuUtils.currentWibTimestamp(),
+                reaction = existing?.reaction
             )
         )
         if (!bearerToken.isNullOrBlank()) {
@@ -489,12 +516,14 @@ class OfflineFirstClassMuRepository(
         if (unreadMessageIds.isEmpty()) return
         val now = ClassMuUtils.currentWibTimestamp()
         val receipts = unreadMessageIds.map { messageId ->
+            val existing = dao.getReadReceipt(messageId, userId)
             DetailBroadcastEntity(
                 idDetail = "${messageId}_$userId",
                 idPengumuman = messageId,
                 idMahasiswa = userId,
                 isRead = true,
-                readAt = now
+                readAt = existing?.readAt ?: now,
+                reaction = existing?.reaction
             )
         }
         dao.upsertReadReceipts(receipts)
@@ -506,5 +535,20 @@ class OfflineFirstClassMuRepository(
                 }
             }
         }
+    }
+
+    override suspend fun toggleBroadcastReaction(messageId: String, userId: String, emoji: String) {
+        val existing = dao.getReadReceipt(messageId, userId)
+        val nextReaction = if (existing?.reaction == emoji) null else emoji
+        dao.upsertReadReceipt(
+            DetailBroadcastEntity(
+                idDetail = "${messageId}_$userId",
+                idPengumuman = messageId,
+                idMahasiswa = userId,
+                isRead = existing?.isRead ?: true,
+                readAt = existing?.readAt ?: ClassMuUtils.currentWibTimestamp(),
+                reaction = nextReaction
+            )
+        )
     }
 }

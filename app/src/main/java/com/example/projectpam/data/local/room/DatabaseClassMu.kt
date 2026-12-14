@@ -16,7 +16,7 @@ import androidx.room.RoomDatabase
         InfoPengumumanEntity::class,
         DetailBroadcastEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class DatabaseClassMu : RoomDatabase() {

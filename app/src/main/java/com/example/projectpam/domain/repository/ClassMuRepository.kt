@@ -57,6 +57,8 @@ interface ClassMuRepository {
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        attachmentUri: String? = null,
+        attachmentName: String? = null,
         bearerToken: String? = null
     ): BroadcastMessage
 
@@ -66,6 +68,8 @@ interface ClassMuRepository {
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        attachmentUri: String? = null,
+        attachmentName: String? = null,
         bearerToken: String? = null
     ): BroadcastMessage?
 
@@ -76,4 +80,5 @@ interface ClassMuRepository {
         unreadMessageIds: List<String>,
         bearerToken: String? = null
     )
+    suspend fun toggleBroadcastReaction(messageId: String, userId: String, emoji: String)
 }

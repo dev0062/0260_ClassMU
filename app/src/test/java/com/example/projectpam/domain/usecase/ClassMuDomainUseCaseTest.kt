@@ -23,6 +23,7 @@ import com.example.projectpam.domain.usecase.dosen.CreateBroadcastUseCase
 import com.example.projectpam.domain.usecase.dosen.GetTaughtCoursesUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.GetEnrolledCoursesUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.GetMahasiswaFeedUseCase
+import com.example.projectpam.domain.usecase.mahasiswa.ToggleBroadcastReactionUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -233,6 +234,31 @@ class ClassMuDomainUseCaseTest {
         assertEquals(1, feed.size)
         assertEquals("bc-1", feed.first().id)
     }
+
+    @Test
+    fun `SRS v0_2 reaksi emoji 1-pilihan hanya menerima emoji terdaftar dan menghitung total akurat`() = runBlocking {
+        val msg = BroadcastMessage(
+            id = "bc-r1", idMk = coursePam.idMk, kodeMatkul = coursePam.kode,
+            namaMatkul = coursePam.nama, kelas = coursePam.kelas,
+            dosenId = dosenUser.id, namaDosen = dosenUser.nama,
+            judul = "Info", isi = "Pesan",
+            kategori = BroadcastCategory.RUANGAN, createdAt = "15 Des 2026, 09:00 WIB",
+            attachmentUri = "content://media/photo/1",
+            attachmentName = "lab.jpg",
+            reactionsByUserId = mapOf("m1" to "👍", "m2" to "❤️", "m3" to "👍")
+        )
+        assertTrue(msg.hasAttachment)
+        assertEquals(3, msg.totalReactions)
+        assertEquals(2, msg.reactionCounts["👍"])
+        assertEquals(1, msg.reactionCounts["❤️"])
+        assertEquals("👍", msg.reactionFor("m1"))
+
+        val toggleUseCase = ToggleBroadcastReactionUseCase(fakeRepo)
+        toggleUseCase("bc-r1", mahasiswaUser.id, "INVALID_EMOJI")
+        assertNull(fakeRepo.lastReactionEmoji)
+        toggleUseCase("bc-r1", mahasiswaUser.id, "🙏")
+        assertEquals("🙏", fakeRepo.lastReactionEmoji)
+    }
 }
 
 private class FakeSessionRepository : SessionRepository {
@@ -332,13 +358,14 @@ private class FakeClassMuRepository(
 
     override suspend fun createBroadcast(
         dosen: UserModel, course: CourseInfo, category: BroadcastCategory,
-        judul: String, isi: String, bearerToken: String?
+        judul: String, isi: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
     ): BroadcastMessage {
         val msg = BroadcastMessage(
             id = "bc-${broadcastsFlow.value.size + 1}", idMk = course.idMk,
             kodeMatkul = course.kode, namaMatkul = course.nama, kelas = course.kelas,
             dosenId = dosen.id, namaDosen = dosen.nama, judul = judul, isi = isi,
-            kategori = category, createdAt = "now"
+            kategori = category, createdAt = "now",
+            attachmentUri = attachmentUri, attachmentName = attachmentName
         )
         broadcastsFlow.value = broadcastsFlow.value + msg
         return msg
@@ -346,10 +373,13 @@ private class FakeClassMuRepository(
 
     override suspend fun updateBroadcast(
         messageId: String, course: CourseInfo, category: BroadcastCategory,
-        judul: String, isi: String, bearerToken: String?
+        judul: String, isi: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
     ): BroadcastMessage? {
         val existing = broadcastsFlow.value.firstOrNull { it.id == messageId } ?: return null
-        val updated = existing.copy(judul = judul, isi = isi, kategori = category, updatedAt = "now")
+        val updated = existing.copy(
+            judul = judul, isi = isi, kategori = category,
+            attachmentUri = attachmentUri, attachmentName = attachmentName, updatedAt = "now"
+        )
         broadcastsFlow.value = broadcastsFlow.value.map { if (it.id == messageId) updated else it }
         return updated
     }
@@ -364,4 +394,10 @@ private class FakeClassMuRepository(
         unreadMessageIds: List<String>,
         bearerToken: String?
     ) = Unit
+
+    var lastReactionEmoji: String? = null
+
+    override suspend fun toggleBroadcastReaction(messageId: String, userId: String, emoji: String) {
+        lastReactionEmoji = emoji
+    }
 }

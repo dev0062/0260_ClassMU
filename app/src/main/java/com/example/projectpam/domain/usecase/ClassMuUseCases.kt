@@ -20,6 +20,7 @@ import com.example.projectpam.domain.usecase.mahasiswa.GetMahasiswaFeedUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.MarkBroadcastReadUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.ObserveClassMuDataUseCase
 import com.example.projectpam.domain.usecase.mahasiswa.RefreshFeedUseCase
+import com.example.projectpam.domain.usecase.mahasiswa.ToggleBroadcastReactionUseCase
 
 /**
  * Facade aggregator seluruh Domain Use Case ClassMU sesuai 4 modul SRS:
@@ -53,5 +54,6 @@ data class ClassMuUseCases(
     val getMahasiswaFeed: GetMahasiswaFeedUseCase,
     val filterBroadcasts: FilterBroadcastsUseCase,
     val markBroadcastRead: MarkBroadcastReadUseCase,
+    val toggleReaction: ToggleBroadcastReactionUseCase,
     val refreshFeed: RefreshFeedUseCase
 )
