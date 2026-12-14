@@ -103,8 +103,7 @@ class OfflineFirstClassMuRepository(
             return AuthResult.AccountInactive
         }
 
-        val localToken = "local-jwt-${entity.idUser}"
-        return AuthResult.Success(user = entity.toDomain(), token = localToken)
+        return AuthResult.Success(user = entity.toDomain(), token = "")
     }
 
     private suspend fun syncAfterLogin(user: UserModel, bearerToken: String) {

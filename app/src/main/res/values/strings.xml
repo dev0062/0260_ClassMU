@@ -17,7 +17,6 @@
     <string name="filter_all">Semua</string>
     <string name="filter_all_courses">Semua Matkul</string>
     <string name="label_edited">Diedit</string>
-    <string name="default_prodi">Teknologi Informasi</string>
 
     <!-- Bottom Navigation (SRS 4.1) -->
     <string name="nav_home">Beranda</string>
@@ -48,7 +47,7 @@
     <string name="login_title">Masuk ke ClassMU</string>
     <string name="login_subtitle">Gunakan NIM, NIDN, atau Username yang terdaftar untuk mengakses informasi perkuliahan.</string>
     <string name="login_identifier_label">NIM / NIDN / Username</string>
-    <string name="login_identifier_placeholder">Contoh: 20240140260 atau 0514088502</string>
+    <string name="login_identifier_placeholder">Masukkan NIM, NIDN, atau Username</string>
     <string name="login_password_label">Password</string>
     <string name="login_password_placeholder">Masukkan password</string>
     <string name="login_show_password">Tampilkan password</string>
@@ -178,11 +177,11 @@
     <string name="user_form_id_admin">ID Admin</string>
     <string name="user_form_id_placeholder">Masukkan %1$s</string>
     <string name="user_form_email_label">Email Kampus</string>
-    <string name="user_form_email_placeholder">nama@umy.ac.id</string>
+    <string name="user_form_email_placeholder">Masukkan alamat email kampus</string>
     <string name="user_form_password_label">Password Awal</string>
     <string name="user_form_password_placeholder">Minimal 6 karakter</string>
     <string name="user_form_prodi_label">Program Studi / Unit</string>
-    <string name="user_form_prodi_placeholder">Teknologi Informasi</string>
+    <string name="user_form_prodi_placeholder">Masukkan program studi atau unit</string>
     <string name="user_form_status_title">Status Akun Aktif</string>
     <string name="user_form_status_subtitle">Akun nonaktif tidak dapat masuk ke aplikasi.</string>
     <string name="user_form_submit_add">Simpan User Baru</string>

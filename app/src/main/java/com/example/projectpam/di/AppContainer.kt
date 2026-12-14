@@ -1,6 +1,7 @@
 package com.example.projectpam.di
 
 import android.content.Context
+import com.example.projectpam.BuildConfig
 import com.example.projectpam.data.local.SessionManager
 import com.example.projectpam.data.local.room.DatabaseClassMu
 import com.example.projectpam.data.remote.ServiceApiClassMu
@@ -48,8 +49,8 @@ interface AppContainer {
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
 
-    // Base URL untuk Backend REST API PostgreSQL lokal via Emulator Android (10.0.2.2)
-    private val baseUrl = "http://10.0.2.2:8080/api/"
+    // Base URL dibaca dari konfigurasi BuildConfig (gradle.properties: CLASSMU_API_BASE_URL)
+    private val baseUrl = BuildConfig.API_BASE_URL
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BASIC

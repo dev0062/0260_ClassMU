@@ -76,7 +76,6 @@ fun UserFormSheet(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val defaultProdi = stringResource(R.string.default_prodi)
     val isAddMode = initialUser == null
 
     var nama by remember(initialUser) { mutableStateOf(initialUser?.nama ?: "") }
@@ -84,7 +83,7 @@ fun UserFormSheet(
     var nomorInduk by remember(initialUser) { mutableStateOf(initialUser?.nomorInduk ?: "") }
     var email by remember(initialUser) { mutableStateOf(initialUser?.email ?: "") }
     var password by remember(initialUser) { mutableStateOf("") }
-    var prodi by remember(initialUser) { mutableStateOf(initialUser?.prodi ?: defaultProdi) }
+    var prodi by remember(initialUser) { mutableStateOf(initialUser?.prodi ?: "") }
     var isActive by remember(initialUser) { mutableStateOf(initialUser?.isActive ?: true) }
 
     var nameErrorRes by remember { mutableStateOf<Int?>(null) }
@@ -118,7 +117,7 @@ fun UserFormSheet(
             return
         }
 
-        val cleanProdi = prodi.trim().ifBlank { defaultProdi }
+        val cleanProdi = prodi.trim()
         coroutineScope.launch {
             val result = if (isAddMode) {
                 onSubmitAdd(nama, nomorInduk, email, password.trim(), role, cleanProdi, isActive)

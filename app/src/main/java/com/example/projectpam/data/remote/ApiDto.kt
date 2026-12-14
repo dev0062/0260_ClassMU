@@ -22,7 +22,7 @@ data class UserDto(
     @SerialName("nama_lengkap") val namaLengkap: String,
     val email: String,
     val role: String,
-    val prodi: String = "Teknologi Informasi",
+    val prodi: String = "",
     @SerialName("is_active") val isActive: Boolean = true,
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("updated_at") val updatedAt: String = ""
