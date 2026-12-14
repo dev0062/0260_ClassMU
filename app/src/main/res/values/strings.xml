@@ -17,6 +17,7 @@
     <string name="filter_all">Semua</string>
     <string name="filter_all_courses">Semua Matkul</string>
     <string name="label_edited">Diedit</string>
+    <string name="offline_banner_message">Mode offline — menampilkan data dari cache lokal</string>
 
     <!-- Bottom Navigation (SRS 4.1) -->
     <string name="nav_home">Beranda</string>
@@ -89,6 +90,8 @@
     <string name="detail_title">Detail Pengumuman</string>
     <string name="detail_sent_at">Dipublikasikan %1$s</string>
     <string name="detail_edited_at">Terakhir diedit %1$s</string>
+    <string name="detail_not_found_title">Pengumuman tidak ditemukan</string>
+    <string name="detail_not_found_subtitle">Pesan ini mungkin telah dihapus atau belum tersedia di cache lokal.</string>
 
     <!-- Dosen Screen (REQ-DSN-1..5) -->
     <string name="dosen_subtitle_format">NIDN %1$s · Dosen Pengampu</string>
