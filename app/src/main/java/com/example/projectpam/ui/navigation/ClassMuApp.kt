@@ -23,6 +23,7 @@ import com.example.projectpam.domain.model.AuthResult
 import com.example.projectpam.domain.model.UserRole
 import com.example.projectpam.presentation.viewmodel.ClassMuViewModel
 import com.example.projectpam.presentation.viewmodel.PenyediaViewModel
+import com.example.projectpam.ui.components.EmptyStateView
 import com.example.projectpam.ui.screen.admin.AdminHomeScreen
 import com.example.projectpam.ui.screen.auth.LoginScreen
 import com.example.projectpam.ui.screen.dosen.CreateBroadcastScreen
@@ -147,6 +148,7 @@ fun HostNavigasi(
                 broadcasts = feed,
                 courses = takenCourses,
                 isRefreshing = uiState.isRefreshing,
+                isOffline = uiState.isOffline,
                 snackbarHostState = snackbarHostState,
                 onRefresh = { viewModel.refreshFeed() },
                 onBroadcastClick = { msg ->
@@ -172,6 +174,7 @@ fun HostNavigasi(
                 currentUser = user,
                 taughtCourses = taughtCourses,
                 broadcasts = uiState.broadcasts,
+                isOffline = uiState.isOffline,
                 snackbarHostState = snackbarHostState,
                 onBroadcastClick = { msg ->
                     navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
@@ -201,6 +204,7 @@ fun HostNavigasi(
             AdminHomeScreen(
                 currentUser = user,
                 users = uiState.users,
+                isOffline = uiState.isOffline,
                 snackbarHostState = snackbarHostState,
                 onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive ->
                     viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive)
@@ -243,6 +247,16 @@ fun HostNavigasi(
                     message = message,
                     onBack = { navController.navigateUp() }
                 )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyStateView(
+                        title = androidx.compose.ui.res.stringResource(com.example.projectpam.R.string.detail_not_found_title),
+                        subtitle = androidx.compose.ui.res.stringResource(com.example.projectpam.R.string.detail_not_found_subtitle)
+                    )
+                }
             }
         }
 
