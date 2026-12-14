@@ -279,11 +279,14 @@ private class FakeClassMuRepository(
         return AuthResult.Success(user, "token-${user.id}")
     }
 
-    override suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean = false
+    override suspend fun syncFromServerIfAvailable(
+        bearerToken: String?,
+        currentUser: UserModel?
+    ): Boolean = false
 
     override suspend fun addUser(
         nama: String, nomorInduk: String, email: String, password: String,
-        role: UserRole, prodi: String, isActive: Boolean
+        role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?
     ): UserSaveResult {
         if (usersFlow.value.any { it.nomorInduk.equals(nomorInduk, true) }) {
             return UserSaveResult.DuplicateIdentifier
@@ -302,7 +305,7 @@ private class FakeClassMuRepository(
 
     override suspend fun updateUser(
         userId: String, nama: String, nomorInduk: String, email: String,
-        role: UserRole, prodi: String, isActive: Boolean
+        role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?
     ): UserSaveResult {
         val existing = usersFlow.value.firstOrNull { it.id == userId } ?: return UserSaveResult.InvalidInput
         val updated = existing.copy(nama = nama, nomorInduk = nomorInduk, email = email, role = role, prodi = prodi, isActive = isActive)
@@ -310,20 +313,20 @@ private class FakeClassMuRepository(
         return UserSaveResult.Success(updated)
     }
 
-    override suspend fun toggleUserActive(userId: String): UserModel? {
+    override suspend fun toggleUserActive(userId: String, bearerToken: String?): UserModel? {
         val target = usersFlow.value.firstOrNull { it.id == userId } ?: return null
         val toggled = target.copy(isActive = !target.isActive)
         usersFlow.value = usersFlow.value.map { if (it.id == userId) toggled else it }
         return toggled
     }
 
-    override suspend fun resetUserPassword(userId: String, newPassword: String): Boolean {
+    override suspend fun resetUserPassword(userId: String, newPassword: String, bearerToken: String?): Boolean {
         if (usersFlow.value.none { it.id == userId }) return false
         usersFlow.value = usersFlow.value.map { if (it.id == userId) it.copy(password = newPassword) else it }
         return true
     }
 
-    override suspend fun deleteUser(userId: String) {
+    override suspend fun deleteUser(userId: String, bearerToken: String?) {
         usersFlow.value = usersFlow.value.filterNot { it.id == userId }
     }
 
@@ -355,6 +358,10 @@ private class FakeClassMuRepository(
         broadcastsFlow.value = broadcastsFlow.value.filterNot { it.id == messageId }
     }
 
-    override suspend fun markBroadcastRead(messageId: String, userId: String) = Unit
-    override suspend fun markAllBroadcastsRead(userId: String, unreadMessageIds: List<String>) = Unit
+    override suspend fun markBroadcastRead(messageId: String, userId: String, bearerToken: String?) = Unit
+    override suspend fun markAllBroadcastsRead(
+        userId: String,
+        unreadMessageIds: List<String>,
+        bearerToken: String?
+    ) = Unit
 }
