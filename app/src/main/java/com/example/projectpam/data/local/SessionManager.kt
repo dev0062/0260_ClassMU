@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.projectpam.data.local.security.SessionCryptoHelper
 import com.example.projectpam.domain.model.SessionState
 import com.example.projectpam.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
@@ -17,9 +18,13 @@ private val Context.classMuDataStore: DataStore<Preferences> by preferencesDataS
 )
 
 /**
- * Implementasi SessionRepository berbasis DataStore Preferences (sesuai SRS 2.4 & REQ-AUTH-3/5).
+ * Implementasi SessionRepository berbasis DataStore Preferences terenkripsi (SRS 2.4 & 5.3).
+ * Token autentikasi dienkripsi dengan Android Keystore AES-256-GCM sebelum disimpan.
  */
-class SessionManager(private val context: Context) : SessionRepository {
+class SessionManager(
+    private val context: Context,
+    private val cryptoHelper: SessionCryptoHelper = SessionCryptoHelper()
+) : SessionRepository {
 
     private object Keys {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
@@ -28,10 +33,12 @@ class SessionManager(private val context: Context) : SessionRepository {
     }
 
     override val sessionFlow: Flow<SessionState> = context.classMuDataStore.data.map { prefs ->
+        val rawToken = prefs[Keys.AUTH_TOKEN]
+        val decryptedToken = rawToken?.let { cryptoHelper.decrypt(it) }?.ifBlank { null }
         SessionState(
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
             loggedInUserId = prefs[Keys.LOGGED_IN_USER_ID],
-            authToken = prefs[Keys.AUTH_TOKEN]
+            authToken = decryptedToken
         )
     }
 
@@ -42,9 +49,14 @@ class SessionManager(private val context: Context) : SessionRepository {
     }
 
     override suspend fun saveUserSession(userId: String, token: String) {
+        val encryptedToken = cryptoHelper.encrypt(token)
         context.classMuDataStore.edit { prefs ->
             prefs[Keys.LOGGED_IN_USER_ID] = userId
-            prefs[Keys.AUTH_TOKEN] = token
+            if (encryptedToken.isNotBlank()) {
+                prefs[Keys.AUTH_TOKEN] = encryptedToken
+            } else {
+                prefs.remove(Keys.AUTH_TOKEN)
+            }
         }
     }
 
