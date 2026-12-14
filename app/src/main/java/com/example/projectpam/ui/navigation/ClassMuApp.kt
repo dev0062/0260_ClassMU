@@ -242,9 +242,15 @@ fun HostNavigasi(
         ) { backStackEntry ->
             val broadcastId = backStackEntry.arguments?.getString(DestinasiDetailBroadcast.broadcastIdArg)
             val message = uiState.broadcasts.firstOrNull { it.id == broadcastId }
-            if (message != null) {
+            val activeUser = uiState.currentUser
+            if (message != null && activeUser != null) {
                 BroadcastDetailScreen(
                     message = message,
+                    currentUserId = activeUser.id,
+                    canReact = activeUser.role == UserRole.MAHASISWA,
+                    onToggleReaction = { emoji ->
+                        viewModel.toggleBroadcastReaction(message.id, emoji)
+                    },
                     onBack = { navController.navigateUp() }
                 )
             } else {
@@ -266,8 +272,8 @@ fun HostNavigasi(
                 taughtCourses = taughtCourses,
                 editingMessage = null,
                 onBack = { navController.popBackStack() },
-                onSubmit = { course, category, judul, isi ->
-                    viewModel.createBroadcast(course, category, judul, isi)
+                onSubmit = { course, category, judul, isi, attachmentUri, attachmentName ->
+                    viewModel.createBroadcast(course, category, judul, isi, attachmentUri, attachmentName)
                     navController.popBackStack()
                 }
             )
@@ -288,9 +294,17 @@ fun HostNavigasi(
                 taughtCourses = taughtCourses,
                 editingMessage = editingMessage,
                 onBack = { navController.popBackStack() },
-                onSubmit = { course, category, judul, isi ->
+                onSubmit = { course, category, judul, isi, attachmentUri, attachmentName ->
                     if (editingMessage != null) {
-                        viewModel.updateBroadcast(editingMessage.id, course, category, judul, isi)
+                        viewModel.updateBroadcast(
+                            messageId = editingMessage.id,
+                            course = course,
+                            category = category,
+                            judul = judul,
+                            isi = isi,
+                            attachmentUri = attachmentUri,
+                            attachmentName = attachmentName
+                        )
                     }
                     navController.popBackStack()
                 }

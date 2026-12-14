@@ -1,11 +1,15 @@
 package com.example.projectpam.ui.screen.dosen
 
+import android.content.Intent
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,29 +19,32 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
@@ -56,17 +65,18 @@ import com.example.projectpam.domain.model.BroadcastMessage
 import com.example.projectpam.domain.model.CourseInfo
 import com.example.projectpam.domain.model.UserRole
 import com.example.projectpam.presentation.mapper.labelRes
-import com.example.projectpam.ui.components.FilterChipRow
+import com.example.projectpam.ui.components.AttachmentImagePreview
+import com.example.projectpam.ui.theme.MonoSmallTextStyle
 import com.example.projectpam.ui.theme.ProjectPAMTheme
 import com.example.projectpam.utils.ClassMuUtils
 
+private const val MAX_ATTACHMENT_BYTES = 2L * 1024L * 1024L
+
 /**
- * Form Buat & Edit Broadcast sesuai REQ-DSN-1, REQ-DSN-2, REQ-DSN-3, REQ-DSN-5:
- * - Mata kuliah hanya yang diampu dosen login
- * - Kategori: Jadwal, Tugas, Ruangan, Umum
- * - Judul maksimal 100 karakter, Isi maksimal 1.000 karakter
+ * Form Buat & Edit Broadcast bergaya Stitch (REQ-DSN-1..5 & SRS v0.2):
+ * Dropdown Mata Kuliah Tujuan, 4-kolom kategori pill, counter monospace 0/100 & 0/1000,
+ * pemilih lampiran foto opsional (maks. 2 MB), banner info FCM, dan tombol kirim Teal.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateBroadcastScreen(
     taughtCourses: List<CourseInfo>,
@@ -76,9 +86,12 @@ fun CreateBroadcastScreen(
         course: CourseInfo,
         category: BroadcastCategory,
         judul: String,
-        isi: String
+        isi: String,
+        attachmentUri: String?,
+        attachmentName: String?
     ) -> Unit
 ) {
+    val context = LocalContext.current
     val isEditMode = editingMessage != null
 
     var selectedCourse by remember(taughtCourses, editingMessage) {
@@ -90,114 +103,144 @@ fun CreateBroadcastScreen(
             }
         )
     }
+    var courseDropdownExpanded by remember { mutableStateOf(false) }
     var selectedCategory by remember(editingMessage) {
-        mutableStateOf(editingMessage?.kategori ?: BroadcastCategory.UMUM)
+        mutableStateOf(editingMessage?.kategori ?: BroadcastCategory.JADWAL)
     }
     var judul by remember(editingMessage) { mutableStateOf(editingMessage?.judul ?: "") }
     var isi by remember(editingMessage) { mutableStateOf(editingMessage?.isi ?: "") }
+    var attachmentUri by remember(editingMessage) { mutableStateOf(editingMessage?.attachmentUri) }
+    var attachmentName by remember(editingMessage) { mutableStateOf(editingMessage?.attachmentName) }
 
-    var showCourseError by remember { mutableStateOf(false) }
-    var titleErrorRes by remember { mutableStateOf<Int?>(null) }
-    var bodyErrorRes by remember { mutableStateOf<Int?>(null) }
+    var formErrorRes by remember { mutableStateOf<Int?>(null) }
 
-    fun validateAndSubmit() {
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            var displayName = uri.lastPathSegment ?: "foto.jpg"
+            var fileSizeBytes = -1L
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0 && !cursor.isNull(nameIdx)) {
+                        displayName = cursor.getString(nameIdx)
+                    }
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                        fileSizeBytes = cursor.getLong(sizeIdx)
+                    }
+                }
+            }
+
+            if (fileSizeBytes > MAX_ATTACHMENT_BYTES) {
+                formErrorRes = R.string.broadcast_form_attachment_too_large
+            } else {
+                val sizeSuffix = if (fileSizeBytes > 0) " (${(fileSizeBytes / 1024).coerceAtLeast(1)} KB)" else ""
+                attachmentUri = uri.toString()
+                attachmentName = displayName + sizeSuffix
+                formErrorRes = null
+            }
+        }
+    }
+
+    fun handleSubmit() {
         val course = selectedCourse
-        showCourseError = course == null
-
-        titleErrorRes = when {
-            judul.isBlank() -> R.string.broadcast_form_error_title_empty
-            judul.length > ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH -> R.string.broadcast_form_error_title_max
-            else -> null
+        if (course == null) {
+            formErrorRes = R.string.broadcast_form_error_course
+            return
         }
-
-        bodyErrorRes = when {
-            isi.isBlank() -> R.string.broadcast_form_error_body_empty
-            isi.length > ClassMuUtils.MAX_BROADCAST_BODY_LENGTH -> R.string.broadcast_form_error_body_max
-            else -> null
+        val cleanTitle = judul.trim()
+        val cleanBody = isi.trim()
+        when {
+            cleanTitle.isEmpty() -> {
+                formErrorRes = R.string.broadcast_form_error_title_empty
+                return
+            }
+            cleanTitle.length > ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH -> {
+                formErrorRes = R.string.broadcast_form_error_title_max
+                return
+            }
+            cleanBody.isEmpty() -> {
+                formErrorRes = R.string.broadcast_form_error_body_empty
+                return
+            }
+            cleanBody.length > ClassMuUtils.MAX_BROADCAST_BODY_LENGTH -> {
+                formErrorRes = R.string.broadcast_form_error_body_max
+                return
+            }
         }
-
-        if (course != null && titleErrorRes == null && bodyErrorRes == null) {
-            onSubmit(course, selectedCategory, judul.trim(), isi.trim())
-        }
+        formErrorRes = null
+        onSubmit(course, selectedCategory, cleanTitle, cleanBody, attachmentUri, attachmentName)
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(
-                                if (isEditMode) {
-                                    R.string.broadcast_form_edit_title
-                                } else {
-                                    R.string.broadcast_form_create_title
-                                }
-                            ),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground
-                    )
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-        },
-        bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
-                ) {
-                    Button(
-                        onClick = ::validateAndSubmit,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.statusBarsPadding()) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = if (isEditMode) {
-                                Icons.Outlined.Save
-                            } else {
-                                Icons.AutoMirrored.Outlined.Send
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Text(
-                            text = stringResource(
-                                if (isEditMode) {
-                                    R.string.broadcast_form_submit_edit
-                                } else {
-                                    R.string.broadcast_form_submit_create
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onBack),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = stringResource(R.string.action_back),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
-                            ),
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                            }
+                            Text(
+                                text = stringResource(
+                                    if (isEditMode) R.string.broadcast_form_edit_title else R.string.broadcast_form_create_title
+                                ),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.role_dosen),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
@@ -206,43 +249,256 @@ fun CreateBroadcastScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            // Mata Kuliah Tujuan Dropdown
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = stringResource(R.string.broadcast_form_target_course),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                taughtCourses.forEach { course ->
-                    val isSelected = selectedCourse?.idMk == course.idMk
+                Box(modifier = Modifier.fillMaxWidth()) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                selectedCourse = course
-                                showCourseError = false
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(enabled = taughtCourses.isNotEmpty()) {
+                                courseDropdownExpanded = true
                             },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = selectedCourse?.let { "${it.nama} (${it.kelas})" }
+                                    ?: stringResource(R.string.broadcast_form_error_course),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (selectedCourse != null) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = courseDropdownExpanded,
+                        onDismissRequest = { courseDropdownExpanded = false }
+                    ) {
+                        taughtCourses.forEach { course ->
+                            DropdownMenuItem(
+                                text = { Text("${course.nama} (${course.kelas})") },
+                                onClick = {
+                                    selectedCourse = course
+                                    courseDropdownExpanded = false
+                                    formErrorRes = null
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4-Column Category Pills (Stitch Screen 5)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.broadcast_form_category),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BroadcastCategory.entries.forEach { category ->
+                        val isSelected = selectedCategory == category
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .clickable { selectedCategory = category },
+                            shape = CircleShape,
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.outlineVariant
+                                MaterialTheme.colorScheme.surface
+                            },
+                            border = if (isSelected) {
+                                null
+                            } else {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             }
+                        ) {
+                            Text(
+                                text = stringResource(category.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Judul Pesan (Max 100 chars)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.broadcast_form_subject_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.broadcast_form_counter,
+                            judul.length,
+                            ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH
+                        ),
+                        style = MonoSmallTextStyle,
+                        color = if (judul.length > ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+                OutlinedTextField(
+                    value = judul,
+                    onValueChange = {
+                        if (it.length <= ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH) {
+                            judul = it
+                            formErrorRes = null
+                        }
+                    },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.broadcast_form_subject_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
                         )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Isi Pesan (Max 1000 chars)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.broadcast_form_body_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.broadcast_form_counter,
+                            isi.length,
+                            ClassMuUtils.MAX_BROADCAST_BODY_LENGTH
+                        ),
+                        style = MonoSmallTextStyle,
+                        color = if (isi.length > ClassMuUtils.MAX_BROADCAST_BODY_LENGTH) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+                OutlinedTextField(
+                    value = isi,
+                    onValueChange = {
+                        if (it.length <= ClassMuUtils.MAX_BROADCAST_BODY_LENGTH) {
+                            isi = it
+                            formErrorRes = null
+                        }
+                    },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.broadcast_form_body_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    },
+                    minLines = 5,
+                    maxLines = 8,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Lampiran Gambar Opsional (Maks. 2 MB - SRS v0.2)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.broadcast_form_attachment_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.broadcast_form_attachment_limit),
+                        style = MonoSmallTextStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (attachmentUri.isNullOrBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier
@@ -251,192 +507,181 @@ fun CreateBroadcastScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${course.kode} · ${course.kelas}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AddPhotoAlternate,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
                                 )
                                 Text(
-                                    text = course.nama,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${course.jadwal} · ${course.ruang}",
+                                    text = stringResource(R.string.broadcast_form_attachment_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Icon(
-                                imageVector = if (isSelected) {
-                                    Icons.Outlined.CheckCircle
-                                } else {
-                                    Icons.Outlined.RadioButtonUnchecked
-                                },
-                                contentDescription = null,
-                                tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outline
-                                },
-                                modifier = Modifier.size(22.dp)
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        photoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.broadcast_form_attachment_pick),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column {
+                            AttachmentImagePreview(
+                                uriString = attachmentUri!!,
+                                contentDescription = attachmentName,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(132.dp)
                             )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = attachmentName ?: stringResource(R.string.label_photo),
+                                    style = MonoSmallTextStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = {
+                                        attachmentUri = null
+                                        attachmentName = null
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.broadcast_form_attachment_remove),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                if (showCourseError) {
+            }
+
+            // Inline Error Banner
+            if (formErrorRes != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        val errText = when (formErrorRes) {
+                            R.string.broadcast_form_error_title_max ->
+                                stringResource(R.string.broadcast_form_error_title_max, ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH)
+                            R.string.broadcast_form_error_body_max ->
+                                stringResource(R.string.broadcast_form_error_body_max, ClassMuUtils.MAX_BROADCAST_BODY_LENGTH)
+                            else -> stringResource(formErrorRes!!)
+                        }
+                        Text(
+                            text = errText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
+            // FCM Info Banner (Stitch Screen 5)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.NotificationsActive,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
-                        text = stringResource(R.string.broadcast_form_error_course),
+                        text = stringResource(R.string.broadcast_form_fcm_info),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.broadcast_form_category),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-                FilterChipRow(
-                    items = BroadcastCategory.entries,
-                    selectedItem = selectedCategory,
-                    itemLabel = { stringResource(it.labelRes) },
-                    onSelect = { selectedCategory = it },
-                    contentPadding = PaddingValues(horizontal = 20.dp)
-                )
-            }
-
-            Surface(
+            // Submit Button
+            Button(
+                onClick = ::handleSubmit,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    .height(48.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.broadcast_form_subject_label),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.broadcast_form_counter,
-                                    judul.length,
-                                    ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (judul.length > ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        OutlinedTextField(
-                            value = judul,
-                            onValueChange = {
-                                judul = it.take(ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH)
-                                titleErrorRes = null
-                            },
-                            placeholder = {
-                                Text(stringResource(R.string.broadcast_form_subject_placeholder))
-                            },
-                            isError = titleErrorRes != null,
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                focusedBorderColor = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (titleErrorRes != null) {
-                            Text(
-                                text = if (titleErrorRes == R.string.broadcast_form_error_title_max) {
-                                    stringResource(titleErrorRes!!, ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH)
-                                } else {
-                                    stringResource(titleErrorRes!!)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.broadcast_form_body_label),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.broadcast_form_counter,
-                                    isi.length,
-                                    ClassMuUtils.MAX_BROADCAST_BODY_LENGTH
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isi.length > ClassMuUtils.MAX_BROADCAST_BODY_LENGTH) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        OutlinedTextField(
-                            value = isi,
-                            onValueChange = {
-                                isi = it.take(ClassMuUtils.MAX_BROADCAST_BODY_LENGTH)
-                                bodyErrorRes = null
-                            },
-                            placeholder = {
-                                Text(stringResource(R.string.broadcast_form_body_placeholder))
-                            },
-                            isError = bodyErrorRes != null,
-                            minLines = 6,
-                            maxLines = 10,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                focusedBorderColor = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (bodyErrorRes != null) {
-                            Text(
-                                text = if (bodyErrorRes == R.string.broadcast_form_error_body_max) {
-                                    stringResource(bodyErrorRes!!, ClassMuUtils.MAX_BROADCAST_BODY_LENGTH)
-                                } else {
-                                    stringResource(bodyErrorRes!!)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                }
+                Icon(
+                    imageVector = if (isEditMode) Icons.Outlined.Save else Icons.AutoMirrored.Outlined.Send,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(
+                    text = stringResource(
+                        if (isEditMode) R.string.broadcast_form_submit_edit else R.string.broadcast_form_submit_create
+                    ),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -448,7 +693,7 @@ private fun CreateBroadcastPreview() {
         CreateBroadcastScreen(
             taughtCourses = emptyList(),
             onBack = {},
-            onSubmit = { _, _, _, _ -> }
+            onSubmit = { _, _, _, _, _, _ -> }
         )
     }
 }

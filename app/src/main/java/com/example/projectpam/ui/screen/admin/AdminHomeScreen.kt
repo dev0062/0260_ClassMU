@@ -1,16 +1,14 @@
 package com.example.projectpam.ui.screen.admin
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -19,36 +17,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CheckCircleOutline
-import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.LockReset
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.ToggleOff
+import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,38 +51,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.domain.model.UserModel
 import com.example.projectpam.domain.model.UserRole
 import com.example.projectpam.domain.model.UserSaveResult
 import com.example.projectpam.presentation.mapper.labelRes
+import com.example.projectpam.ui.components.BottomNavItem
+import com.example.projectpam.ui.components.ClassMuLogoMark
 import com.example.projectpam.ui.components.ClassMuSearchField
 import com.example.projectpam.ui.components.EmptyStateView
 import com.example.projectpam.ui.components.FilterChipRow
-import com.example.projectpam.ui.components.InitialsAvatar
 import com.example.projectpam.ui.components.OfflineStatusBanner
 import com.example.projectpam.ui.components.RoleBadge
+import com.example.projectpam.ui.components.StitchBottomNavBar
 import com.example.projectpam.ui.screen.profile.ProfileScreen
-import com.example.projectpam.ui.theme.ProjectPAMTheme
-import com.example.projectpam.ui.theme.RoleAdminBg
-import com.example.projectpam.ui.theme.RoleAdminFg
-import com.example.projectpam.ui.theme.RoleDosenBg
-import com.example.projectpam.ui.theme.RoleDosenFg
-import com.example.projectpam.ui.theme.RoleMahasiswaBg
-import com.example.projectpam.ui.theme.RoleMahasiswaFg
+import com.example.projectpam.ui.theme.MonoSmallTextStyle
+import com.example.projectpam.ui.theme.SuccessGreenBg
+import com.example.projectpam.ui.theme.SuccessGreenOnBg
+import com.example.projectpam.ui.theme.WarningAmberBg
+import com.example.projectpam.ui.theme.WarningAmberOnBg
 import com.example.projectpam.utils.ClassMuUtils
 
 /**
- * Dashboard Admin sesuai REQ-ADM-1..5 & SRS 4.1 (Slate Gelap + Bottom Nav Pengguna & Profil).
- * Admin hanya mengelola data pengguna dan tidak memiliki akses broadcast.
+ * Manajemen Pengguna Admin bergaya Stitch (REQ-ADM-1..5):
+ * Editorial white top bar + Slate (#0F172A) accent + search bar + role chips +
+ * kartu user aksi inline (Edit, Reset, Aktif/Nonaktif, Hapus) + pill FAB "+ Tambah User".
  */
 @Composable
 fun AdminHomeScreen(
@@ -133,41 +126,112 @@ fun AdminHomeScreen(
             val matchesRole = selectedRole == null || user.role == selectedRole
             val matchesQuery = searchQuery.isBlank() ||
                 user.nama.contains(searchQuery, ignoreCase = true) ||
-                user.nomorInduk.contains(searchQuery, ignoreCase = true)
+                user.nomorInduk.contains(searchQuery, ignoreCase = true) ||
+                user.email.contains(searchQuery, ignoreCase = true)
             matchesRole && matchesQuery
         }
     }
 
-    val totalMahasiswa = users.count { it.role == UserRole.MAHASISWA }
-    val totalDosen = users.count { it.role == UserRole.DOSEN }
+    val navItems = listOf(
+        BottomNavItem(
+            label = stringResource(R.string.nav_users),
+            selectedIcon = Icons.Filled.Group,
+            unselectedIcon = Icons.Outlined.Group
+        ),
+        BottomNavItem(
+            label = stringResource(R.string.nav_profile),
+            selectedIcon = Icons.Filled.Person,
+            unselectedIcon = Icons.Outlined.Person
+        )
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
                 Column(modifier = Modifier.statusBarsPadding()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                    if (selectedTab == 0) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    ClassMuLogoMark(
+                                        size = 40.dp,
+                                        cornerRadius = 12.dp,
+                                        icon = Icons.Filled.AdminPanelSettings
+                                    )
+                                    Column {
+                                        Text(
+                                            text = stringResource(R.string.admin_title),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.admin_panel_subtitle),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.admin_accounts_pill, filteredUsers.size),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+
+                            ClassMuSearchField(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                placeholder = stringResource(R.string.admin_search_placeholder)
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
-                                text = if (selectedTab == 0) {
-                                    stringResource(R.string.admin_title)
-                                } else {
-                                    stringResource(R.string.profile_title)
-                                },
+                                text = stringResource(R.string.profile_title),
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text(
-                                text = stringResource(R.string.admin_subtitle_format, currentUser.nama),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.role_admin),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -186,11 +250,12 @@ fun AdminHomeScreen(
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     icon = {
                         Icon(
                             imageVector = Icons.Outlined.PersonAdd,
-                            contentDescription = null
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
                         )
                     },
                     text = {
@@ -203,115 +268,34 @@ fun AdminHomeScreen(
             }
         },
         bottomBar = {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp
-                ) {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Group,
-                                contentDescription = stringResource(R.string.nav_users)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_users)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.PersonOutline,
-                                contentDescription = stringResource(R.string.nav_profile)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.nav_profile)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
+            StitchBottomNavBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it }
+            )
         }
     ) { innerPadding ->
-        if (selectedTab == 0) {
+        if (selectedTab == 1) {
+            ProfileScreen(
+                user = currentUser,
+                relatedCourses = emptyList(),
+                isOffline = isOffline,
+                onReplayOnboarding = onReplayOnboarding,
+                onLogout = onLogout,
+                modifier = Modifier.padding(innerPadding)
+            )
+        } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 92.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            UserStatCell(
-                                label = stringResource(R.string.admin_stat_total),
-                                value = users.size.toString(),
-                                modifier = Modifier.weight(1f)
-                            )
-                            VerticalDivider(
-                                modifier = Modifier.height(32.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-                            UserStatCell(
-                                label = stringResource(R.string.admin_stat_mahasiswa),
-                                value = totalMahasiswa.toString(),
-                                modifier = Modifier.weight(1f)
-                            )
-                            VerticalDivider(
-                                modifier = Modifier.height(32.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-                            UserStatCell(
-                                label = stringResource(R.string.admin_stat_dosen),
-                                value = totalDosen.toString(),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    ClassMuSearchField(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        placeholder = stringResource(R.string.admin_search_placeholder),
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-                }
-
-                item {
-                    val roleFilters: List<UserRole?> = listOf(null) + UserRole.entries
+                    val roleOptions: List<UserRole?> = listOf(null) + UserRole.entries
                     FilterChipRow(
-                        items = roleFilters,
+                        items = roleOptions,
                         selectedItem = selectedRole,
                         itemLabel = { role ->
                             if (role == null) {
@@ -320,7 +304,7 @@ fun AdminHomeScreen(
                                 stringResource(role.labelRes)
                             }
                         },
-                        onSelect = { selectedRole = it }
+                        onItemSelected = { selectedRole = it }
                     )
                 }
 
@@ -328,14 +312,15 @@ fun AdminHomeScreen(
                     item {
                         EmptyStateView(
                             title = stringResource(R.string.admin_empty_title),
-                            subtitle = stringResource(R.string.admin_empty_subtitle)
+                            subtitle = stringResource(R.string.admin_empty_subtitle),
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
                 } else {
                     items(filteredUsers, key = { it.id }) { user ->
                         AdminUserCard(
                             user = user,
-                            isSelf = user.id == currentUser.id,
+                            isCurrentUser = user.id == currentUser.id,
                             onEdit = {
                                 editingUser = user
                                 showFormSheet = true
@@ -343,19 +328,11 @@ fun AdminHomeScreen(
                             onResetPassword = { pendingResetUser = user },
                             onToggleActive = { onToggleUserActive(user.id) },
                             onDelete = { pendingDeleteUser = user },
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
                 }
             }
-        } else {
-            ProfileScreen(
-                user = currentUser,
-                relatedCourses = emptyList(),
-                onReplayOnboarding = onReplayOnboarding,
-                onLogout = onLogout,
-                modifier = Modifier.padding(innerPadding)
-            )
         }
     }
 
@@ -380,129 +357,117 @@ fun AdminHomeScreen(
         )
     }
 
-    if (pendingResetUser != null) {
-        val target = pendingResetUser!!
-        var newPassword by remember(target.id) { mutableStateOf("") }
-        var showError by remember(target.id) { mutableStateOf(false) }
+    pendingDeleteUser?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteUser = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.admin_delete_dialog_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.admin_delete_dialog_body, target.nama, target.nomorInduk),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { pendingDeleteUser = null },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteUser(target.id)
+                        pendingDeleteUser = null
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text(stringResource(R.string.admin_delete_confirm))
+                }
+            }
+        )
+    }
+
+    pendingResetUser?.let { target ->
+        var newPass by remember(target.id) { mutableStateOf("") }
+        var passError by remember(target.id) { mutableStateOf(false) }
 
         AlertDialog(
             onDismissRequest = { pendingResetUser = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
                     text = stringResource(R.string.admin_reset_dialog_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = stringResource(R.string.admin_reset_dialog_body, target.nama, target.nomorInduk),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
-                        value = newPassword,
+                        value = newPass,
                         onValueChange = {
-                            newPassword = it
-                            showError = false
+                            newPass = it
+                            passError = false
                         },
                         label = { Text(stringResource(R.string.admin_reset_password_label)) },
                         placeholder = { Text(stringResource(R.string.admin_reset_password_placeholder)) },
-                        isError = showError,
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        isError = passError,
+                        supportingText = if (passError) {
+                            { Text(stringResource(R.string.admin_reset_password_error)) }
+                        } else {
+                            null
+                        },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (showError) {
-                        Text(
-                            text = stringResource(R.string.admin_reset_password_error),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { pendingResetUser = null },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
-                        if (newPassword.trim().length < ClassMuUtils.MIN_PASSWORD_LENGTH) {
-                            showError = true
+                        if (newPass.trim().length < ClassMuUtils.MIN_PASSWORD_LENGTH) {
+                            passError = true
                         } else {
-                            onResetPassword(target.id, newPassword.trim())
+                            onResetPassword(target.id, newPass.trim())
                             pendingResetUser = null
                         }
-                    }
+                    },
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(stringResource(R.string.admin_reset_confirm))
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingResetUser = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
             }
-        )
-    }
-
-    if (pendingDeleteUser != null) {
-        val target = pendingDeleteUser!!
-        AlertDialog(
-            onDismissRequest = { pendingDeleteUser = null },
-            title = {
-                Text(
-                    text = stringResource(R.string.admin_delete_dialog_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.admin_delete_dialog_body, target.nama, target.nomorInduk),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDeleteUser(target.id)
-                        pendingDeleteUser = null
-                    }
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteUser = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun UserStatCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -510,225 +475,164 @@ private fun UserStatCell(
 @Composable
 private fun AdminUserCard(
     user: UserModel,
-    isSelf: Boolean,
+    isCurrentUser: Boolean,
     onEdit: () -> Unit,
     onResetPassword: () -> Unit,
     onToggleActive: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var menuExpanded by remember(user.id) { mutableStateOf(false) }
-    val (avatarBg, avatarFg) = when (user.role) {
-        UserRole.MAHASISWA -> RoleMahasiswaBg to RoleMahasiswaFg
-        UserRole.DOSEN -> RoleDosenBg to RoleDosenFg
-        UserRole.ADMIN -> RoleAdminBg to RoleAdminFg
+    val idPrefix = when (user.role) {
+        UserRole.MAHASISWA -> stringResource(R.string.user_form_id_nim)
+        UserRole.DOSEN -> stringResource(R.string.user_form_id_nidn)
+        UserRole.ADMIN -> stringResource(R.string.user_form_id_admin)
     }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.5.dp
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                InitialsAvatar(
-                    name = user.nama,
-                    backgroundColor = avatarBg,
-                    contentColor = avatarFg,
-                    size = 42.dp
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = user.nama,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (isSelf) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.admin_self_tag),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = "${user.nomorInduk} · ${user.prodi}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = if (isCurrentUser) {
+                            "${user.nama} (${stringResource(R.string.admin_self_tag)})"
+                        } else {
+                            user.nama
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = user.email,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = "$idPrefix: ${user.nomorInduk}",
+                        style = MonoSmallTextStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = stringResource(R.string.admin_user_actions),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.admin_menu_edit)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Edit,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onEdit()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.admin_menu_reset_password)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Key,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onResetPassword()
-                            }
-                        )
-                        if (!isSelf) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(
-                                            if (user.isActive) {
-                                                R.string.admin_menu_deactivate
-                                            } else {
-                                                R.string.admin_menu_activate
-                                            }
-                                        )
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = if (user.isActive) {
-                                            Icons.Outlined.Block
-                                        } else {
-                                            Icons.Outlined.CheckCircleOutline
-                                        },
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onToggleActive()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.admin_menu_delete),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onDelete()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RoleBadge(role = user.role)
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (user.isActive) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outline
-                                }
-                            )
-                    )
-                    Text(
-                        text = stringResource(
-                            if (user.isActive) {
-                                R.string.admin_status_active
-                            } else {
-                                R.string.admin_status_inactive
-                            }
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = if (user.isActive) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
+                    RoleBadge(role = user.role)
+                    Surface(
+                        shape = CircleShape,
+                        color = if (user.isActive) SuccessGreenBg else WarningAmberBg
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (user.isActive) R.string.admin_status_active else R.string.admin_status_inactive
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (user.isActive) SuccessGreenOnBg else WarningAmberOnBg,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
+                InlineActionChip(
+                    icon = Icons.Outlined.Edit,
+                    label = stringResource(R.string.admin_menu_edit),
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = onEdit
+                )
+
+                if (!isCurrentUser) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    InlineActionChip(
+                        icon = if (user.isActive) Icons.Outlined.ToggleOff else Icons.Outlined.ToggleOn,
+                        label = stringResource(
+                            if (user.isActive) R.string.admin_menu_deactivate else R.string.admin_menu_activate
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = onToggleActive
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    InlineActionChip(
+                        icon = Icons.Outlined.LockReset,
+                        label = stringResource(R.string.admin_menu_reset_password),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = onResetPassword
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(4.dp))
+                InlineActionChip(
+                    icon = Icons.Outlined.Delete,
+                    label = stringResource(R.string.admin_menu_delete),
+                    tint = if (isCurrentUser) {
+                        MaterialTheme.colorScheme.outline
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                    enabled = !isCurrentUser,
+                    onClick = onDelete
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlineActionChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(RoundedCornerShape(10.dp))
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = tint
+            )
         }
     }
 }
