@@ -34,6 +34,7 @@ app/src/main/java/com/example/projectpam/
 │   │   └── UserSaveResult.kt             # Hasil validasi simpan & hapus user (REQ-ADM-3..5)
 │   ├── repository/
 │   │   ├── ClassMuRepository.kt          # Kontrak Repository Domain (Dependency Inversion)
+│   │   ├── NetworkObserver.kt            # Kontrak observasi konektivitas jaringan (SRS 5.4)
 │   │   └── SessionRepository.kt          # Kontrak Repository Sesi Lokal
 │   └── usecase/
 │       ├── ClassMuUseCases.kt            # Aggregator seluruh Domain Use Cases
@@ -43,7 +44,10 @@ app/src/main/java/com/example/projectpam/
 │       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, FilterBroadcasts, MarkBroadcastRead, RefreshFeed, ObserveClassMuData
 ├── data/                                 # Lapisan Data (Implementasi kontrak Domain)
 │   ├── local/
-│   │   ├── SessionManager.kt             # Implementasi SessionRepository (DataStore Preferences)
+│   │   ├── NetworkMonitor.kt             # Implementasi NetworkObserver (ConnectivityManager)
+│   │   ├── SessionManager.kt             # Implementasi SessionRepository terenkripsi (DataStore)
+│   │   ├── security/
+│   │   │   └── SessionCryptoHelper.kt    # Enkripsi token lokal Android Keystore AES-256-GCM (SRS 5.3)
 │   │   └── room/
 │   │       ├── ClassMuDao.kt             # DAO Room (Flow & suspend query)
 │   │       ├── ClassMuEntities.kt        # 5 Entity 3NF (User, MataKuliah, KRS, InfoPengumuman, DetailBroadcast)
@@ -106,4 +110,7 @@ Berikut adalah linimasa pengembangan proyek ClassMU yang direkonstruksi secara r
 - **Unit Test Domain SRS & Dokumentasi UML** (`32503c0`, `cb1707e`, `9b83587`): Penambahan unit test `ClassMuDomainUseCaseTest` & `ClassMuFilterUseCaseTest` (10/10 lulus verifikasi `REQ-AUTH`, `REQ-ADM`, `REQ-DSN`, `REQ-MHS`), diagram UML Use Case & 4 Activity di `docs/diagrams/`, serta panduan migrasi laptop.
 
 📅 **Minggu 5 (14 Desember 2026)**
-- **Penghapusan Data & Nilai Hardcoded + Pembersihan Riwayat Git** (`9c02949`, `e0395ec`): Penghapusan total `DummyData.kt` (termasuk pembersihan dari seluruh riwayat Git), penghapusan `ensureSeedDataIfEmpty()` dan `demoAccounts` pada `LoginScreen`, pemindahan API Base URL ke `BuildConfig.API_BASE_URL` (`gradle.properties`), serta penghapusan token lokal dan default prodi hardcoded sehingga aplikasi sepenuhnya siap terhubung ke database PostgreSQL riil dengan tetap menjaga arsitektur **Jetpack Compose + MVVM + Clean Architecture**.
+- **Penghapusan Data & Nilai Hardcoded + Pembersihan Riwayat Git** (`9c02949`, `e0395ec`): Penghapusan total `DummyData.kt` (termasuk pembersihan dari seluruh riwayat Git), penghapusan `ensureSeedDataIfEmpty()` dan `demoAccounts` pada `LoginScreen`, pemindahan API Base URL ke `BuildConfig.API_BASE_URL` (`gradle.properties`), serta penghapusan token lokal dan default prodi hardcoded.
+- **Sinkronisasi Penuh API Admin & Read-Receipt** (`3d64fb9`, `9347637`, `57859c7`, `aad85e5`): Penambahan `bearerToken` pada kontrak `ClassMuRepository` & Use Cases Admin/Mahasiswa, serta implementasi Retrofit CRUD Admin (`POST/PUT/DELETE /api/users`, `reset-password`) dengan penanganan error `409` dan sinkronisasi status baca (`POST /api/broadcasts/:id/read`) pada `OfflineFirstClassMuRepository`.
+- **Enkripsi Sesi AES-256-GCM, Deteksi Offline & Banner UI** (`fbeb64c`, `5d7800d`, `bc1158d`, `f390369`, `0f805b6`, `a2e8a26`, `db12a0c`, `87cc27b`): Implementasi `SessionCryptoHelper` (Android Keystore AES-256-GCM sesuai SRS 5.3), `NetworkObserver` & `NetworkMonitor` (`ACCESS_NETWORK_STATE`), state `isOffline` di `ClassMuViewModel`, serta `OfflineStatusBanner` pada layar Mahasiswa, Dosen, Admin dan fallback detail aman sesuai SRS 5.4.
+- **Unit Test Mapper & Utilitas SRS** (`c6f6438`): Pembaruan `ClassMuDomainUseCaseTest` dan penambahan `ClassMuMapperAndUtilsTest` (total **13/13 JUnit test lulus**).
