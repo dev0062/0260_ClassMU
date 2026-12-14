@@ -12,14 +12,18 @@ import com.example.projectpam.domain.repository.ClassMuRepository
 class DeleteUserUseCase(
     private val repository: ClassMuRepository
 ) {
-    suspend operator fun invoke(actor: UserModel, targetUserId: String): UserDeleteResult {
+    suspend operator fun invoke(
+        actor: UserModel,
+        targetUserId: String,
+        bearerToken: String? = null
+    ): UserDeleteResult {
         if (actor.role != UserRole.ADMIN) {
             return UserDeleteResult.Unauthorized
         }
         if (actor.id == targetUserId) {
             return UserDeleteResult.CannotDeleteSelf
         }
-        repository.deleteUser(targetUserId)
+        repository.deleteUser(targetUserId, bearerToken)
         return UserDeleteResult.Success
     }
 }

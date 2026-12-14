@@ -11,10 +11,14 @@ import com.example.projectpam.domain.repository.ClassMuRepository
 class ToggleUserStatusUseCase(
     private val repository: ClassMuRepository
 ) {
-    suspend operator fun invoke(actor: UserModel, targetUserId: String): UserModel? {
+    suspend operator fun invoke(
+        actor: UserModel,
+        targetUserId: String,
+        bearerToken: String? = null
+    ): UserModel? {
         if (actor.role != UserRole.ADMIN || actor.id == targetUserId) {
             return null
         }
-        return repository.toggleUserActive(targetUserId)
+        return repository.toggleUserActive(targetUserId, bearerToken)
     }
 }

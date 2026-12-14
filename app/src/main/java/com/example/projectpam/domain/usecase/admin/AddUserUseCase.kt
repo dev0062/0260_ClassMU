@@ -19,7 +19,8 @@ class AddUserUseCase(
         password: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        bearerToken: String? = null
     ): UserSaveResult {
         val cleanName = nama.trim()
         val cleanId = nomorInduk.trim()
@@ -40,7 +41,8 @@ class AddUserUseCase(
             password = cleanPass,
             role = role,
             prodi = prodi.trim(),
-            isActive = isActive
+            isActive = isActive,
+            bearerToken = bearerToken
         )
     }
 }
