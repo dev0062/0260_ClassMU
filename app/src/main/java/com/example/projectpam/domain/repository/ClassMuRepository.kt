@@ -23,7 +23,7 @@ interface ClassMuRepository {
 
     suspend fun getUserById(userId: String): UserModel?
     suspend fun authenticate(identifier: String, password: String): AuthResult
-    suspend fun syncFromServerIfAvailable(bearerToken: String?): Boolean
+    suspend fun syncFromServerIfAvailable(bearerToken: String?, currentUser: UserModel? = null): Boolean
 
     suspend fun addUser(
         nama: String,
@@ -32,7 +32,8 @@ interface ClassMuRepository {
         password: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        bearerToken: String? = null
     ): UserSaveResult
 
     suspend fun updateUser(
@@ -42,12 +43,13 @@ interface ClassMuRepository {
         email: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        bearerToken: String? = null
     ): UserSaveResult
 
-    suspend fun toggleUserActive(userId: String): UserModel?
-    suspend fun resetUserPassword(userId: String, newPassword: String): Boolean
-    suspend fun deleteUser(userId: String)
+    suspend fun toggleUserActive(userId: String, bearerToken: String? = null): UserModel?
+    suspend fun resetUserPassword(userId: String, newPassword: String, bearerToken: String? = null): Boolean
+    suspend fun deleteUser(userId: String, bearerToken: String? = null)
 
     suspend fun createBroadcast(
         dosen: UserModel,
@@ -68,6 +70,10 @@ interface ClassMuRepository {
     ): BroadcastMessage?
 
     suspend fun deleteBroadcast(messageId: String, bearerToken: String? = null)
-    suspend fun markBroadcastRead(messageId: String, userId: String)
-    suspend fun markAllBroadcastsRead(userId: String, unreadMessageIds: List<String>)
+    suspend fun markBroadcastRead(messageId: String, userId: String, bearerToken: String? = null)
+    suspend fun markAllBroadcastsRead(
+        userId: String,
+        unreadMessageIds: List<String>,
+        bearerToken: String? = null
+    )
 }
