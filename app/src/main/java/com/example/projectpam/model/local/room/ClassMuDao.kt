@@ -68,6 +68,9 @@ interface ClassMuDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertKrsEntries(entries: List<KrsEntity>)
 
+    @Query("DELETE FROM krs WHERE id_mahasiswa = :mahasiswaId")
+    suspend fun deleteKrsByMahasiswa(mahasiswaId: String)
+
     // --- Info Pengumuman & Detail Broadcast ---
     @Query("SELECT * FROM info_pengumuman ORDER BY created_epoch DESC")
     fun observeAllBroadcasts(): Flow<List<InfoPengumumanEntity>>

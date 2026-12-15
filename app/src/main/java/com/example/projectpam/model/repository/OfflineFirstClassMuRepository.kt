@@ -144,7 +144,10 @@ class OfflineFirstClassMuRepository(
                     val mappedCourseEntities = remoteCourses.map { it.toEntity() }
                     if (mappedCourseEntities.isNotEmpty()) {
                         dao.insertCourses(mappedCourseEntities)
-                        if (user.role == UserRole.MAHASISWA) {
+                    }
+                    if (user.role == UserRole.MAHASISWA) {
+                        dao.deleteKrsByMahasiswa(user.id)
+                        if (remoteCourses.isNotEmpty()) {
                             val krsEntries = remoteCourses.map { course ->
                                 KrsEntity(
                                     idKrs = "krs_${user.id}_${course.idMk}",
