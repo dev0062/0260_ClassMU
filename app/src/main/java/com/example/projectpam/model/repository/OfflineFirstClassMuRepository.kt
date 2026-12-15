@@ -136,6 +136,7 @@ class OfflineFirstClassMuRepository(
                     val remoteUsers = apiService.getUsers(authHeader)
                     if (remoteUsers.isNotEmpty()) {
                         dao.insertUsers(remoteUsers.map { it.toEntity() })
+                        dao.deleteUsersNotIn(remoteUsers.map { it.idUser })
                     }
                 }
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
@@ -187,6 +188,7 @@ class OfflineFirstClassMuRepository(
                 val remoteUsers = apiService.getUsers(authHeader)
                 if (remoteUsers.isNotEmpty()) {
                     dao.insertUsers(remoteUsers.map { it.toEntity() })
+                    dao.deleteUsersNotIn(remoteUsers.map { it.idUser })
                 }
             }
             val remoteCourses = apiService.getCourses(authHeader)
@@ -581,8 +583,28 @@ class OfflineFirstClassMuRepository(
             )
         )
         if (!bearerToken.isNullOrBlank()) {
-            runCatching {
+            val remoteReaction = runCatching {
                 apiService.toggleReaction("Bearer $bearerToken", messageId, ReactionRequest(emoji))
+            }.getOrNull()
+            if (remoteReaction != null) {
+                val activeReactorIds = remoteReaction.reactionsByUser.keys.toList()
+                if (activeReactorIds.isEmpty()) {
+                    dao.clearAllReactionsForBroadcast(messageId)
+                } else {
+                    dao.clearStaleReactions(messageId, activeReactorIds)
+                    val syncedRows = remoteReaction.reactionsByUser.map { (reactorId, reactedEmoji) ->
+                        val prev = dao.getReadReceipt(messageId, reactorId)
+                        DetailBroadcastEntity(
+                            idDetail = "${messageId}_$reactorId",
+                            idPengumuman = messageId,
+                            idMahasiswa = reactorId,
+                            isRead = prev?.isRead ?: true,
+                            readAt = prev?.readAt ?: ClassMuUtils.currentWibTimestamp(),
+                            reaction = reactedEmoji
+                        )
+                    }
+                    dao.upsertReadReceipts(syncedRows)
+                }
             }
         }
     }
@@ -591,7 +613,13 @@ class OfflineFirstClassMuRepository(
         remoteBroadcasts: List<BroadcastDto>,
         currentUserId: String?
     ) {
-        if (remoteBroadcasts.isEmpty()) return
+        if (remoteBroadcasts.isEmpty()) {
+            dao.deleteAllBroadcasts()
+            return
+        }
+        val keepIds = remoteBroadcasts.map { it.idPengumuman }
+        dao.deleteBroadcastsNotIn(keepIds)
+
         val now = System.currentTimeMillis()
         dao.insertBroadcasts(
             remoteBroadcasts.mapIndexed { idx, dto ->
@@ -611,6 +639,13 @@ class OfflineFirstClassMuRepository(
 
         val detailRows = mutableListOf<DetailBroadcastEntity>()
         for (dto in remoteBroadcasts) {
+            val activeReactorIds = dto.reactionsByUser.keys.toList()
+            if (activeReactorIds.isEmpty()) {
+                dao.clearAllReactionsForBroadcast(dto.idPengumuman)
+            } else {
+                dao.clearStaleReactions(dto.idPengumuman, activeReactorIds)
+            }
+
             for ((reactorUserId, emoji) in dto.reactionsByUser) {
                 val existing = dao.getReadReceipt(dto.idPengumuman, reactorUserId)
                 val isCurrentUser = currentUserId != null && reactorUserId == currentUserId

@@ -40,6 +40,9 @@ interface ClassMuDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUsers(users: List<UserEntity>)
 
+    @Query("DELETE FROM users WHERE id_user NOT IN (:keepIds)")
+    suspend fun deleteUsersNotIn(keepIds: List<String>)
+
     @Update
     suspend fun updateUser(user: UserEntity)
 
@@ -84,6 +87,12 @@ interface ClassMuDao {
     @Query("DELETE FROM info_pengumuman WHERE id_pengumuman = :messageId")
     suspend fun deleteBroadcastById(messageId: String)
 
+    @Query("DELETE FROM info_pengumuman WHERE id_pengumuman NOT IN (:keepIds)")
+    suspend fun deleteBroadcastsNotIn(keepIds: List<String>)
+
+    @Query("DELETE FROM info_pengumuman")
+    suspend fun deleteAllBroadcasts()
+
     @Query("SELECT * FROM detail_broadcast")
     fun observeAllReadReceipts(): Flow<List<DetailBroadcastEntity>>
 
@@ -95,4 +104,13 @@ interface ClassMuDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertReadReceipts(receipts: List<DetailBroadcastEntity>)
+
+    @Query(
+        "UPDATE detail_broadcast SET reaction = NULL " +
+            "WHERE id_pengumuman = :broadcastId AND id_mahasiswa NOT IN (:keepReactorIds) AND reaction IS NOT NULL"
+    )
+    suspend fun clearStaleReactions(broadcastId: String, keepReactorIds: List<String>)
+
+    @Query("UPDATE detail_broadcast SET reaction = NULL WHERE id_pengumuman = :broadcastId AND reaction IS NOT NULL")
+    suspend fun clearAllReactionsForBroadcast(broadcastId: String)
 }

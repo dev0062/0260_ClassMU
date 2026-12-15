@@ -1,11 +1,5 @@
 package com.example.projectpam.view.screen.mahasiswa
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +25,6 @@ import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,17 +109,6 @@ fun MahasiswaHomeScreen(
         }
     }
 
-    val spinTransition = rememberInfiniteTransition(label = "refreshSpin")
-    val spinDegrees by spinTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "refreshAngle"
-    )
-
     val navItems = listOf(
         BottomNavItem(
             label = stringResource(R.string.nav_home),
@@ -181,42 +162,21 @@ fun MahasiswaHomeScreen(
                                     }
                                 }
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (unreadCount > 0) {
-                                        Surface(
-                                            modifier = Modifier
-                                                .size(42.dp)
-                                                .clip(CircleShape)
-                                                .clickable(onClick = onMarkAllRead),
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.surfaceVariant
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.DoneAll,
-                                                    contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
-                                    }
+                                if (unreadCount > 0) {
                                     Surface(
                                         modifier = Modifier
                                             .size(42.dp)
                                             .clip(CircleShape)
-                                            .clickable(onClick = onRefresh),
+                                            .clickable(onClick = onMarkAllRead),
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.surfaceVariant
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Refresh,
-                                                contentDescription = stringResource(R.string.action_refresh),
-                                                tint = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier
-                                                    .size(20.dp)
-                                                    .rotate(if (isRefreshing) spinDegrees else 0f)
+                                                imageVector = Icons.Outlined.DoneAll,
+                                                contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }

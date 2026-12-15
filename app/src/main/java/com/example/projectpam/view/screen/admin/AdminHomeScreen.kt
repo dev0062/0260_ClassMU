@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,11 +85,14 @@ import com.example.projectpam.utils.ClassMuUtils
  * Editorial white top bar + Slate (#0F172A) accent + search bar + role chips +
  * kartu user aksi inline (Edit, Reset, Aktif/Nonaktif, Hapus) + pill FAB "+ Tambah User".
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminHomeScreen(
     currentUser: UserModel,
     users: List<UserModel>,
     isOffline: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     snackbarHostState: SnackbarHostState,
     onAddUser: suspend (
         nama: String,
@@ -285,13 +290,18 @@ fun AdminHomeScreen(
                 modifier = Modifier.padding(innerPadding)
             )
         } else {
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(innerPadding)
             ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 item {
                     val roleOptions: List<UserRole?> = listOf(null) + UserRole.entries
                     FilterChipRow(
@@ -332,6 +342,7 @@ fun AdminHomeScreen(
                         )
                     }
                 }
+            }
             }
         }
     }

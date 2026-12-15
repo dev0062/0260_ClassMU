@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,12 +76,15 @@ import com.example.projectpam.view.theme.MonoSmallTextStyle
  * Aksen Teal (#0F766E), filter mata kuliah diampu, kartu riwayat aksi Edit/Hapus + ringkasan reaksi,
  * pill FAB "+ Buat Broadcast", dan pill Bottom Navigation Bar.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DosenHomeScreen(
     currentUser: UserModel,
     taughtCourses: List<CourseInfo>,
     broadcasts: List<BroadcastMessage>,
     isOffline: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     snackbarHostState: SnackbarHostState,
     onBroadcastClick: (BroadcastMessage) -> Unit,
     onCreateBroadcastClick: () -> Unit,
@@ -246,13 +251,18 @@ fun DosenHomeScreen(
                 modifier = Modifier.padding(innerPadding)
             )
         } else {
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(innerPadding)
             ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 // Mata Kuliah Diampu Filter Chips
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -329,6 +339,7 @@ fun DosenHomeScreen(
                         )
                     }
                 }
+            }
             }
         }
     }

@@ -13,12 +13,19 @@ import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
 import com.example.projectpam.model.repository.NetworkObserver
 import com.example.projectpam.model.usecase.ClassMuUseCases
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -28,7 +35,8 @@ import kotlinx.coroutines.launch
  */
 class ClassMuViewModel(
     private val useCases: ClassMuUseCases,
-    private val networkObserver: NetworkObserver
+    private val networkObserver: NetworkObserver,
+    private val realtimeEvents: (String) -> Flow<Unit> = { emptyFlow() }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ClassMuUiState())
@@ -65,6 +73,42 @@ class ClassMuViewModel(
             }.collect { nextState ->
                 _uiState.value = nextState
             }
+        }
+
+        // Langganan pembaruan real-time (SSE) & sinkronisasi ulang otomatis saat online
+        viewModelScope.launch {
+            _uiState
+                .map { state ->
+                    val canSync = !state.isOffline && state.currentUser != null && !state.authToken.isNullOrBlank()
+                    if (canSync) state.authToken else null
+                }
+                .distinctUntilChanged()
+                .collectLatest { token ->
+                    if (token == null) return@collectLatest
+                    while (isActive) {
+                        var streamCompletedNormally = false
+                        try {
+                            realtimeEvents(token).collect {
+                                val activeUser = _uiState.value.currentUser
+                                if (activeUser != null) {
+                                    useCases.refreshFeed(token, activeUser)
+                                }
+                            }
+                            streamCompletedNormally = true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Abaikan sementara jika SSE terputus; coba ulang di iterasi berikutnya
+                        }
+                        delay(if (streamCompletedNormally) 5_000L else 3_500L)
+                        if (!streamCompletedNormally) {
+                            val activeUser = _uiState.value.currentUser
+                            if (activeUser != null) {
+                                runCatching { useCases.refreshFeed(token, activeUser) }
+                            }
+                        }
+                    }
+                }
         }
     }
 

@@ -4,18 +4,23 @@ import android.os.Build
 import com.example.projectpam.BuildConfig
 import com.example.projectpam.api.service.ServiceApiClassMu
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
 
 /**
- * Factory Retrofit REST API ClassMU pada paket `api`.
+ * Factory Retrofit REST API ClassMU & klien SSE real-time pada paket `api`.
  * Base URL dibaca dari `BuildConfig.API_BASE_URL` (gradle.properties: CLASSMU_API_BASE_URL).
- * Jika URL memakai 127.0.0.1/localhost dan aplikasi berjalan di Emulator Android,
- * alamat otomatis diarahkan ke host bridge 10.0.2.2 agar Emulator & HP fisik (adb reverse) sama-sama terhubung.
  */
 object RetrofitApiClient {
 
@@ -29,6 +34,13 @@ object RetrofitApiClient {
             .connectTimeout(4, TimeUnit.SECONDS)
             .readTimeout(4, TimeUnit.SECONDS)
             .writeTimeout(4, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val sseOkHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()
     }
 
@@ -65,4 +77,30 @@ object RetrofitApiClient {
             .client(okHttpClient)
             .build()
             .create(ServiceApiClassMu::class.java)
+
+    /**
+     * Membuka koneksi Server-Sent Events (`GET /api/events`) agar perubahan data
+     * dari perangkat lain langsung memicu sinkronisasi otomatis secara real-time.
+     */
+    fun observeRealtimeSync(bearerToken: String, baseUrl: String = resolveBaseUrl()): Flow<Unit> = flow {
+        val url = baseUrl.trimEnd('/') + "/events"
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $bearerToken")
+            .header("Accept", "text/event-stream")
+            .build()
+
+        sseOkHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IllegalStateException("SSE HTTP ${response.code}")
+            }
+            val source = response.body?.source() ?: return@use
+            while (currentCoroutineContext().isActive && !source.exhausted()) {
+                val line = source.readUtf8Line() ?: break
+                if (line.startsWith("data:")) {
+                    emit(Unit)
+                }
+            }
+        }
+    }.flowOn(Dispatchers.IO)
 }

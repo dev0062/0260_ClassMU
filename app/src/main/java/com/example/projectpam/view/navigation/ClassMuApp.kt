@@ -175,6 +175,8 @@ fun HostNavigasi(
                 taughtCourses = taughtCourses,
                 broadcasts = uiState.broadcasts,
                 isOffline = uiState.isOffline,
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.refreshFeed() },
                 snackbarHostState = snackbarHostState,
                 onBroadcastClick = { msg ->
                     navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
@@ -205,6 +207,8 @@ fun HostNavigasi(
                 currentUser = user,
                 users = uiState.users,
                 isOffline = uiState.isOffline,
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.refreshFeed() },
                 snackbarHostState = snackbarHostState,
                 onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive ->
                     viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive)

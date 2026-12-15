@@ -5,6 +5,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.projectpam.AplikasiClassMu
+import com.example.projectpam.api.RetrofitApiClient
 
 /**
  * Factory ViewModel Clean Architecture: menyuntikkan ClassMuUseCases & NetworkObserver dari AppContainer.
@@ -19,7 +20,8 @@ object PenyediaViewModel {
             val container = aplikasiClassMu().container
             ClassMuViewModel(
                 useCases = container.useCases,
-                networkObserver = container.networkObserver
+                networkObserver = container.networkObserver,
+                realtimeEvents = { token -> RetrofitApiClient.observeRealtimeSync(token) }
             )
         }
     }
