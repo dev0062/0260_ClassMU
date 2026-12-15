@@ -13,6 +13,7 @@ import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
+import com.example.projectpam.utils.ClassMuUtils
 
 /**
  * Mapper Lapisan Data <-> Lapisan Domain (Room Entity, Retrofit DTO, Domain Model).
@@ -170,9 +171,9 @@ fun BroadcastDto.toEntity(createdEpoch: Long): InfoPengumumanEntity = InfoPengum
     judul = judul,
     isiPesan = isiPesan,
     kategori = kategori,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
+    createdAt = ClassMuUtils.formatWibTimestamp(createdAt),
+    updatedAt = updatedAt?.let { ClassMuUtils.formatWibTimestamp(it) },
     attachmentUri = attachmentUri,
     attachmentName = attachmentName,
-    createdEpoch = createdEpoch
+    createdEpoch = ClassMuUtils.parseEpochMillis(createdAt, createdEpoch)
 )

@@ -1,5 +1,7 @@
 package com.example.projectpam.utils
 
+import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -18,6 +20,21 @@ object ClassMuUtils {
 
     fun currentWibTimestamp(): String {
         return ZonedDateTime.now(wibZone).format(wibFormatter)
+    }
+
+    fun formatWibTimestamp(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed.endsWith("WIB")) return trimmed
+        val instant = runCatching { Instant.parse(trimmed) }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(trimmed).toInstant() }.getOrNull()
+        return instant?.atZone(wibZone)?.format(wibFormatter) ?: trimmed
+    }
+
+    fun parseEpochMillis(raw: String, fallback: Long = System.currentTimeMillis()): Long {
+        val trimmed = raw.trim()
+        val instant = runCatching { Instant.parse(trimmed) }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(trimmed).toInstant() }.getOrNull()
+        return instant?.toEpochMilli() ?: fallback
     }
 
     fun isValidEmail(email: String): Boolean {

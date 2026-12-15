@@ -458,7 +458,7 @@ class OfflineFirstClassMuRepository(
         dao.updateBroadcast(updated)
 
         if (!bearerToken.isNullOrBlank()) {
-            runCatching {
+            val remoteUpdated = runCatching {
                 apiService.updateBroadcast(
                     bearerToken = "Bearer $bearerToken",
                     broadcastId = messageId,
@@ -471,6 +471,14 @@ class OfflineFirstClassMuRepository(
                         attachmentName = attachmentName
                     )
                 )
+            }.getOrNull()
+            if (remoteUpdated != null) {
+                val synced = remoteUpdated.toEntity(existing.createdEpoch).copy(
+                    attachmentUri = remoteUpdated.attachmentUri ?: attachmentUri,
+                    attachmentName = remoteUpdated.attachmentName ?: attachmentName
+                )
+                dao.updateBroadcast(synced)
+                return synced.toDomain(emptySet())
             }
         }
         return updated.toDomain(emptySet())
