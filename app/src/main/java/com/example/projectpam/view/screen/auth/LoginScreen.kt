@@ -78,6 +78,7 @@ fun LoginScreen(
                 AuthResult.EmptyFields -> errorResId = R.string.login_error_required
                 AuthResult.InvalidCredentials -> errorResId = R.string.login_error_invalid
                 AuthResult.AccountInactive -> errorResId = R.string.login_error_inactive
+                AuthResult.ServerUnreachable -> errorResId = R.string.login_error_server_unreachable
             }
         }
     }

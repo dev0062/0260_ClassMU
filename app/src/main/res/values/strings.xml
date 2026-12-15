@@ -63,6 +63,7 @@
     <string name="login_error_required">Username dan Password wajib diisi</string>
     <string name="login_error_invalid">NIM/NIDN atau password salah</string>
     <string name="login_error_inactive">Akun Anda dinonaktifkan, hubungi Admin.</string>
+    <string name="login_error_server_unreachable">Tidak dapat terhubung ke server API. Pastikan server berjalan dan alamat URL sesuai.</string>
     <string name="login_open_onboarding">Lihat panduan singkat aplikasi</string>
     <string name="login_footer">ClassMU • Terhubung ke Server Akademik</string>
 

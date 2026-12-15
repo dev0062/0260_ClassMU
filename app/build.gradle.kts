@@ -20,7 +20,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val apiBaseUrl = (project.findProperty("CLASSMU_API_BASE_URL") as? String)
-            ?: "http://10.0.2.2:3000/api/"
+            ?: "http://127.0.0.1:3000/api/"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 

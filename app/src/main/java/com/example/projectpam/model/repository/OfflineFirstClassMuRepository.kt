@@ -108,6 +108,10 @@ class OfflineFirstClassMuRepository(
             }
         }
 
+        if (dao.countUsers() == 0) {
+            return AuthResult.ServerUnreachable
+        }
+
         val entity = dao.findUserByIdentifier(cleanId) ?: return AuthResult.InvalidCredentials
         if (entity.passwordHash != cleanPass) {
             return AuthResult.InvalidCredentials

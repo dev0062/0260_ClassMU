@@ -8,4 +8,5 @@ sealed interface AuthResult {
     data object EmptyFields : AuthResult
     data object InvalidCredentials : AuthResult
     data object AccountInactive : AuthResult
+    data object ServerUnreachable : AuthResult
 }
