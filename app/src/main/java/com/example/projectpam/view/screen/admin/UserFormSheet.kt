@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -52,6 +51,7 @@ import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.FilterChipRow
+import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.utils.ClassMuUtils
 
 /**
@@ -146,8 +146,8 @@ fun UserFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
@@ -301,14 +301,14 @@ fun UserFormSheet(
 
                 Button(
                     onClick = ::handleSubmit,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = stringResource(
@@ -354,11 +354,8 @@ private fun FormField(
                 VisualTransformation.None
             },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary
-            ),
+            shape = RoundedCornerShape(14.dp),
+            colors = classMuTonalTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
         if (errorText != null) {
