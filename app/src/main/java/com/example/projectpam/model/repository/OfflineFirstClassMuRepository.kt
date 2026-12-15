@@ -37,7 +37,8 @@ import java.util.UUID
 class OfflineFirstClassMuRepository(
     private val dao: ClassMuDao,
     private val apiService: ServiceApiClassMu,
-    private val uploadImageHandler: (suspend (uriString: String, bearerToken: String) -> String?)? = null
+    private val uploadImageHandler: (suspend (uriString: String, bearerToken: String) -> String?)? = null,
+    private val fcmSyncHandler: (suspend (user: UserModel, courses: List<CourseInfo>, bearerToken: String) -> Unit)? = null
 ) : ClassMuRepository {
 
     override fun observeUsers(): Flow<List<UserModel>> =
@@ -139,8 +140,9 @@ class OfflineFirstClassMuRepository(
                 }
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
                     val remoteCourses = apiService.getCourses(authHeader)
-                    if (remoteCourses.isNotEmpty()) {
-                        dao.insertCourses(remoteCourses.map { it.toEntity() })
+                    val mappedCourseEntities = remoteCourses.map { it.toEntity() }
+                    if (mappedCourseEntities.isNotEmpty()) {
+                        dao.insertCourses(mappedCourseEntities)
                         if (user.role == UserRole.MAHASISWA) {
                             val krsEntries = remoteCourses.map { course ->
                                 KrsEntity(
@@ -153,6 +155,12 @@ class OfflineFirstClassMuRepository(
                             dao.insertKrsEntries(krsEntries)
                         }
                     }
+
+                    fcmSyncHandler?.invoke(
+                        user,
+                        mappedCourseEntities.map { it.toDomain() },
+                        bearerToken
+                    )
 
                     val remoteBroadcasts = apiService.getBroadcasts(authHeader)
                     syncRemoteBroadcastDetails(remoteBroadcasts, currentUserId = user.id)

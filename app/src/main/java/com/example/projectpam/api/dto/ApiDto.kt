@@ -116,3 +116,8 @@ data class UploadResponse(
     val filename: String = "",
     @SerialName("original_name") val originalName: String = ""
 )
+
+@Serializable
+data class FcmTokenRequest(
+    @SerialName("fcm_token") val fcmToken: String
+)

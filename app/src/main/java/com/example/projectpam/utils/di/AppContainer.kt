@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.example.projectpam.api.RetrofitApiClient
+import com.example.projectpam.utils.fcm.FcmRegistrationHelper
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -78,6 +79,9 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             apiService = apiService,
             uploadImageHandler = { uriString, bearerToken ->
                 uploadAttachmentToServer(uriString, bearerToken)
+            },
+            fcmSyncHandler = { user, courses, bearerToken ->
+                FcmRegistrationHelper.syncForUser(apiService, user, courses, bearerToken)
             }
         )
     }

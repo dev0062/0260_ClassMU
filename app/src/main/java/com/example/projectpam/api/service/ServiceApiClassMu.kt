@@ -4,6 +4,7 @@ import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
 import com.example.projectpam.api.dto.CourseDto
 import com.example.projectpam.api.dto.CreateUserRequest
+import com.example.projectpam.api.dto.FcmTokenRequest
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.LoginResponse
 import com.example.projectpam.api.dto.ReactionRequest
@@ -33,6 +34,12 @@ interface ServiceApiClassMu {
     // Autentikasi (REQ-AUTH-1..5)
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
+
+    @PUT("auth/fcm-token")
+    suspend fun updateFcmToken(
+        @Header("Authorization") bearerToken: String,
+        @Body request: FcmTokenRequest
+    ): Response<Unit>
 
     // Manajemen User oleh Admin (REQ-ADM-1..5)
     @GET("users")
