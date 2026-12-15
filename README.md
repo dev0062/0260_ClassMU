@@ -21,52 +21,50 @@ Aplikasi mobile Android (**Jetpack Compose + Material 3 + Clean Architecture**) 
 app/src/main/java/com/example/projectpam/
 ├── AplikasiClassMu.kt                    # Application class (Composition Root)
 ├── MainActivity.kt                       # Entry point aplikasi (orientasi portrait)
-├── di/
-│   └── AppContainer.kt                   # Manual DI Container (Data -> Domain UseCases -> Presentation)
-├── domain/                               # Lapisan Domain murni Kotlin (zero Android/Room/Retrofit)
-│   ├── model/
+├── api/                                  # Lapisan Jaringan / REST API Client
+│   ├── RetrofitApiClient.kt              # Factory OkHttp + Kotlinx Serialization + Retrofit
+│   ├── dto/
+│   │   └── ApiDto.kt                     # DTO request & response REST API
+│   └── service/
+│       └── ServiceApiClassMu.kt          # Kontrak endpoint Retrofit 2
+├── model/                                # Lapisan Domain & Data Persistence (Clean Architecture)
+│   ├── domain/                           # Model Domain murni Kotlin (zero Android/Room/Retrofit)
 │   │   ├── AuthResult.kt                 # Hasil validasi autentikasi (REQ-AUTH-1..4)
 │   │   ├── BroadcastActionResult.kt      # Hasil validasi & aksi broadcast (REQ-DSN-1..5)
-│   │   ├── BroadcastMessage.kt           # Model InfoPengumuman & BroadcastCategory
+│   │   ├── BroadcastMessage.kt           # Model InfoPengumuman, BroadcastCategory & Reaksi
 │   │   ├── CourseInfo.kt                 # Model MataKuliah & KrsEntry
 │   │   ├── SessionState.kt               # State sesi login & onboarding
 │   │   ├── UserModel.kt                  # Model User & UserRole
 │   │   └── UserSaveResult.kt             # Hasil validasi simpan & hapus user (REQ-ADM-3..5)
-│   ├── repository/
+│   ├── local/                            # Persistensi Lokal (Room, DataStore, Keystore, Network)
+│   │   ├── NetworkMonitor.kt             # Implementasi NetworkObserver (ConnectivityManager)
+│   │   ├── SessionManager.kt             # Implementasi SessionRepository terenkripsi (DataStore)
+│   │   ├── room/
+│   │   │   ├── ClassMuDao.kt             # DAO Room (Flow & suspend query)
+│   │   │   ├── ClassMuEntities.kt        # 5 Entity 3NF (User, MataKuliah, KRS, InfoPengumuman, DetailBroadcast)
+│   │   │   └── DatabaseClassMu.kt        # RoomDatabase lokal (v2: reaksi & lampiran)
+│   │   └── security/
+│   │       └── SessionCryptoHelper.kt    # Enkripsi token lokal Android Keystore AES-256-GCM (SRS 5.3)
+│   ├── mapper/
+│   │   └── ClassMuMappers.kt             # Pemetaan Room Entity / DTO <-> Domain Model
+│   ├── repository/                       # Kontrak & Implementasi Repository Offline-First
 │   │   ├── ClassMuRepository.kt          # Kontrak Repository Domain (Dependency Inversion)
 │   │   ├── NetworkObserver.kt            # Kontrak observasi konektivitas jaringan (SRS 5.4)
+│   │   ├── OfflineFirstClassMuRepository.kt # Implementasi ClassMuRepository (Room + Retrofit)
 │   │   └── SessionRepository.kt          # Kontrak Repository Sesi Lokal
-│   └── usecase/
+│   └── usecase/                          # Lapisan Use Cases Clean Architecture
 │       ├── ClassMuUseCases.kt            # Aggregator seluruh Domain Use Cases
-│       ├── auth/                         # LoginUseCase, LogoutUseCase, ManageOnboardingUseCase, ObserveSessionUseCase
+│       ├── auth/                         # Login, Logout, ManageOnboarding, ObserveSession
 │       ├── admin/                        # AddUser, UpdateUser, ToggleUserStatus, ResetUserPassword, DeleteUser, FilterUsers
 │       ├── dosen/                        # GetTaughtCourses, CreateBroadcast, UpdateBroadcast, DeleteBroadcast
 │       └── mahasiswa/                    # GetEnrolledCourses, GetMahasiswaFeed, FilterBroadcasts, MarkBroadcastRead, ToggleBroadcastReaction, RefreshFeed, ObserveClassMuData
-├── data/                                 # Lapisan Data (Implementasi kontrak Domain)
-│   ├── local/
-│   │   ├── NetworkMonitor.kt             # Implementasi NetworkObserver (ConnectivityManager)
-│   │   ├── SessionManager.kt             # Implementasi SessionRepository terenkripsi (DataStore)
-│   │   ├── security/
-│   │   │   └── SessionCryptoHelper.kt    # Enkripsi token lokal Android Keystore AES-256-GCM (SRS 5.3)
-│   │   └── room/
-│   │       ├── ClassMuDao.kt             # DAO Room (Flow & suspend query)
-│   │       ├── ClassMuEntities.kt        # 5 Entity 3NF (User, MataKuliah, KRS, InfoPengumuman, DetailBroadcast)
-│   │       └── DatabaseClassMu.kt        # RoomDatabase lokal (v2: reaksi & lampiran)
-│   ├── mapper/
-│   │   └── ClassMuMappers.kt             # Pemetaan Room Entity / DTO <-> Domain Model
-│   ├── remote/
-│   │   ├── ApiDto.kt                     # DTO Kotlinx Serialization
-│   │   └── ServiceApiClassMu.kt          # Interface Retrofit 2 (REST API PostgreSQL)
-│   └── repository/
-│       └── OfflineFirstClassMuRepository.kt # Implementasi ClassMuRepository (Room + Retrofit)
-├── presentation/                         # Lapisan Presentation (MVVM)
-│   ├── mapper/
-│   │   └── UiLabelMapper.kt              # Pemetaan enum Domain -> @StringRes (pisah dari Domain)
-│   └── viewmodel/
-│       ├── ClassMuUiState.kt             # Immutable UI State
-│       ├── ClassMuViewModel.kt           # ViewModel hanya memanggil ClassMuUseCases
-│       └── PenyediaViewModel.kt          # ViewModelProvider Factory via AppContainer
-├── ui/
+├── viewmodel/                            # Lapisan Presentation (MVVM)
+│   ├── ClassMuUiState.kt                 # Immutable UI State
+│   ├── ClassMuViewModel.kt               # ViewModel hanya memanggil ClassMuUseCases
+│   ├── PenyediaViewModel.kt              # ViewModelProvider Factory via AppContainer
+│   └── mapper/
+│       └── UiLabelMapper.kt              # Pemetaan enum Domain -> @StringRes (pisah dari Domain)
+├── view/                                 # Lapisan UI (Jetpack Compose)
 │   ├── components/
 │   │   └── ClassMuComponents.kt          # Komponen UI global reusable
 │   ├── navigation/
@@ -81,7 +79,9 @@ app/src/main/java/com/example/projectpam/
 │   │   └── profile/                      # ProfileScreen & Logout
 │   └── theme/                            # Palet warna per role (Navy, Teal, Slate) & Tipografi
 └── utils/
-    └── ClassMuUtils.kt                   # Formatter WIB & konstanta validasi
+    ├── ClassMuUtils.kt                   # Formatter WIB & konstanta validasi
+    └── di/
+        └── AppContainer.kt               # Manual DI Container (api -> model -> viewmodel)
 ```
 
 ## 4. Progress Mingguan (Weekly Progress)
@@ -115,3 +115,4 @@ Berikut adalah linimasa pengembangan proyek ClassMU yang direkonstruksi secara r
 - **Enkripsi Sesi AES-256-GCM, Deteksi Offline & Banner UI** (`fbeb64c`, `5d7800d`, `bc1158d`, `f390369`, `0f805b6`, `a2e8a26`, `db12a0c`, `87cc27b`): Implementasi `SessionCryptoHelper` (Android Keystore AES-256-GCM sesuai SRS 5.3), `NetworkObserver` & `NetworkMonitor` (`ACCESS_NETWORK_STATE`), state `isOffline` di `ClassMuViewModel`, serta `OfflineStatusBanner` pada layar Mahasiswa, Dosen, Admin dan fallback detail aman sesuai SRS 5.4.
 - **Unit Test Mapper & Utilitas SRS** (`c6f6438`): Pembaruan `ClassMuDomainUseCaseTest` dan penambahan `ClassMuMapperAndUtilsTest` (13/13 JUnit test lulus).
 - **Penerapan Desain UI/UX Baru, Reaksi Emoji 1-Pilihan & Lampiran Foto** (`cfe9d4a`, `2647305`, `c1a64a2`, `0b9c0fe`, `f1eb4fa`): Penyelarasan sistem warna (`#1E40AF` Navy, `#0F766E` Teal, `#0F172A` Slate, `#F8FAFC` Surface), tipografi monospace (`MonoSmallTextStyle`), serta pembaruan seluruh 7 layar Compose (`LoginScreen`, `MahasiswaHomeScreen`, `BroadcastDetailScreen`, `DosenHomeScreen`, `CreateBroadcastScreen`, `AdminHomeScreen`/`UserFormSheet`, `ProfileScreen`) lengkap dengan `AttachmentImagePreview` & `StitchBottomNavBar`; penambahan fitur reaksi emoji 1-pilihan (`ToggleBroadcastReactionUseCase`) dan lampiran gambar opsional `<= 2 MB` (`PickVisualMedia`) pada Room v2 tanpa data hardcoded (total **14/14 JUnit test lulus** & `assembleDebug` sukses).
+- **Restrukturisasi Paket `model`, `view`, `viewmodel`, `utils`, `api` + Clean Architecture** (`3f6ff05`): Penataan ulang struktur folder Android menjadi 5 paket utama (`model/`, `view/`, `viewmodel/`, `utils/`, `api/`) dengan tetap mempertahankan pemisahan layer Clean Architecture (domain, local/Room, usecase, repository, mapper, Retrofit API client `RetrofitApiClient.kt`), lolos verifikasi `14/14` JUnit test & `assembleDebug`.
