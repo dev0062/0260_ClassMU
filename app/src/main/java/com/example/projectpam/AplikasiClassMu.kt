@@ -1,8 +1,8 @@
 package com.example.projectpam
 
 import android.app.Application
-import com.example.projectpam.di.AppContainer
-import com.example.projectpam.di.DefaultAppContainer
+import com.example.projectpam.utils.di.AppContainer
+import com.example.projectpam.utils.di.DefaultAppContainer
 
 /**
  * Application class ClassMU sebagai Composition Root Clean Architecture.

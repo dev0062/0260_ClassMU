@@ -1,0 +1,59 @@
+package com.example.projectpam.model.usecase.dosen
+
+import com.example.projectpam.model.domain.BroadcastActionResult
+import com.example.projectpam.model.domain.BroadcastCategory
+import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.UserModel
+import com.example.projectpam.model.domain.UserRole
+import com.example.projectpam.model.repository.ClassMuRepository
+import com.example.projectpam.utils.ClassMuUtils
+
+/**
+ * Use Case Buat & Kirim Broadcast oleh Dosen (REQ-DSN-1 s/d REQ-DSN-4).
+ * Menegakkan RBAC (hanya DOSEN), kepemilikan mata kuliah, serta batas 100/1.000 karakter.
+ */
+class CreateBroadcastUseCase(
+    private val repository: ClassMuRepository
+) {
+    suspend operator fun invoke(
+        dosen: UserModel,
+        course: CourseInfo,
+        category: BroadcastCategory,
+        judul: String,
+        isi: String,
+        attachmentUri: String? = null,
+        attachmentName: String? = null,
+        bearerToken: String? = null
+    ): BroadcastActionResult {
+        if (dosen.role != UserRole.DOSEN) {
+            return BroadcastActionResult.UnauthorizedRole
+        }
+        if (course.idDosen != dosen.id) {
+            return BroadcastActionResult.CourseNotTaughtByDosen
+        }
+
+        val cleanTitle = judul.trim()
+        val cleanBody = isi.trim()
+        if (cleanTitle.isEmpty() || cleanBody.isEmpty()) {
+            return BroadcastActionResult.EmptyTitleOrBody
+        }
+        if (cleanTitle.length > ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH) {
+            return BroadcastActionResult.TitleTooLong
+        }
+        if (cleanBody.length > ClassMuUtils.MAX_BROADCAST_BODY_LENGTH) {
+            return BroadcastActionResult.BodyTooLong
+        }
+
+        val created = repository.createBroadcast(
+            dosen = dosen,
+            course = course,
+            category = category,
+            judul = cleanTitle,
+            isi = cleanBody,
+            attachmentUri = attachmentUri,
+            attachmentName = attachmentName,
+            bearerToken = bearerToken
+        )
+        return BroadcastActionResult.Success(created)
+    }
+}

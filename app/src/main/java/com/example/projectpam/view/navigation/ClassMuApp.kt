@@ -1,0 +1,314 @@
+package com.example.projectpam.view.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.projectpam.model.domain.AuthResult
+import com.example.projectpam.model.domain.UserRole
+import com.example.projectpam.viewmodel.ClassMuViewModel
+import com.example.projectpam.viewmodel.PenyediaViewModel
+import com.example.projectpam.view.components.EmptyStateView
+import com.example.projectpam.view.screen.admin.AdminHomeScreen
+import com.example.projectpam.view.screen.auth.LoginScreen
+import com.example.projectpam.view.screen.dosen.CreateBroadcastScreen
+import com.example.projectpam.view.screen.dosen.DosenHomeScreen
+import com.example.projectpam.view.screen.mahasiswa.BroadcastDetailScreen
+import com.example.projectpam.view.screen.mahasiswa.MahasiswaHomeScreen
+import com.example.projectpam.view.screen.onboarding.OnboardingScreen
+import com.example.projectpam.view.theme.ProjectPAMTheme
+
+/**
+ * Entry Navigasi utama ClassMU (selaras pola PetaNavigasi / HostNavigasi Praktikum 8 & 10).
+ */
+@Composable
+fun ClassMuApp(
+    navController: NavHostController = rememberNavController(),
+    viewModel: ClassMuViewModel = viewModel(factory = PenyediaViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(uiState.snackbarMessageRes) {
+        val messageRes = uiState.snackbarMessageRes
+        if (messageRes != null) {
+            snackbarHostState.showSnackbar(context.getString(messageRes))
+            viewModel.clearSnackbar()
+        }
+    }
+
+    ProjectPAMTheme(activeRole = uiState.currentUser?.role) {
+        if (!uiState.isReady) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return@ProjectPAMTheme
+        }
+
+        val startDestination = remember(uiState.isReady) {
+            when {
+                !uiState.hasCompletedOnboarding -> DestinasiOnboarding.route
+                uiState.currentUser == null -> DestinasiLogin.route
+                else -> routeForRole(uiState.currentUser!!.role)
+            }
+        }
+
+        HostNavigasi(
+            navController = navController,
+            startDestination = startDestination,
+            viewModel = viewModel,
+            snackbarHostState = snackbarHostState
+        )
+    }
+}
+
+private fun routeForRole(role: UserRole): String = when (role) {
+    UserRole.MAHASISWA -> DestinasiMahasiswa.route
+    UserRole.DOSEN -> DestinasiDosen.route
+    UserRole.ADMIN -> DestinasiAdmin.route
+}
+
+@Composable
+fun HostNavigasi(
+    navController: NavHostController,
+    startDestination: String,
+    viewModel: ClassMuViewModel,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    fun navigateRoot(route: String) {
+        navController.navigate(route) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier
+    ) {
+        composable(DestinasiOnboarding.route) {
+            OnboardingScreen(
+                onFinish = {
+                    viewModel.completeOnboarding()
+                    val user = uiState.currentUser
+                    if (user != null) {
+                        navigateRoot(routeForRole(user.role))
+                    } else {
+                        navigateRoot(DestinasiLogin.route)
+                    }
+                }
+            )
+        }
+
+        composable(DestinasiLogin.route) {
+            LoginScreen(
+                onLogin = { identifier, password ->
+                    val result = viewModel.login(identifier, password)
+                    if (result is AuthResult.Success) {
+                        navigateRoot(routeForRole(result.user.role))
+                    }
+                    result
+                },
+                onOpenOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                }
+            )
+        }
+
+        composable(DestinasiMahasiswa.route) {
+            val user = uiState.currentUser ?: return@composable
+            val takenCourses = viewModel.getCoursesForCurrentMahasiswa()
+            val feed = viewModel.getBroadcastsForCurrentMahasiswa()
+            MahasiswaHomeScreen(
+                currentUser = user,
+                broadcasts = feed,
+                courses = takenCourses,
+                isRefreshing = uiState.isRefreshing,
+                isOffline = uiState.isOffline,
+                snackbarHostState = snackbarHostState,
+                onRefresh = { viewModel.refreshFeed() },
+                onBroadcastClick = { msg ->
+                    viewModel.markBroadcastRead(msg.id)
+                    navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
+                },
+                onMarkAllRead = { viewModel.markAllBroadcastsRead() },
+                onReplayOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                },
+                onLogout = {
+                    viewModel.logout()
+                    navigateRoot(DestinasiLogin.route)
+                }
+            )
+        }
+
+        composable(DestinasiDosen.route) {
+            val user = uiState.currentUser ?: return@composable
+            val taughtCourses = viewModel.getCoursesForCurrentDosen()
+            DosenHomeScreen(
+                currentUser = user,
+                taughtCourses = taughtCourses,
+                broadcasts = uiState.broadcasts,
+                isOffline = uiState.isOffline,
+                snackbarHostState = snackbarHostState,
+                onBroadcastClick = { msg ->
+                    navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
+                },
+                onCreateBroadcastClick = {
+                    navController.navigate(DestinasiBroadcastEntry.route)
+                },
+                onEditBroadcastClick = { msg ->
+                    navController.navigate("${DestinasiBroadcastEdit.route}/${msg.id}")
+                },
+                onDeleteBroadcast = { id ->
+                    viewModel.deleteBroadcast(id)
+                },
+                onReplayOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                },
+                onLogout = {
+                    viewModel.logout()
+                    navigateRoot(DestinasiLogin.route)
+                }
+            )
+        }
+
+        composable(DestinasiAdmin.route) {
+            val user = uiState.currentUser ?: return@composable
+            AdminHomeScreen(
+                currentUser = user,
+                users = uiState.users,
+                isOffline = uiState.isOffline,
+                snackbarHostState = snackbarHostState,
+                onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive ->
+                    viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive)
+                },
+                onUpdateUser = { userId, nama, nomorInduk, email, role, prodi, isActive ->
+                    viewModel.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
+                },
+                onToggleUserActive = { userId ->
+                    viewModel.toggleUserActive(userId)
+                },
+                onResetPassword = { userId, newPassword ->
+                    viewModel.resetUserPassword(userId, newPassword)
+                },
+                onDeleteUser = { userId ->
+                    viewModel.deleteUser(userId)
+                },
+                onReplayOnboarding = {
+                    viewModel.reopenOnboarding()
+                    navController.navigate(DestinasiOnboarding.route)
+                },
+                onLogout = {
+                    viewModel.logout()
+                    navigateRoot(DestinasiLogin.route)
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiDetailBroadcast.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiDetailBroadcast.broadcastIdArg) {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val broadcastId = backStackEntry.arguments?.getString(DestinasiDetailBroadcast.broadcastIdArg)
+            val message = uiState.broadcasts.firstOrNull { it.id == broadcastId }
+            val activeUser = uiState.currentUser
+            if (message != null && activeUser != null) {
+                BroadcastDetailScreen(
+                    message = message,
+                    currentUserId = activeUser.id,
+                    canReact = activeUser.role == UserRole.MAHASISWA,
+                    onToggleReaction = { emoji ->
+                        viewModel.toggleBroadcastReaction(message.id, emoji)
+                    },
+                    onBack = { navController.navigateUp() }
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyStateView(
+                        title = androidx.compose.ui.res.stringResource(com.example.projectpam.R.string.detail_not_found_title),
+                        subtitle = androidx.compose.ui.res.stringResource(com.example.projectpam.R.string.detail_not_found_subtitle)
+                    )
+                }
+            }
+        }
+
+        composable(DestinasiBroadcastEntry.route) {
+            val taughtCourses = viewModel.getCoursesForCurrentDosen()
+            CreateBroadcastScreen(
+                taughtCourses = taughtCourses,
+                editingMessage = null,
+                onBack = { navController.popBackStack() },
+                onSubmit = { course, category, judul, isi, attachmentUri, attachmentName ->
+                    viewModel.createBroadcast(course, category, judul, isi, attachmentUri, attachmentName)
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiBroadcastEdit.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiBroadcastEdit.broadcastIdArg) {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val broadcastId = backStackEntry.arguments?.getString(DestinasiBroadcastEdit.broadcastIdArg)
+            val editingMessage = uiState.broadcasts.firstOrNull { it.id == broadcastId }
+            val taughtCourses = viewModel.getCoursesForCurrentDosen()
+            CreateBroadcastScreen(
+                taughtCourses = taughtCourses,
+                editingMessage = editingMessage,
+                onBack = { navController.popBackStack() },
+                onSubmit = { course, category, judul, isi, attachmentUri, attachmentName ->
+                    if (editingMessage != null) {
+                        viewModel.updateBroadcast(
+                            messageId = editingMessage.id,
+                            course = course,
+                            category = category,
+                            judul = judul,
+                            isi = isi,
+                            attachmentUri = attachmentUri,
+                            attachmentName = attachmentName
+                        )
+                    }
+                    navController.popBackStack()
+                }
+            )
+        }
+    }
+}
