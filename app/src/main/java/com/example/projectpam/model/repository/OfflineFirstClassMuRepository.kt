@@ -477,6 +477,8 @@ class OfflineFirstClassMuRepository(
             } else {
                 attachmentUri
             }
+            val resolvedAttachmentUri = uploadedUrl ?: attachmentUri
+            val resolvedAttachmentName = if (resolvedAttachmentUri.isNullOrBlank()) null else attachmentName
             val remoteUpdated = runCatching {
                 apiService.updateBroadcast(
                     bearerToken = "Bearer $bearerToken",
@@ -486,15 +488,15 @@ class OfflineFirstClassMuRepository(
                         kategori = category.name,
                         judul = updated.judul,
                         isiPesan = updated.isiPesan,
-                        attachmentUri = uploadedUrl ?: attachmentUri,
-                        attachmentName = attachmentName
+                        attachmentUri = resolvedAttachmentUri ?: "",
+                        attachmentName = resolvedAttachmentName ?: ""
                     )
                 )
             }.getOrNull()
             if (remoteUpdated != null) {
                 val synced = remoteUpdated.toEntity(existing.createdEpoch).copy(
-                    attachmentUri = remoteUpdated.attachmentUri ?: attachmentUri,
-                    attachmentName = remoteUpdated.attachmentName ?: attachmentName
+                    attachmentUri = remoteUpdated.attachmentUri ?: resolvedAttachmentUri,
+                    attachmentName = remoteUpdated.attachmentName ?: resolvedAttachmentName
                 )
                 dao.updateBroadcast(synced)
                 return synced.toDomain(emptySet())
@@ -623,17 +625,7 @@ class OfflineFirstClassMuRepository(
         val now = System.currentTimeMillis()
         dao.insertBroadcasts(
             remoteBroadcasts.mapIndexed { idx, dto ->
-                val existingLocal = dao.getBroadcastById(dto.idPengumuman)
-                dto.toEntity(createdEpoch = now - idx).let { entity ->
-                    if (entity.attachmentUri.isNullOrBlank() && !existingLocal?.attachmentUri.isNullOrBlank()) {
-                        entity.copy(
-                            attachmentUri = existingLocal?.attachmentUri,
-                            attachmentName = existingLocal?.attachmentName
-                        )
-                    } else {
-                        entity
-                    }
-                }
+                dto.toEntity(createdEpoch = now - idx)
             }
         )
 
