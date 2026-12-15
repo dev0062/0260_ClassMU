@@ -82,7 +82,10 @@ data class BroadcastDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String? = null,
     @SerialName("attachment_uri") val attachmentUri: String? = null,
-    @SerialName("attachment_name") val attachmentName: String? = null
+    @SerialName("attachment_name") val attachmentName: String? = null,
+    @SerialName("is_read") val isRead: Boolean = false,
+    @SerialName("read_at") val readAt: String? = null,
+    @SerialName("reactions_by_user") val reactionsByUser: Map<String, String> = emptyMap()
 )
 
 @Serializable
@@ -93,4 +96,23 @@ data class BroadcastPayloadRequest(
     @SerialName("isi_pesan") val isiPesan: String,
     @SerialName("attachment_uri") val attachmentUri: String? = null,
     @SerialName("attachment_name") val attachmentName: String? = null
+)
+
+@Serializable
+data class ReactionRequest(
+    val emoji: String
+)
+
+@Serializable
+data class ReactionResponse(
+    @SerialName("id_pengumuman") val idPengumuman: String,
+    val reaction: String? = null,
+    @SerialName("reactions_by_user") val reactionsByUser: Map<String, String> = emptyMap()
+)
+
+@Serializable
+data class UploadResponse(
+    val url: String,
+    val filename: String = "",
+    @SerialName("original_name") val originalName: String = ""
 )

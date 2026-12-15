@@ -397,7 +397,12 @@ private class FakeClassMuRepository(
 
     var lastReactionEmoji: String? = null
 
-    override suspend fun toggleBroadcastReaction(messageId: String, userId: String, emoji: String) {
+    override suspend fun toggleBroadcastReaction(
+        messageId: String,
+        userId: String,
+        emoji: String,
+        bearerToken: String?
+    ) {
         lastReactionEmoji = emoji
     }
 }

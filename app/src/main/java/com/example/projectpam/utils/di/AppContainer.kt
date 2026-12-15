@@ -1,7 +1,12 @@
 package com.example.projectpam.utils.di
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import com.example.projectpam.api.RetrofitApiClient
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import com.example.projectpam.api.service.ServiceApiClassMu
 import com.example.projectpam.model.local.NetworkMonitor
 import com.example.projectpam.model.local.SessionManager
@@ -70,8 +75,24 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     override val classMuRepository: ClassMuRepository by lazy {
         OfflineFirstClassMuRepository(
             dao = database.classMuDao(),
-            apiService = apiService
+            apiService = apiService,
+            uploadImageHandler = { uriString, bearerToken ->
+                uploadAttachmentToServer(uriString, bearerToken)
+            }
         )
+    }
+
+    private suspend fun uploadAttachmentToServer(uriString: String, bearerToken: String): String? {
+        val uri = Uri.parse(uriString)
+        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+        val fileName = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+        } ?: "lampiran.jpg"
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val body = bytes.toRequestBody(mime.toMediaTypeOrNull())
+        val part = MultipartBody.Part.createFormData("file", fileName, body)
+        return apiService.uploadImage("Bearer $bearerToken", part).url
     }
 
     override val useCases: ClassMuUseCases by lazy {

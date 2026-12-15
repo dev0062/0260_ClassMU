@@ -80,5 +80,10 @@ interface ClassMuRepository {
         unreadMessageIds: List<String>,
         bearerToken: String? = null
     )
-    suspend fun toggleBroadcastReaction(messageId: String, userId: String, emoji: String)
+    suspend fun toggleBroadcastReaction(
+        messageId: String,
+        userId: String,
+        emoji: String,
+        bearerToken: String? = null
+    )
 }

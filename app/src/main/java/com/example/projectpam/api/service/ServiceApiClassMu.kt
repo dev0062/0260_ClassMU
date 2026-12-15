@@ -6,16 +6,22 @@ import com.example.projectpam.api.dto.CourseDto
 import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.LoginResponse
+import com.example.projectpam.api.dto.ReactionRequest
+import com.example.projectpam.api.dto.ReactionResponse
 import com.example.projectpam.api.dto.ResetPasswordRequest
 import com.example.projectpam.api.dto.UpdateUserRequest
+import com.example.projectpam.api.dto.UploadResponse
 import com.example.projectpam.api.dto.UserDto
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 
 /**
@@ -90,4 +96,18 @@ interface ServiceApiClassMu {
         @Header("Authorization") bearerToken: String,
         @Path("id") broadcastId: String
     ): Response<Unit>
+
+    @POST("broadcasts/{id}/reaction")
+    suspend fun toggleReaction(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") broadcastId: String,
+        @Body request: ReactionRequest
+    ): ReactionResponse
+
+    @Multipart
+    @POST("uploads")
+    suspend fun uploadImage(
+        @Header("Authorization") bearerToken: String,
+        @Part file: MultipartBody.Part
+    ): UploadResponse
 }

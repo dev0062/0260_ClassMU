@@ -146,9 +146,10 @@ class ClassMuViewModel(
     }
 
     fun toggleBroadcastReaction(messageId: String, emoji: String) {
-        val userId = _uiState.value.currentUser?.id ?: return
+        val state = _uiState.value
+        val userId = state.currentUser?.id ?: return
         viewModelScope.launch {
-            useCases.toggleReaction(messageId, userId, emoji)
+            useCases.toggleReaction(messageId, userId, emoji, state.authToken)
         }
     }
 

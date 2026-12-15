@@ -9,8 +9,13 @@ import com.example.projectpam.model.repository.ClassMuRepository
 class ToggleBroadcastReactionUseCase(
     private val repository: ClassMuRepository
 ) {
-    suspend operator fun invoke(messageId: String, userId: String, emoji: String) {
+    suspend operator fun invoke(
+        messageId: String,
+        userId: String,
+        emoji: String,
+        bearerToken: String? = null
+    ) {
         if (emoji !in BroadcastReactions.SUPPORTED) return
-        repository.toggleBroadcastReaction(messageId, userId, emoji)
+        repository.toggleBroadcastReaction(messageId, userId, emoji, bearerToken)
     }
 }

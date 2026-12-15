@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.api.RetrofitApiClient
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.UserRole
@@ -77,6 +78,7 @@ import com.example.projectpam.view.theme.WarningAmberBg
 import com.example.projectpam.view.theme.WarningAmberOnBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.URL
 
 @Composable
 fun ClassMuLogoMark(
@@ -454,19 +456,41 @@ fun AttachmentImagePreview(
     val bitmapState = produceState<ImageBitmap?>(initialValue = null, key1 = uriString) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                val uri = Uri.parse(uriString)
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream, null, bounds)
+                val isRemote = uriString.startsWith("http://") ||
+                    uriString.startsWith("https://") ||
+                    uriString.startsWith("/")
+                val resolvedUrl = if (uriString.startsWith("/")) {
+                    val base = RetrofitApiClient.resolveBaseUrl().removeSuffix("/api/").removeSuffix("/")
+                    base + uriString
+                } else {
+                    uriString
                 }
-                val maxDim = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
-                var sampleSize = 1
-                while (maxDim / sampleSize > 1080) {
-                    sampleSize *= 2
-                }
-                val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+
+                if (isRemote) {
+                    val bytes = URL(resolvedUrl).openStream().use { it.readBytes() }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    val maxDim = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+                    var sampleSize = 1
+                    while (maxDim / sampleSize > 1080) {
+                        sampleSize *= 2
+                    }
+                    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+                } else {
+                    val uri = Uri.parse(uriString)
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    }
+                    val maxDim = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+                    var sampleSize = 1
+                    while (maxDim / sampleSize > 1080) {
+                        sampleSize *= 2
+                    }
+                    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+                    }
                 }
             }.getOrNull()
         }

@@ -5,9 +5,11 @@ import com.example.projectpam.model.local.room.DetailBroadcastEntity
 import com.example.projectpam.model.local.room.KrsEntity
 import com.example.projectpam.model.mapper.toDomain
 import com.example.projectpam.model.mapper.toEntity
+import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
 import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.LoginRequest
+import com.example.projectpam.api.dto.ReactionRequest
 import com.example.projectpam.api.dto.ResetPasswordRequest
 import com.example.projectpam.api.service.ServiceApiClassMu
 import com.example.projectpam.api.dto.UpdateUserRequest
@@ -34,7 +36,8 @@ import java.util.UUID
  */
 class OfflineFirstClassMuRepository(
     private val dao: ClassMuDao,
-    private val apiService: ServiceApiClassMu
+    private val apiService: ServiceApiClassMu,
+    private val uploadImageHandler: (suspend (uriString: String, bearerToken: String) -> String?)? = null
 ) : ClassMuRepository {
 
     override fun observeUsers(): Flow<List<UserModel>> =
@@ -152,14 +155,7 @@ class OfflineFirstClassMuRepository(
                     }
 
                     val remoteBroadcasts = apiService.getBroadcasts(authHeader)
-                    if (remoteBroadcasts.isNotEmpty()) {
-                        val now = System.currentTimeMillis()
-                        dao.insertBroadcasts(
-                            remoteBroadcasts.mapIndexed { idx, dto ->
-                                dto.toEntity(createdEpoch = now - idx)
-                            }
-                        )
-                    }
+                    syncRemoteBroadcastDetails(remoteBroadcasts, currentUserId = user.id)
                 }
             }
         }
@@ -190,14 +186,7 @@ class OfflineFirstClassMuRepository(
                 dao.insertCourses(remoteCourses.map { it.toEntity() })
             }
             val remoteBroadcasts = apiService.getBroadcasts(authHeader)
-            if (remoteBroadcasts.isNotEmpty()) {
-                val now = System.currentTimeMillis()
-                dao.insertBroadcasts(
-                    remoteBroadcasts.mapIndexed { idx, dto ->
-                        dto.toEntity(createdEpoch = now - idx)
-                    }
-                )
-            }
+            syncRemoteBroadcastDetails(remoteBroadcasts, currentUserId = null)
             true
         }.getOrDefault(false)
     }
@@ -392,6 +381,14 @@ class OfflineFirstClassMuRepository(
         bearerToken: String?
     ): BroadcastMessage {
         if (!bearerToken.isNullOrBlank()) {
+            val uploadedUrl = if (!attachmentUri.isNullOrBlank() &&
+                !attachmentUri.startsWith("http") &&
+                !attachmentUri.startsWith("/")
+            ) {
+                runCatching { uploadImageHandler?.invoke(attachmentUri, bearerToken) }.getOrNull()
+            } else {
+                attachmentUri
+            }
             val remoteCreated = runCatching {
                 apiService.createBroadcast(
                     bearerToken = "Bearer $bearerToken",
@@ -400,7 +397,7 @@ class OfflineFirstClassMuRepository(
                         kategori = category.name,
                         judul = judul.trim(),
                         isiPesan = isi.trim(),
-                        attachmentUri = attachmentUri,
+                        attachmentUri = uploadedUrl ?: attachmentUri,
                         attachmentName = attachmentName
                     )
                 )
@@ -462,6 +459,14 @@ class OfflineFirstClassMuRepository(
         dao.updateBroadcast(updated)
 
         if (!bearerToken.isNullOrBlank()) {
+            val uploadedUrl = if (!attachmentUri.isNullOrBlank() &&
+                !attachmentUri.startsWith("http") &&
+                !attachmentUri.startsWith("/")
+            ) {
+                runCatching { uploadImageHandler?.invoke(attachmentUri, bearerToken) }.getOrNull()
+            } else {
+                attachmentUri
+            }
             val remoteUpdated = runCatching {
                 apiService.updateBroadcast(
                     bearerToken = "Bearer $bearerToken",
@@ -471,7 +476,7 @@ class OfflineFirstClassMuRepository(
                         kategori = category.name,
                         judul = updated.judul,
                         isiPesan = updated.isiPesan,
-                        attachmentUri = attachmentUri,
+                        attachmentUri = uploadedUrl ?: attachmentUri,
                         attachmentName = attachmentName
                     )
                 )
@@ -549,7 +554,12 @@ class OfflineFirstClassMuRepository(
         }
     }
 
-    override suspend fun toggleBroadcastReaction(messageId: String, userId: String, emoji: String) {
+    override suspend fun toggleBroadcastReaction(
+        messageId: String,
+        userId: String,
+        emoji: String,
+        bearerToken: String?
+    ) {
         val existing = dao.getReadReceipt(messageId, userId)
         val nextReaction = if (existing?.reaction == emoji) null else emoji
         dao.upsertReadReceipt(
@@ -562,5 +572,67 @@ class OfflineFirstClassMuRepository(
                 reaction = nextReaction
             )
         )
+        if (!bearerToken.isNullOrBlank()) {
+            runCatching {
+                apiService.toggleReaction("Bearer $bearerToken", messageId, ReactionRequest(emoji))
+            }
+        }
+    }
+
+    private suspend fun syncRemoteBroadcastDetails(
+        remoteBroadcasts: List<BroadcastDto>,
+        currentUserId: String?
+    ) {
+        if (remoteBroadcasts.isEmpty()) return
+        val now = System.currentTimeMillis()
+        dao.insertBroadcasts(
+            remoteBroadcasts.mapIndexed { idx, dto ->
+                val existingLocal = dao.getBroadcastById(dto.idPengumuman)
+                dto.toEntity(createdEpoch = now - idx).let { entity ->
+                    if (entity.attachmentUri.isNullOrBlank() && !existingLocal?.attachmentUri.isNullOrBlank()) {
+                        entity.copy(
+                            attachmentUri = existingLocal?.attachmentUri,
+                            attachmentName = existingLocal?.attachmentName
+                        )
+                    } else {
+                        entity
+                    }
+                }
+            }
+        )
+
+        val detailRows = mutableListOf<DetailBroadcastEntity>()
+        for (dto in remoteBroadcasts) {
+            for ((reactorUserId, emoji) in dto.reactionsByUser) {
+                val existing = dao.getReadReceipt(dto.idPengumuman, reactorUserId)
+                val isCurrentUser = currentUserId != null && reactorUserId == currentUserId
+                detailRows.add(
+                    DetailBroadcastEntity(
+                        idDetail = "${dto.idPengumuman}_$reactorUserId",
+                        idPengumuman = dto.idPengumuman,
+                        idMahasiswa = reactorUserId,
+                        isRead = if (isCurrentUser) (dto.isRead || existing?.isRead == true) else true,
+                        readAt = if (isCurrentUser) (dto.readAt ?: existing?.readAt) else existing?.readAt,
+                        reaction = emoji
+                    )
+                )
+            }
+            if (currentUserId != null && !dto.reactionsByUser.containsKey(currentUserId) && dto.isRead) {
+                val existing = dao.getReadReceipt(dto.idPengumuman, currentUserId)
+                detailRows.add(
+                    DetailBroadcastEntity(
+                        idDetail = "${dto.idPengumuman}_$currentUserId",
+                        idPengumuman = dto.idPengumuman,
+                        idMahasiswa = currentUserId,
+                        isRead = true,
+                        readAt = dto.readAt ?: existing?.readAt,
+                        reaction = null
+                    )
+                )
+            }
+        }
+        if (detailRows.isNotEmpty()) {
+            dao.upsertReadReceipts(detailRows)
+        }
     }
 }
