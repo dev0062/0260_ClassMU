@@ -116,7 +116,7 @@ fun UserFormSheet(
             !ClassMuUtils.isValidUmyEmail(role, email) -> R.string.user_form_error_email_invalid
             else -> null
         }
-        passwordErrorRes = if (isAddMode && password.trim().length < ClassMuUtils.MIN_PASSWORD_LENGTH) {
+        passwordErrorRes = if (isAddMode && !ClassMuUtils.isStrongPassword(password)) {
             R.string.user_form_error_password
         } else {
             null

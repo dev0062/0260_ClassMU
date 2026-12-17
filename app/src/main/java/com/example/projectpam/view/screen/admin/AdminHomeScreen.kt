@@ -523,7 +523,7 @@ fun AdminHomeScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (newPass.trim().length < ClassMuUtils.MIN_PASSWORD_LENGTH) {
+                        if (!ClassMuUtils.isStrongPassword(newPass)) {
                             passError = true
                         } else {
                             onResetPassword(target.id, newPass.trim())

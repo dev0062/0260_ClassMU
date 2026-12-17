@@ -82,7 +82,12 @@ class ClassMuMapperAndUtilsTest {
     fun `ClassMuUtils menegakkan batas SRS 100 dan 1000 karakter, format email, serta stempel WIB`() {
         assertEquals(100, ClassMuUtils.MAX_BROADCAST_TITLE_LENGTH)
         assertEquals(1000, ClassMuUtils.MAX_BROADCAST_BODY_LENGTH)
-        assertEquals(6, ClassMuUtils.MIN_PASSWORD_LENGTH)
+        assertEquals(8, ClassMuUtils.MIN_PASSWORD_LENGTH)
+        assertTrue(ClassMuUtils.isStrongPassword("Dev12345678"))
+        assertFalse(ClassMuUtils.isStrongPassword("lemah123"))
+        assertFalse(ClassMuUtils.isStrongPassword("LEMAH123"))
+        assertFalse(ClassMuUtils.isStrongPassword("LemahAbc"))
+        assertFalse(ClassMuUtils.isStrongPassword("Abc123"))
 
         assertTrue(ClassMuUtils.isValidEmail("user@kampus.ac.id"))
         assertFalse(ClassMuUtils.isValidEmail("tanpa-domain@localhost"))

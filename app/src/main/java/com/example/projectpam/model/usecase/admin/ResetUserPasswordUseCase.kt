@@ -19,7 +19,7 @@ class ResetUserPasswordUseCase(
     ): Boolean {
         if (actor.role != UserRole.ADMIN) return false
         val cleanPass = newPassword.trim()
-        if (cleanPass.length < ClassMuUtils.MIN_PASSWORD_LENGTH) return false
+        if (!ClassMuUtils.isStrongPassword(cleanPass)) return false
         return repository.resetUserPassword(targetUserId, cleanPass, bearerToken)
     }
 }

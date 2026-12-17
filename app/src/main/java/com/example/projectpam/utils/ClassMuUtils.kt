@@ -11,7 +11,7 @@ import java.util.Locale
 object ClassMuUtils {
     const val MAX_BROADCAST_TITLE_LENGTH = 100
     const val MAX_BROADCAST_BODY_LENGTH = 1000
-    const val MIN_PASSWORD_LENGTH = 6
+    const val MIN_PASSWORD_LENGTH = 8
     const val MAX_NIK_LENGTH = 16
     const val MAX_NIDN_LENGTH = 10
     const val MAX_NIM_LENGTH = 11
@@ -48,6 +48,14 @@ object ClassMuUtils {
     fun isValidEmail(email: String): Boolean {
         val trimmed = email.trim()
         return trimmed.contains("@") && trimmed.substringAfter("@").contains(".")
+    }
+
+    fun isStrongPassword(password: String): Boolean {
+        val trimmed = password.trim()
+        return trimmed.length >= MIN_PASSWORD_LENGTH &&
+            trimmed.any { it.isLowerCase() } &&
+            trimmed.any { it.isUpperCase() } &&
+            trimmed.any { it.isDigit() }
     }
 
     fun isValidUmyEmail(role: UserRole, email: String): Boolean {

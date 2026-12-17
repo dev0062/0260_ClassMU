@@ -30,7 +30,7 @@ class AddUserUseCase(
         if (cleanName.isEmpty() || cleanId.isEmpty() || !ClassMuUtils.isValidEmail(cleanEmail)) {
             return UserSaveResult.InvalidInput
         }
-        if (cleanPass.length < ClassMuUtils.MIN_PASSWORD_LENGTH) {
+        if (!ClassMuUtils.isStrongPassword(cleanPass)) {
             return UserSaveResult.InvalidInput
         }
 

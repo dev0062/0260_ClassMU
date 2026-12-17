@@ -153,20 +153,20 @@ class ClassMuDomainUseCaseTest {
     }
 
     @Test
-    fun `REQ-ADM-3 tambah user memvalidasi duplikat NIM dan email serta password minimal 6`() = runBlocking {
+    fun `REQ-ADM-3 tambah user memvalidasi duplikat NIM dan email serta password kuat minimal 8 karakter`() = runBlocking {
         val addUser = AddUserUseCase(fakeRepo)
 
         assertEquals(
             UserSaveResult.InvalidInput,
-            addUser("Baru", "2024001", "baru@umy.ac.id", "123", UserRole.MAHASISWA, "TI", true)
+            addUser("Baru", "2024001", "baru@umy.ac.id", "lemah123", UserRole.MAHASISWA, "TI", true)
         )
         assertEquals(
             UserSaveResult.DuplicateIdentifier,
-            addUser("Duplikat", mahasiswaUser.nomorInduk, "unik@umy.ac.id", "rahasia123", UserRole.MAHASISWA, "TI", true)
+            addUser("Duplikat", mahasiswaUser.nomorInduk, "unik.ft24@mail.umy.ac.id", "Rahasia123", UserRole.MAHASISWA, "TI", true)
         )
         assertEquals(
             UserSaveResult.DuplicateEmail,
-            addUser("Duplikat", "20240140777", mahasiswaUser.email, "rahasia123", UserRole.MAHASISWA, "TI", true)
+            addUser("Duplikat", "20240140777", mahasiswaUser.email, "Rahasia123", UserRole.MAHASISWA, "TI", true)
         )
     }
 
@@ -180,8 +180,8 @@ class ClassMuDomainUseCaseTest {
         assertNull(toggleStatus(adminUser, adminUser.id))
         assertEquals(UserDeleteResult.Unauthorized, deleteUser(mahasiswaUser, dosenUser.id))
         assertEquals(UserDeleteResult.Success, deleteUser(adminUser, inactiveUser.id))
-        assertFalse(resetPass(adminUser, dosenUser.id, "123"))
-        assertTrue(resetPass(adminUser, dosenUser.id, "passwordBaru"))
+        assertFalse(resetPass(adminUser, dosenUser.id, "lemah123"))
+        assertTrue(resetPass(adminUser, dosenUser.id, "Password123"))
     }
 
     @Test
