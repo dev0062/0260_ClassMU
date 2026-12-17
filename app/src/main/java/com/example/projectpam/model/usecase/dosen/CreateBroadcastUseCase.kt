@@ -21,7 +21,7 @@ class CreateBroadcastUseCase(
         category: BroadcastCategory,
         judul: String,
         isi: String,
-        targetKelas: String = "ALL",
+        targetKelas: String = course.kelas.split(",").firstOrNull()?.trim()?.uppercase().orEmpty(),
         attachmentUri: String? = null,
         attachmentName: String? = null,
         bearerToken: String? = null
@@ -31,6 +31,15 @@ class CreateBroadcastUseCase(
         }
         if (course.idDosen != dosen.id) {
             return BroadcastActionResult.CourseNotTaughtByDosen
+        }
+
+        val allowedClasses = course.kelas
+            .split(",")
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() && it != "ALL" && it != "SEMUA" }
+        val cleanKelas = targetKelas.trim().uppercase()
+        if (cleanKelas.isBlank() || cleanKelas == "ALL" || cleanKelas == "SEMUA" || cleanKelas !in allowedClasses) {
+            return BroadcastActionResult.InvalidClass
         }
 
         val cleanTitle = judul.trim()
@@ -51,11 +60,11 @@ class CreateBroadcastUseCase(
             category = category,
             judul = cleanTitle,
             isi = cleanBody,
-            targetKelas = targetKelas.trim().uppercase().ifBlank { "ALL" },
+            targetKelas = cleanKelas,
             attachmentUri = attachmentUri,
             attachmentName = attachmentName,
             bearerToken = bearerToken
-        )
+        ) ?: return BroadcastActionResult.InvalidClass
         return BroadcastActionResult.Success(created)
     }
 }

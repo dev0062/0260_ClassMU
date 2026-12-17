@@ -430,8 +430,11 @@ class OfflineFirstClassMuRepository(
         attachmentUri: String?,
         attachmentName: String?,
         bearerToken: String?
-    ): BroadcastMessage {
-        val cleanKelas = targetKelas.trim().uppercase().ifBlank { "ALL" }
+    ): BroadcastMessage? {
+        val cleanKelas = targetKelas.trim().uppercase()
+        if (cleanKelas.isBlank() || cleanKelas == "ALL" || cleanKelas == "SEMUA") {
+            return null
+        }
         if (!bearerToken.isNullOrBlank()) {
             val uploadedUrl = if (!attachmentUri.isNullOrBlank() &&
                 !attachmentUri.startsWith("http") &&
@@ -441,7 +444,7 @@ class OfflineFirstClassMuRepository(
             } else {
                 attachmentUri
             }
-            val remoteCreated = runCatching {
+            val remoteAttempt = runCatching {
                 apiService.createBroadcast(
                     bearerToken = "Bearer $bearerToken",
                     request = BroadcastPayloadRequest(
@@ -454,7 +457,8 @@ class OfflineFirstClassMuRepository(
                         attachmentName = attachmentName
                     )
                 )
-            }.getOrNull()
+            }
+            val remoteCreated = remoteAttempt.getOrNull()
             if (remoteCreated != null) {
                 val entity = remoteCreated.toEntity(System.currentTimeMillis()).copy(
                     kelas = remoteCreated.kelas.ifBlank { cleanKelas },
@@ -463,6 +467,9 @@ class OfflineFirstClassMuRepository(
                 )
                 dao.insertBroadcast(entity)
                 return entity.toDomain(emptySet())
+            }
+            if (remoteAttempt.exceptionOrNull() is HttpException) {
+                return null
             }
         }
 
@@ -499,7 +506,52 @@ class OfflineFirstClassMuRepository(
         bearerToken: String?
     ): BroadcastMessage? {
         val existing = dao.getBroadcastById(messageId) ?: return null
-        val cleanKelas = targetKelas.trim().uppercase().ifBlank { existing.kelas.ifBlank { "ALL" } }
+        val cleanKelas = targetKelas.trim().uppercase()
+        if (cleanKelas.isBlank() || cleanKelas == "ALL" || cleanKelas == "SEMUA") {
+            return null
+        }
+
+        if (!bearerToken.isNullOrBlank()) {
+            val uploadedUrl = if (!attachmentUri.isNullOrBlank() &&
+                !attachmentUri.startsWith("http") &&
+                !attachmentUri.startsWith("/")
+            ) {
+                runCatching { uploadImageHandler?.invoke(attachmentUri, bearerToken) }.getOrNull()
+            } else {
+                attachmentUri
+            }
+            val resolvedAttachmentUri = uploadedUrl ?: attachmentUri
+            val resolvedAttachmentName = if (resolvedAttachmentUri.isNullOrBlank()) null else attachmentName
+            val remoteAttempt = runCatching {
+                apiService.updateBroadcast(
+                    bearerToken = "Bearer $bearerToken",
+                    broadcastId = messageId,
+                    request = BroadcastPayloadRequest(
+                        idMk = course.idMk,
+                        kelas = cleanKelas,
+                        kategori = category.name,
+                        judul = judul.trim(),
+                        isiPesan = isi.trim(),
+                        attachmentUri = resolvedAttachmentUri ?: "",
+                        attachmentName = resolvedAttachmentName ?: ""
+                    )
+                )
+            }
+            val remoteUpdated = remoteAttempt.getOrNull()
+            if (remoteUpdated != null) {
+                val synced = remoteUpdated.toEntity(existing.createdEpoch).copy(
+                    kelas = remoteUpdated.kelas.ifBlank { cleanKelas },
+                    attachmentUri = remoteUpdated.attachmentUri ?: resolvedAttachmentUri,
+                    attachmentName = remoteUpdated.attachmentName ?: resolvedAttachmentName
+                )
+                dao.updateBroadcast(synced)
+                return synced.toDomain(emptySet())
+            }
+            if (remoteAttempt.exceptionOrNull() is HttpException) {
+                return null
+            }
+        }
+
         val updated = existing.copy(
             idMk = course.idMk,
             kodeMk = course.kode,
@@ -513,43 +565,6 @@ class OfflineFirstClassMuRepository(
             updatedAt = ClassMuUtils.currentWibTimestamp()
         )
         dao.updateBroadcast(updated)
-
-        if (!bearerToken.isNullOrBlank()) {
-            val uploadedUrl = if (!attachmentUri.isNullOrBlank() &&
-                !attachmentUri.startsWith("http") &&
-                !attachmentUri.startsWith("/")
-            ) {
-                runCatching { uploadImageHandler?.invoke(attachmentUri, bearerToken) }.getOrNull()
-            } else {
-                attachmentUri
-            }
-            val resolvedAttachmentUri = uploadedUrl ?: attachmentUri
-            val resolvedAttachmentName = if (resolvedAttachmentUri.isNullOrBlank()) null else attachmentName
-            val remoteUpdated = runCatching {
-                apiService.updateBroadcast(
-                    bearerToken = "Bearer $bearerToken",
-                    broadcastId = messageId,
-                    request = BroadcastPayloadRequest(
-                        idMk = course.idMk,
-                        kelas = cleanKelas,
-                        kategori = category.name,
-                        judul = updated.judul,
-                        isiPesan = updated.isiPesan,
-                        attachmentUri = resolvedAttachmentUri ?: "",
-                        attachmentName = resolvedAttachmentName ?: ""
-                    )
-                )
-            }.getOrNull()
-            if (remoteUpdated != null) {
-                val synced = remoteUpdated.toEntity(existing.createdEpoch).copy(
-                    kelas = remoteUpdated.kelas.ifBlank { cleanKelas },
-                    attachmentUri = remoteUpdated.attachmentUri ?: resolvedAttachmentUri,
-                    attachmentName = remoteUpdated.attachmentName ?: resolvedAttachmentName
-                )
-                dao.updateBroadcast(synced)
-                return synced.toDomain(emptySet())
-            }
-        }
         return updated.toDomain(emptySet())
     }
 

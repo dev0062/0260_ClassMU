@@ -236,8 +236,15 @@ class ClassMuViewModel(
                 attachmentName = attachmentName,
                 bearerToken = token
             )
-            if (result is BroadcastActionResult.Success) {
-                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_created) }
+            when (result) {
+                is BroadcastActionResult.Success -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_created) }
+                }
+                BroadcastActionResult.InvalidClass,
+                BroadcastActionResult.CourseNotTaughtByDosen -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_invalid_class) }
+                }
+                else -> Unit
             }
         }
     }
@@ -248,7 +255,7 @@ class ClassMuViewModel(
         category: BroadcastCategory,
         judul: String,
         isi: String,
-        targetKelas: String = "ALL",
+        targetKelas: String = "",
         attachmentUri: String? = null,
         attachmentName: String? = null
     ) {
@@ -267,8 +274,15 @@ class ClassMuViewModel(
                 attachmentName = attachmentName,
                 bearerToken = token
             )
-            if (result is BroadcastActionResult.Success) {
-                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_updated) }
+            when (result) {
+                is BroadcastActionResult.Success -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_updated) }
+                }
+                BroadcastActionResult.InvalidClass,
+                BroadcastActionResult.CourseNotTaughtByDosen -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_invalid_class) }
+                }
+                else -> Unit
             }
         }
     }

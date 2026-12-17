@@ -141,6 +141,7 @@
     <string name="snackbar_broadcast_created">Broadcast terkirim! Notifikasi mahasiswa dipicu.</string>
     <string name="snackbar_broadcast_updated">Pesan broadcast berhasil diperbarui</string>
     <string name="snackbar_broadcast_deleted">Pesan broadcast berhasil dihapus</string>
+    <string name="snackbar_broadcast_invalid_class">Anda tidak mengampu kelas tersebut pada mata kuliah ini.</string>
 
     <!-- Create / Edit Broadcast Screen (REQ-DSN-2, REQ-DSN-5 & Stitch SRS v0.2) -->
     <string name="broadcast_form_create_title">Buat Broadcast Baru</string>
@@ -165,6 +166,8 @@
     <string name="broadcast_form_attachment_too_large">Ukuran foto melebihi batas maksimal 2 MB.</string>
     <string name="broadcast_form_fcm_info">Notifikasi otomatis (FCM) akan langsung dikirim ke seluruh mahasiswa kelas ini.</string>
     <string name="broadcast_form_error_course">Pilih mata kuliah tujuan terlebih dahulu.</string>
+    <string name="broadcast_form_error_class">Pilih kelas yang Anda ampu pada mata kuliah ini.</string>
+    <string name="broadcast_form_no_active_class">Belum ada mahasiswa/kelas aktif yang Anda ampu pada KRS mata kuliah ini.</string>
     <string name="broadcast_form_error_title_empty">Judul pesan wajib diisi.</string>
     <string name="broadcast_form_error_title_max">Judul pesan maksimal %1$d karakter.</string>
     <string name="broadcast_form_error_body_empty">Isi pesan wajib diisi.</string>

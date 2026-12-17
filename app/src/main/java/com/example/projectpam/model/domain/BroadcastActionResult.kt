@@ -7,6 +7,7 @@ sealed interface BroadcastActionResult {
     data class Success(val message: BroadcastMessage? = null) : BroadcastActionResult
     data object UnauthorizedRole : BroadcastActionResult
     data object CourseNotTaughtByDosen : BroadcastActionResult
+    data object InvalidClass : BroadcastActionResult
     data object EmptyTitleOrBody : BroadcastActionResult
     data object TitleTooLong : BroadcastActionResult
     data object BodyTooLong : BroadcastActionResult

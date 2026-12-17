@@ -117,18 +117,23 @@ fun CreateBroadcastScreen(
             }
         )
     }
-    var courseDropdownExpanded by remember { mutableStateOf(false) }
-    var selectedKelas by remember(editingMessage) {
-        mutableStateOf(editingMessage?.kelas?.trim()?.uppercase()?.ifBlank { "ALL" } ?: "ALL")
-    }
     val availableClasses = remember(selectedCourse) {
-        val defaultClasses = listOf("A", "B", "C", "D", "E", "F")
-        val fromKrs = selectedCourse?.kelas.orEmpty()
+        selectedCourse?.kelas.orEmpty()
             .split(",")
             .map { it.trim().uppercase() }
-            .filter { it.isNotBlank() && it != "ALL" }
-        listOf("ALL") + (defaultClasses + fromKrs).distinct()
+            .filter { it.isNotBlank() && it != "ALL" && it != "SEMUA" }
+            .distinct()
     }
+    var selectedKelas by remember(selectedCourse, editingMessage) {
+        val editingKelas = editingMessage?.kelas?.trim()?.uppercase().orEmpty()
+        val initial = if (editingKelas.isNotBlank() && editingKelas in availableClasses) {
+            editingKelas
+        } else {
+            availableClasses.firstOrNull().orEmpty()
+        }
+        mutableStateOf(initial)
+    }
+    var courseDropdownExpanded by remember { mutableStateOf(false) }
     var selectedCategory by remember(editingMessage) {
         mutableStateOf(editingMessage?.kategori ?: BroadcastCategory.JADWAL)
     }
@@ -185,6 +190,10 @@ fun CreateBroadcastScreen(
         val course = selectedCourse
         if (course == null) {
             formErrorRes = R.string.broadcast_form_error_course
+            return
+        }
+        if (selectedKelas.isBlank() || selectedKelas !in availableClasses) {
+            formErrorRes = R.string.broadcast_form_error_class
             return
         }
         val cleanTitle = judul.trim()
@@ -345,15 +354,12 @@ fun CreateBroadcastScreen(
                                 text = { Text(courseLabel) },
                                 onClick = {
                                     selectedCourse = course
-                                    val defaultClasses = listOf("A", "B", "C", "D", "E", "F")
-                                    val fromKrs = course.kelas
+                                    val nextClasses = course.kelas
                                         .split(",")
                                         .map { it.trim().uppercase() }
-                                        .filter { it.isNotBlank() && it != "ALL" }
-                                    val nextClasses = (defaultClasses + fromKrs).distinct()
-                                    if (selectedKelas != "ALL" && selectedKelas !in nextClasses) {
-                                        selectedKelas = "ALL"
-                                    }
+                                        .filter { it.isNotBlank() && it != "ALL" && it != "SEMUA" }
+                                        .distinct()
+                                    selectedKelas = nextClasses.firstOrNull().orEmpty()
                                     courseDropdownExpanded = false
                                     formErrorRes = null
                                 }
@@ -363,56 +369,69 @@ fun CreateBroadcastScreen(
                 }
             }
 
-            // Kelas Tujuan Picker (Semua Kelas / Kelas A / Kelas B / dst.)
+            // Kelas Tujuan Picker (Hanya kelas spesifik yang diampu Dosen pada mata kuliah ini)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.broadcast_form_target_class),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    availableClasses.forEach { kelasOption ->
-                        val isSelected = selectedKelas.equals(kelasOption, ignoreCase = true)
-                        val bgColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            animationSpec = tween(durationMillis = 160),
-                            label = "kelasPillBg"
+                if (availableClasses.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.broadcast_form_no_active_class),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                         )
-                        val fgColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(durationMillis = 160),
-                            label = "kelasPillFg"
-                        )
-                        val label = if (kelasOption == "ALL") {
-                            stringResource(R.string.broadcast_all_classes)
-                        } else {
-                            stringResource(R.string.broadcast_class_badge, kelasOption)
-                        }
-                        Surface(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { selectedKelas = kelasOption },
-                            shape = CircleShape,
-                            color = bgColor
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = fgColor,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    }
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        availableClasses.forEach { kelasOption ->
+                            val isSelected = selectedKelas.equals(kelasOption, ignoreCase = true)
+                            val bgColor by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                animationSpec = tween(durationMillis = 160),
+                                label = "kelasPillBg"
                             )
+                            val fgColor by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                animationSpec = tween(durationMillis = 160),
+                                label = "kelasPillFg"
+                            )
+                            Surface(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        selectedKelas = kelasOption
+                                        formErrorRes = null
+                                    },
+                                shape = CircleShape,
+                                color = bgColor
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.broadcast_class_badge, kelasOption),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = fgColor,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -748,6 +767,7 @@ fun CreateBroadcastScreen(
             // Submit Button
             Button(
                 onClick = ::handleSubmit,
+                enabled = availableClasses.isNotEmpty(),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,

@@ -209,6 +209,14 @@ class ClassMuDomainUseCaseTest {
 
         val ok = createBroadcast(dosenUser, coursePam, BroadcastCategory.JADWAL, "Perubahan Ruang", "Pindah ke Lab 2")
         assertTrue(ok is BroadcastActionResult.Success)
+        assertEquals(
+            BroadcastActionResult.InvalidClass,
+            createBroadcast(dosenUser, coursePam, BroadcastCategory.JADWAL, "Judul", "Isi", targetKelas = "ALL")
+        )
+        assertEquals(
+            BroadcastActionResult.InvalidClass,
+            createBroadcast(dosenUser, coursePam, BroadcastCategory.JADWAL, "Judul", "Isi", targetKelas = "C")
+        )
     }
 
     @Test
@@ -363,7 +371,7 @@ private class FakeClassMuRepository(
     override suspend fun createBroadcast(
         dosen: UserModel, course: CourseInfo, category: BroadcastCategory,
         judul: String, isi: String, targetKelas: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
-    ): BroadcastMessage {
+    ): BroadcastMessage? {
         val msg = BroadcastMessage(
             id = "bc-${broadcastsFlow.value.size + 1}", idMk = course.idMk,
             kodeMatkul = course.kode, namaMatkul = course.nama, kelas = targetKelas,

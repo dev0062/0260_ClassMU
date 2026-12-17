@@ -57,11 +57,11 @@ interface ClassMuRepository {
         category: BroadcastCategory,
         judul: String,
         isi: String,
-        targetKelas: String = "ALL",
+        targetKelas: String = "",
         attachmentUri: String? = null,
         attachmentName: String? = null,
         bearerToken: String? = null
-    ): BroadcastMessage
+    ): BroadcastMessage?
 
     suspend fun updateBroadcast(
         messageId: String,
@@ -69,7 +69,7 @@ interface ClassMuRepository {
         category: BroadcastCategory,
         judul: String,
         isi: String,
-        targetKelas: String = "ALL",
+        targetKelas: String = "",
         attachmentUri: String? = null,
         attachmentName: String? = null,
         bearerToken: String? = null
