@@ -7,8 +7,6 @@ import com.example.projectpam.model.mapper.toDomain
 import com.example.projectpam.model.mapper.toEntity
 import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
-import com.example.projectpam.api.dto.CoursePayloadRequest
-import com.example.projectpam.api.dto.CreateKrsRequest
 import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.ReactionRequest
@@ -140,20 +138,6 @@ class OfflineFirstClassMuRepository(
                     if (remoteUsers.isNotEmpty()) {
                         dao.insertUsers(remoteUsers.map { it.toEntity() })
                         dao.deleteUsersNotIn(remoteUsers.map { it.idUser })
-                    }
-                    runCatching {
-                        val remoteCourses = apiService.getCourses(authHeader)
-                        dao.deleteAllCourses()
-                        if (remoteCourses.isNotEmpty()) {
-                            dao.insertCourses(remoteCourses.map { it.toEntity() })
-                        }
-                    }
-                    runCatching {
-                        val remoteKrs = apiService.getKrs(authHeader)
-                        dao.deleteAllKrs()
-                        if (remoteKrs.isNotEmpty()) {
-                            dao.insertKrsEntries(remoteKrs.map { it.toEntity() })
-                        }
                     }
                 }
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
@@ -640,149 +624,6 @@ class OfflineFirstClassMuRepository(
                 }
             }
         }
-    }
-
-    override suspend fun addKrs(
-        nim: String,
-        kodeMk: String,
-        kelas: String,
-        bearerToken: String?
-    ): Boolean {
-        val cleanNim = nim.trim()
-        val cleanKodeMk = kodeMk.trim()
-        val cleanKelas = kelas.trim().uppercase()
-        if (cleanNim.isBlank() || cleanKodeMk.isBlank() || cleanKelas.isBlank()) return false
-
-        if (!bearerToken.isNullOrBlank()) {
-            val remoteCreated = runCatching {
-                apiService.createKrs(
-                    bearerToken = "Bearer $bearerToken",
-                    request = CreateKrsRequest(
-                        nim = cleanNim,
-                        kodeMk = cleanKodeMk,
-                        kelas = cleanKelas
-                    )
-                )
-            }.getOrNull() ?: return false
-            dao.insertKrsEntries(listOf(remoteCreated.toEntity()))
-            return true
-        }
-
-        dao.insertKrsEntries(
-            listOf(
-                KrsEntity(
-                    idKrs = "krs-${UUID.randomUUID().toString().take(6)}",
-                    idMahasiswa = cleanNim,
-                    idMk = cleanKodeMk,
-                    semester = "",
-                    kelas = cleanKelas
-                )
-            )
-        )
-        return true
-    }
-
-    override suspend fun deleteKrs(
-        krsId: String,
-        bearerToken: String?
-    ): Boolean {
-        if (krsId.isBlank()) return false
-        if (!bearerToken.isNullOrBlank()) {
-            val response = runCatching {
-                apiService.deleteKrs("Bearer $bearerToken", krsId)
-            }.getOrNull()
-            if (response != null && !response.isSuccessful) {
-                return false
-            }
-        }
-        dao.deleteKrsById(krsId)
-        return true
-    }
-
-    override suspend fun addCourse(
-        kodeMk: String,
-        namaMk: String,
-        semester: String,
-        dosenNidn: String,
-        bearerToken: String?
-    ): Boolean {
-        val cleanKode = kodeMk.trim().uppercase()
-        val cleanNama = namaMk.trim()
-        val cleanSemester = semester.trim()
-        val cleanNidn = dosenNidn.trim()
-        if (cleanKode.isBlank() || cleanNama.isBlank() || cleanSemester.isBlank() || cleanNidn.isBlank()) {
-            return false
-        }
-        if (!bearerToken.isNullOrBlank()) {
-            val created = runCatching {
-                apiService.createCourse(
-                    bearerToken = "Bearer $bearerToken",
-                    request = CoursePayloadRequest(
-                        kodeMk = cleanKode,
-                        namaMk = cleanNama,
-                        semester = cleanSemester,
-                        nidn = cleanNidn
-                    )
-                )
-            }.getOrNull() ?: return false
-            dao.insertCourses(listOf(created.toEntity()))
-            return true
-        }
-        return false
-    }
-
-    override suspend fun updateCourse(
-        courseId: String,
-        kodeMk: String,
-        namaMk: String,
-        semester: String,
-        dosenNidn: String,
-        bearerToken: String?
-    ): Boolean {
-        val cleanKode = kodeMk.trim().uppercase()
-        val cleanNama = namaMk.trim()
-        val cleanSemester = semester.trim()
-        val cleanNidn = dosenNidn.trim()
-        if (courseId.isBlank() || cleanKode.isBlank() || cleanNama.isBlank() || cleanSemester.isBlank() || cleanNidn.isBlank()) {
-            return false
-        }
-        if (!bearerToken.isNullOrBlank()) {
-            val updated = runCatching {
-                apiService.updateCourse(
-                    bearerToken = "Bearer $bearerToken",
-                    courseId = courseId,
-                    request = CoursePayloadRequest(
-                        kodeMk = cleanKode,
-                        namaMk = cleanNama,
-                        semester = cleanSemester,
-                        nidn = cleanNidn
-                    )
-                )
-            }.getOrNull() ?: return false
-            if (courseId != updated.idMk) {
-                dao.deleteCourseById(courseId)
-            }
-            dao.insertCourses(listOf(updated.toEntity()))
-            return true
-        }
-        return false
-    }
-
-    override suspend fun deleteCourse(
-        courseId: String,
-        bearerToken: String?
-    ): Boolean {
-        if (courseId.isBlank()) return false
-        if (!bearerToken.isNullOrBlank()) {
-            val response = runCatching {
-                apiService.deleteCourse("Bearer $bearerToken", courseId)
-            }.getOrNull()
-            if (response == null || !response.isSuccessful) {
-                return false
-            }
-        }
-        dao.deleteCourseById(courseId)
-        return true
     }
 
     private suspend fun syncRemoteBroadcastDetails(

@@ -223,8 +223,6 @@ fun HostNavigasi(
             AdminHomeScreen(
                 currentUser = user,
                 users = uiState.users,
-                courses = uiState.courses,
-                krsEntries = uiState.krsEntries,
                 isOffline = uiState.isOffline,
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = { viewModel.refreshFeed() },
@@ -243,21 +241,6 @@ fun HostNavigasi(
                 },
                 onDeleteUser = { userId ->
                     viewModel.deleteUser(userId)
-                },
-                onAddKrs = { nim, kodeMk, kelas ->
-                    viewModel.addKrs(nim, kodeMk, kelas)
-                },
-                onDeleteKrs = { krsId ->
-                    viewModel.deleteKrs(krsId)
-                },
-                onAddCourse = { kodeMk, namaMk, semester, dosenNidn ->
-                    viewModel.addCourse(kodeMk, namaMk, semester, dosenNidn)
-                },
-                onUpdateCourse = { courseId, kodeMk, namaMk, semester, dosenNidn ->
-                    viewModel.updateCourse(courseId, kodeMk, namaMk, semester, dosenNidn)
-                },
-                onDeleteCourse = { courseId ->
-                    viewModel.deleteCourse(courseId)
                 },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()

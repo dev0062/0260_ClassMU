@@ -6,7 +6,6 @@ import com.example.projectpam.model.local.room.MataKuliahEntity
 import com.example.projectpam.model.local.room.UserEntity
 import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.CourseDto
-import com.example.projectpam.api.dto.KrsDto
 import com.example.projectpam.api.dto.UserDto
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
@@ -111,16 +110,6 @@ fun KrsEntry.toEntity(): KrsEntity = KrsEntity(
     idKrs = idKrs,
     idMahasiswa = idMahasiswa,
     idMk = idMk,
-    semester = semester,
-    kelas = kelas,
-    namaMahasiswa = namaMahasiswa,
-    namaMk = namaMk
-)
-
-fun KrsDto.toEntity(): KrsEntity = KrsEntity(
-    idKrs = idKrs,
-    idMahasiswa = nim.ifBlank { idMahasiswa },
-    idMk = kodeMk.ifBlank { idMk },
     semester = semester,
     kelas = kelas,
     namaMahasiswa = namaMahasiswa,

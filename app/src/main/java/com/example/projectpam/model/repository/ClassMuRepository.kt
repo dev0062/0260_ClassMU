@@ -88,38 +88,4 @@ interface ClassMuRepository {
         emoji: String,
         bearerToken: String? = null
     )
-
-    suspend fun addKrs(
-        nim: String,
-        kodeMk: String,
-        kelas: String,
-        bearerToken: String? = null
-    ): Boolean
-
-    suspend fun deleteKrs(
-        krsId: String,
-        bearerToken: String? = null
-    ): Boolean
-
-    suspend fun addCourse(
-        kodeMk: String,
-        namaMk: String,
-        semester: String,
-        dosenNidn: String,
-        bearerToken: String? = null
-    ): Boolean
-
-    suspend fun updateCourse(
-        courseId: String,
-        kodeMk: String,
-        namaMk: String,
-        semester: String,
-        dosenNidn: String,
-        bearerToken: String? = null
-    ): Boolean
-
-    suspend fun deleteCourse(
-        courseId: String,
-        bearerToken: String? = null
-    ): Boolean
 }

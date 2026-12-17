@@ -3,8 +3,6 @@ package com.example.projectpam.model.usecase
 import com.example.projectpam.model.usecase.admin.AddUserUseCase
 import com.example.projectpam.model.usecase.admin.DeleteUserUseCase
 import com.example.projectpam.model.usecase.admin.FilterUsersUseCase
-import com.example.projectpam.model.usecase.admin.ManageCourseUseCase
-import com.example.projectpam.model.usecase.admin.ManageKrsUseCase
 import com.example.projectpam.model.usecase.admin.ResetUserPasswordUseCase
 import com.example.projectpam.model.usecase.admin.ToggleUserStatusUseCase
 import com.example.projectpam.model.usecase.admin.UpdateUserUseCase
@@ -46,8 +44,6 @@ data class ClassMuUseCases(
     val resetUserPassword: ResetUserPasswordUseCase,
     val deleteUser: DeleteUserUseCase,
     val filterUsers: FilterUsersUseCase,
-    val manageKrs: ManageKrsUseCase,
-    val manageCourse: ManageCourseUseCase,
     // Dosen
     val getTaughtCourses: GetTaughtCoursesUseCase,
     val createBroadcast: CreateBroadcastUseCase,

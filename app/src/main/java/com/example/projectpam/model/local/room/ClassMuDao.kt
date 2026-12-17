@@ -56,12 +56,6 @@ interface ClassMuDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCourses(courses: List<MataKuliahEntity>)
 
-    @Query("DELETE FROM mata_kuliah WHERE id_mk = :courseId")
-    suspend fun deleteCourseById(courseId: String)
-
-    @Query("DELETE FROM mata_kuliah")
-    suspend fun deleteAllCourses()
-
     @Query("SELECT * FROM krs")
     fun observeAllKrs(): Flow<List<KrsEntity>>
 
@@ -73,12 +67,6 @@ interface ClassMuDao {
 
     @Query("DELETE FROM krs WHERE id_mahasiswa = :mahasiswaId")
     suspend fun deleteKrsByMahasiswa(mahasiswaId: String)
-
-    @Query("DELETE FROM krs WHERE id_krs = :krsId")
-    suspend fun deleteKrsById(krsId: String)
-
-    @Query("DELETE FROM krs")
-    suspend fun deleteAllKrs()
 
     // --- Info Pengumuman & Detail Broadcast ---
     @Query("SELECT * FROM info_pengumuman ORDER BY created_epoch DESC")

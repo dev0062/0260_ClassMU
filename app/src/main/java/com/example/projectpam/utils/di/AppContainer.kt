@@ -21,8 +21,6 @@ import com.example.projectpam.model.usecase.ClassMuUseCases
 import com.example.projectpam.model.usecase.admin.AddUserUseCase
 import com.example.projectpam.model.usecase.admin.DeleteUserUseCase
 import com.example.projectpam.model.usecase.admin.FilterUsersUseCase
-import com.example.projectpam.model.usecase.admin.ManageCourseUseCase
-import com.example.projectpam.model.usecase.admin.ManageKrsUseCase
 import com.example.projectpam.model.usecase.admin.ResetUserPasswordUseCase
 import com.example.projectpam.model.usecase.admin.ToggleUserStatusUseCase
 import com.example.projectpam.model.usecase.admin.UpdateUserUseCase
@@ -118,8 +116,6 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             resetUserPassword = ResetUserPasswordUseCase(classMuRepository),
             deleteUser = DeleteUserUseCase(classMuRepository),
             filterUsers = FilterUsersUseCase(),
-            manageKrs = ManageKrsUseCase(classMuRepository),
-            manageCourse = ManageCourseUseCase(classMuRepository),
             // Dosen (REQ-DSN-1..5)
             getTaughtCourses = GetTaughtCoursesUseCase(),
             createBroadcast = CreateBroadcastUseCase(classMuRepository),

@@ -409,44 +409,4 @@ private class FakeClassMuRepository(
     ) {
         lastReactionEmoji = emoji
     }
-
-    override suspend fun addKrs(nim: String, kodeMk: String, kelas: String, bearerToken: String?): Boolean {
-        krsFlow.value = krsFlow.value + KrsEntry(
-            idKrs = "krs-${krsFlow.value.size + 1}",
-            idMahasiswa = nim,
-            idMk = kodeMk,
-            semester = "5",
-            kelas = kelas
-        )
-        return true
-    }
-
-    override suspend fun deleteKrs(krsId: String, bearerToken: String?): Boolean {
-        krsFlow.value = krsFlow.value.filterNot { it.idKrs == krsId }
-        return true
-    }
-
-    override suspend fun addCourse(
-        kodeMk: String, namaMk: String, semester: String, dosenNidn: String, bearerToken: String?
-    ): Boolean {
-        coursesFlow.value = coursesFlow.value + CourseInfo(
-            idMk = kodeMk, kode = kodeMk, nama = namaMk, kelas = "",
-            idDosen = dosenNidn, namaDosen = "", jadwal = "", ruang = "", semester = semester
-        )
-        return true
-    }
-
-    override suspend fun updateCourse(
-        courseId: String, kodeMk: String, namaMk: String, semester: String, dosenNidn: String, bearerToken: String?
-    ): Boolean {
-        coursesFlow.value = coursesFlow.value.map {
-            if (it.idMk == courseId) it.copy(idMk = kodeMk, kode = kodeMk, nama = namaMk, semester = semester, idDosen = dosenNidn) else it
-        }
-        return true
-    }
-
-    override suspend fun deleteCourse(courseId: String, bearerToken: String?): Boolean {
-        coursesFlow.value = coursesFlow.value.filterNot { it.idMk == courseId }
-        return true
-    }
 }
