@@ -21,6 +21,25 @@ class GetMahasiswaFeedUseCase(
         val takenCourseIds = getEnrolledCourses(currentUser, allCourses, krsEntries)
             .map { it.idMk }
             .toSet()
-        return allBroadcasts.filter { it.idMk in takenCourseIds }
+        val enrolledClassesByMk = if (currentUser == null) {
+            emptyMap()
+        } else {
+            krsEntries
+                .filter { it.idMahasiswa == currentUser.id }
+                .groupBy { it.idMk }
+                .mapValues { (_, rows) ->
+                    rows.map { it.kelas.trim().uppercase() }
+                        .filter { it.isNotBlank() }
+                        .toSet()
+                }
+        }
+
+        return allBroadcasts.filter { msg ->
+            if (msg.idMk !in takenCourseIds) return@filter false
+            val targetKelas = msg.kelas.trim().uppercase()
+            if (targetKelas.isBlank() || targetKelas == "ALL") return@filter true
+            val myClasses = enrolledClassesByMk[msg.idMk].orEmpty()
+            myClasses.isEmpty() || targetKelas in myClasses
+        }
     }
 }

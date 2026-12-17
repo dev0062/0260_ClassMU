@@ -212,6 +212,7 @@ class ClassMuViewModel(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String = "ALL",
         attachmentUri: String? = null,
         attachmentName: String? = null
     ) {
@@ -224,6 +225,7 @@ class ClassMuViewModel(
                 category = category,
                 judul = judul,
                 isi = isi,
+                targetKelas = targetKelas,
                 attachmentUri = attachmentUri,
                 attachmentName = attachmentName,
                 bearerToken = token
@@ -240,6 +242,7 @@ class ClassMuViewModel(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String = "ALL",
         attachmentUri: String? = null,
         attachmentName: String? = null
     ) {
@@ -253,6 +256,7 @@ class ClassMuViewModel(
                 category = category,
                 judul = judul,
                 isi = isi,
+                targetKelas = targetKelas,
                 attachmentUri = attachmentUri,
                 attachmentName = attachmentName,
                 bearerToken = token
@@ -342,6 +346,42 @@ class ClassMuViewModel(
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_deleted) }
                 }
                 UserDeleteResult.Unauthorized -> Unit
+            }
+        }
+    }
+
+    fun addKrs(nim: String, kodeMk: String, kelas: String) {
+        val state = _uiState.value
+        val actor = state.currentUser ?: return
+        viewModelScope.launch {
+            val ok = useCases.manageKrs.add(
+                actor = actor,
+                nim = nim,
+                kodeMk = kodeMk,
+                kelas = kelas,
+                bearerToken = state.authToken
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessageRes = if (ok) R.string.snackbar_krs_added else R.string.snackbar_krs_failed
+                )
+            }
+        }
+    }
+
+    fun deleteKrs(krsId: String) {
+        val state = _uiState.value
+        val actor = state.currentUser ?: return
+        viewModelScope.launch {
+            val ok = useCases.manageKrs.delete(
+                actor = actor,
+                krsId = krsId,
+                bearerToken = state.authToken
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessageRes = if (ok) R.string.snackbar_krs_deleted else R.string.snackbar_krs_failed
+                )
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.example.projectpam.view.screen.admin
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,11 +29,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LockReset
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -46,6 +53,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -54,6 +62,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,6 +78,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -105,6 +116,8 @@ import com.example.projectpam.utils.ClassMuUtils
 fun AdminHomeScreen(
     currentUser: UserModel,
     users: List<UserModel>,
+    courses: List<CourseInfo> = emptyList(),
+    krsEntries: List<KrsEntry> = emptyList(),
     isOffline: Boolean = false,
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -130,16 +143,21 @@ fun AdminHomeScreen(
     onToggleUserActive: (String) -> Unit,
     onResetPassword: (userId: String, newPassword: String) -> Unit,
     onDeleteUser: (String) -> Unit,
+    onAddKrs: (nim: String, kodeMk: String, kelas: String) -> Unit = { _, _, _ -> },
+    onDeleteKrs: (krsId: String) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
+    var krsSearchQuery by remember { mutableStateOf("") }
     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
     var showFormSheet by remember { mutableStateOf(false) }
+    var showKrsFormSheet by remember { mutableStateOf(false) }
     var editingUser by remember { mutableStateOf<UserModel?>(null) }
     var pendingDeleteUser by remember { mutableStateOf<UserModel?>(null) }
     var pendingResetUser by remember { mutableStateOf<UserModel?>(null) }
+    var pendingDeleteKrs by remember { mutableStateOf<KrsEntry?>(null) }
 
     val filteredUsers = remember(users, searchQuery, selectedRole) {
         users.filter { user ->
@@ -152,11 +170,37 @@ fun AdminHomeScreen(
         }
     }
 
+    val studentUsers = remember(users) {
+        users.filter { it.role == UserRole.MAHASISWA && it.isActive }
+    }
+
+    val filteredKrs = remember(krsEntries, krsSearchQuery, users, courses) {
+        krsEntries.filter { entry ->
+            if (krsSearchQuery.isBlank()) return@filter true
+            val studentName = entry.namaMahasiswa.ifBlank {
+                users.firstOrNull { it.nomorInduk == entry.idMahasiswa || it.id == entry.idMahasiswa }?.nama.orEmpty()
+            }
+            val courseName = entry.namaMk.ifBlank {
+                courses.firstOrNull { it.kode == entry.idMk || it.idMk == entry.idMk }?.nama.orEmpty()
+            }
+            studentName.contains(krsSearchQuery, ignoreCase = true) ||
+                entry.idMahasiswa.contains(krsSearchQuery, ignoreCase = true) ||
+                courseName.contains(krsSearchQuery, ignoreCase = true) ||
+                entry.idMk.contains(krsSearchQuery, ignoreCase = true) ||
+                entry.kelas.contains(krsSearchQuery, ignoreCase = true)
+        }
+    }
+
     val navItems = listOf(
         BottomNavItem(
             label = stringResource(R.string.nav_users),
             selectedIcon = Icons.Filled.Group,
             unselectedIcon = Icons.Outlined.Group
+        ),
+        BottomNavItem(
+            label = stringResource(R.string.nav_krs),
+            selectedIcon = Icons.Filled.MenuBook,
+            unselectedIcon = Icons.Outlined.MenuBook
         ),
         BottomNavItem(
             label = stringResource(R.string.nav_profile),
@@ -211,6 +255,51 @@ fun AdminHomeScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.admin_accounts_pill, filteredUsers.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    } else if (selectedTab == 1) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                ClassMuLogoMark(
+                                    size = 38.dp,
+                                    cornerRadius = 12.dp,
+                                    icon = Icons.Filled.MenuBook
+                                )
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.admin_krs_title),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.admin_krs_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.admin_krs_count_pill, filteredKrs.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
@@ -273,6 +362,26 @@ fun AdminHomeScreen(
                         )
                     }
                 )
+            } else if (selectedTab == 1) {
+                ExtendedFloatingActionButton(
+                    onClick = { showKrsFormSheet = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(16.dp),
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.admin_krs_fab_add),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                )
             }
         },
         bottomBar = {
@@ -291,7 +400,7 @@ fun AdminHomeScreen(
             label = "adminTabTransition",
             modifier = Modifier.padding(innerPadding)
         ) { tab ->
-            if (tab == 1) {
+            if (tab == 2) {
                 ProfileScreen(
                     user = currentUser,
                     relatedCourses = emptyList(),
@@ -299,6 +408,56 @@ fun AdminHomeScreen(
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )
+            } else if (tab == 1) {
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item {
+                            ClassMuSearchField(
+                                query = krsSearchQuery,
+                                onQueryChange = { krsSearchQuery = it },
+                                placeholder = stringResource(R.string.admin_krs_search_placeholder),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+                        if (filteredKrs.isEmpty()) {
+                            item {
+                                EmptyStateView(
+                                    title = stringResource(R.string.admin_krs_empty_title),
+                                    subtitle = stringResource(R.string.admin_krs_empty_subtitle),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                        } else {
+                            items(filteredKrs, key = { it.idKrs }) { entry ->
+                                val resolvedStudentName = entry.namaMahasiswa.ifBlank {
+                                    users.firstOrNull {
+                                        it.nomorInduk == entry.idMahasiswa || it.id == entry.idMahasiswa
+                                    }?.nama ?: entry.idMahasiswa
+                                }
+                                val resolvedCourseName = entry.namaMk.ifBlank {
+                                    courses.firstOrNull {
+                                        it.kode == entry.idMk || it.idMk == entry.idMk
+                                    }?.nama ?: entry.idMk
+                                }
+                                AdminKrsCard(
+                                    entry = entry,
+                                    studentName = resolvedStudentName,
+                                    courseName = resolvedCourseName,
+                                    onDelete = { pendingDeleteKrs = entry },
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             } else {
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
@@ -419,6 +578,70 @@ fun AdminHomeScreen(
                     showFormSheet = false
                 }
                 result
+            }
+        )
+    }
+
+    if (showKrsFormSheet) {
+        KrsFormSheet(
+            students = studentUsers,
+            courses = courses,
+            onDismiss = { showKrsFormSheet = false },
+            onSubmit = { nim, kodeMk, kelas ->
+                onAddKrs(nim, kodeMk, kelas)
+                showKrsFormSheet = false
+            }
+        )
+    }
+
+    pendingDeleteKrs?.let { entry ->
+        val studentLabel = entry.namaMahasiswa.ifBlank { entry.idMahasiswa }
+        val courseLabel = entry.namaMk.ifBlank { entry.idMk }
+        AlertDialog(
+            onDismissRequest = { pendingDeleteKrs = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.admin_krs_delete_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.admin_krs_delete_body,
+                        studentLabel,
+                        courseLabel,
+                        entry.kelas
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { pendingDeleteKrs = null },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteKrs(entry.idKrs)
+                        pendingDeleteKrs = null
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
             }
         )
     }
@@ -740,6 +963,319 @@ private fun AdminUserCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AdminKrsCard(
+    entry: KrsEntry,
+    studentName: String,
+    courseName: String,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            InitialsAvatar(
+                name = studentName,
+                containerColor = RoleMahasiswaBg,
+                contentColor = RoleMahasiswaFg,
+                size = 42.dp
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = studentName,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "NIM ${entry.idMahasiswa} · ${entry.idMk}",
+                    style = MonoSmallTextStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = courseName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (entry.kelas.isNotBlank()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.broadcast_class_badge, entry.kelas.uppercase()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KrsFormSheet(
+    students: List<UserModel>,
+    courses: List<CourseInfo>,
+    onDismiss: () -> Unit,
+    onSubmit: (nim: String, kodeMk: String, kelas: String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedStudent by remember(students) { mutableStateOf(students.firstOrNull()) }
+    var selectedCourse by remember(courses) { mutableStateOf(courses.firstOrNull()) }
+    var selectedKelas by remember { mutableStateOf("A") }
+    var studentMenuExpanded by remember { mutableStateOf(false) }
+    var courseMenuExpanded by remember { mutableStateOf(false) }
+    val kelasChoices = listOf("A", "B", "C", "D")
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.admin_krs_form_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.admin_krs_form_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // Pilih Mahasiswa
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.admin_krs_select_student),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(enabled = students.isNotEmpty()) { studentMenuExpanded = true },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = selectedStudent?.let { "${it.nama} (${it.nomorInduk})" }
+                                    ?: stringResource(R.string.admin_krs_select_student_placeholder),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = studentMenuExpanded,
+                        onDismissRequest = { studentMenuExpanded = false }
+                    ) {
+                        students.forEach { student ->
+                            DropdownMenuItem(
+                                text = { Text("${student.nama} (${student.nomorInduk})") },
+                                onClick = {
+                                    selectedStudent = student
+                                    studentMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Pilih Mata Kuliah
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.admin_krs_select_course),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(enabled = courses.isNotEmpty()) { courseMenuExpanded = true },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = selectedCourse?.let { "${it.kode} · ${it.nama}" }
+                                    ?: stringResource(R.string.admin_krs_select_course_placeholder),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = courseMenuExpanded,
+                        onDismissRequest = { courseMenuExpanded = false }
+                    ) {
+                        courses.forEach { course ->
+                            DropdownMenuItem(
+                                text = { Text("${course.kode} · ${course.nama} (Sem ${course.semester})") },
+                                onClick = {
+                                    selectedCourse = course
+                                    courseMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Pilih Kelas (A / B / C / D)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.admin_krs_select_class),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    kelasChoices.forEach { kls ->
+                        val isSelected = selectedKelas == kls
+                        val bgColor by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 150),
+                            label = "krsKelasBg"
+                        )
+                        val fgColor by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 150),
+                            label = "krsKelasFg"
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .clickable { selectedKelas = kls },
+                            shape = CircleShape,
+                            color = bgColor
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.broadcast_class_badge, kls),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = fgColor
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = {
+                    val student = selectedStudent ?: return@Button
+                    val course = selectedCourse ?: return@Button
+                    onSubmit(student.nomorInduk, course.kode, selectedKelas)
+                },
+                enabled = selectedStudent != null && selectedCourse != null,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.admin_krs_submit),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

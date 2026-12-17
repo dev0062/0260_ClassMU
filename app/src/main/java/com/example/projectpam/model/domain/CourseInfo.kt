@@ -22,5 +22,8 @@ data class KrsEntry(
     val idKrs: String,
     val idMahasiswa: String,
     val idMk: String,
-    val semester: String
+    val semester: String,
+    val kelas: String = "",
+    val namaMahasiswa: String = "",
+    val namaMk: String = ""
 )

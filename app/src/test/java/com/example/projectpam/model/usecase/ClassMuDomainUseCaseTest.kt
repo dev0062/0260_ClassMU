@@ -228,11 +228,15 @@ class ClassMuDomainUseCaseTest {
         val feed = feedUseCase(
             currentUser = mahasiswaUser,
             allCourses = listOf(coursePam, courseOther),
-            krsEntries = listOf(KrsEntry("krs-1", mahasiswaUser.id, coursePam.idMk, "Ganjil 2026/2027")),
-            allBroadcasts = listOf(bcPam, bcAi)
+            krsEntries = listOf(KrsEntry("krs-1", mahasiswaUser.id, coursePam.idMk, "Ganjil 2026/2027", kelas = "A")),
+            allBroadcasts = listOf(
+                bcPam,
+                bcPam.copy(id = "bc-all", kelas = "ALL"),
+                bcPam.copy(id = "bc-b", kelas = "B"),
+                bcAi
+            )
         )
-        assertEquals(1, feed.size)
-        assertEquals("bc-1", feed.first().id)
+        assertEquals(listOf("bc-1", "bc-all"), feed.map { it.id })
     }
 
     @Test
@@ -358,11 +362,11 @@ private class FakeClassMuRepository(
 
     override suspend fun createBroadcast(
         dosen: UserModel, course: CourseInfo, category: BroadcastCategory,
-        judul: String, isi: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
+        judul: String, isi: String, targetKelas: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
     ): BroadcastMessage {
         val msg = BroadcastMessage(
             id = "bc-${broadcastsFlow.value.size + 1}", idMk = course.idMk,
-            kodeMatkul = course.kode, namaMatkul = course.nama, kelas = course.kelas,
+            kodeMatkul = course.kode, namaMatkul = course.nama, kelas = targetKelas,
             dosenId = dosen.id, namaDosen = dosen.nama, judul = judul, isi = isi,
             kategori = category, createdAt = "now",
             attachmentUri = attachmentUri, attachmentName = attachmentName
@@ -373,11 +377,11 @@ private class FakeClassMuRepository(
 
     override suspend fun updateBroadcast(
         messageId: String, course: CourseInfo, category: BroadcastCategory,
-        judul: String, isi: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
+        judul: String, isi: String, targetKelas: String, attachmentUri: String?, attachmentName: String?, bearerToken: String?
     ): BroadcastMessage? {
         val existing = broadcastsFlow.value.firstOrNull { it.id == messageId } ?: return null
         val updated = existing.copy(
-            judul = judul, isi = isi, kategori = category,
+            kelas = targetKelas, judul = judul, isi = isi, kategori = category,
             attachmentUri = attachmentUri, attachmentName = attachmentName, updatedAt = "now"
         )
         broadcastsFlow.value = broadcastsFlow.value.map { if (it.id == messageId) updated else it }
@@ -404,5 +408,21 @@ private class FakeClassMuRepository(
         bearerToken: String?
     ) {
         lastReactionEmoji = emoji
+    }
+
+    override suspend fun addKrs(nim: String, kodeMk: String, kelas: String, bearerToken: String?): Boolean {
+        krsFlow.value = krsFlow.value + KrsEntry(
+            idKrs = "krs-${krsFlow.value.size + 1}",
+            idMahasiswa = nim,
+            idMk = kodeMk,
+            semester = "5",
+            kelas = kelas
+        )
+        return true
+    }
+
+    override suspend fun deleteKrs(krsId: String, bearerToken: String?): Boolean {
+        krsFlow.value = krsFlow.value.filterNot { it.idKrs == krsId }
+        return true
     }
 }

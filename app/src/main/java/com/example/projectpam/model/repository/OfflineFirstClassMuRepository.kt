@@ -7,6 +7,7 @@ import com.example.projectpam.model.mapper.toDomain
 import com.example.projectpam.model.mapper.toEntity
 import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
+import com.example.projectpam.api.dto.CreateKrsRequest
 import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.ReactionRequest
@@ -139,6 +140,19 @@ class OfflineFirstClassMuRepository(
                         dao.insertUsers(remoteUsers.map { it.toEntity() })
                         dao.deleteUsersNotIn(remoteUsers.map { it.idUser })
                     }
+                    runCatching {
+                        val remoteCourses = apiService.getCourses(authHeader)
+                        if (remoteCourses.isNotEmpty()) {
+                            dao.insertCourses(remoteCourses.map { it.toEntity() })
+                        }
+                    }
+                    runCatching {
+                        val remoteKrs = apiService.getKrs(authHeader)
+                        dao.deleteAllKrs()
+                        if (remoteKrs.isNotEmpty()) {
+                            dao.insertKrsEntries(remoteKrs.map { it.toEntity() })
+                        }
+                    }
                 }
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
                     val remoteCourses = apiService.getCourses(authHeader)
@@ -151,10 +165,13 @@ class OfflineFirstClassMuRepository(
                         if (remoteCourses.isNotEmpty()) {
                             val krsEntries = remoteCourses.map { course ->
                                 KrsEntity(
-                                    idKrs = "krs_${user.id}_${course.idMk}",
+                                    idKrs = "krs_${user.id}_${course.idMk}_${course.kelas}",
                                     idMahasiswa = user.id,
                                     idMk = course.idMk,
-                                    semester = course.semester
+                                    semester = course.semester,
+                                    kelas = course.kelas,
+                                    namaMahasiswa = user.nama,
+                                    namaMk = course.namaMk
                                 )
                             }
                             dao.insertKrsEntries(krsEntries)
@@ -390,10 +407,12 @@ class OfflineFirstClassMuRepository(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String,
         attachmentUri: String?,
         attachmentName: String?,
         bearerToken: String?
     ): BroadcastMessage {
+        val cleanKelas = targetKelas.trim().uppercase().ifBlank { "ALL" }
         if (!bearerToken.isNullOrBlank()) {
             val uploadedUrl = if (!attachmentUri.isNullOrBlank() &&
                 !attachmentUri.startsWith("http") &&
@@ -408,6 +427,7 @@ class OfflineFirstClassMuRepository(
                     bearerToken = "Bearer $bearerToken",
                     request = BroadcastPayloadRequest(
                         idMk = course.idMk,
+                        kelas = cleanKelas,
                         kategori = category.name,
                         judul = judul.trim(),
                         isiPesan = isi.trim(),
@@ -418,6 +438,7 @@ class OfflineFirstClassMuRepository(
             }.getOrNull()
             if (remoteCreated != null) {
                 val entity = remoteCreated.toEntity(System.currentTimeMillis()).copy(
+                    kelas = remoteCreated.kelas.ifBlank { cleanKelas },
                     attachmentUri = remoteCreated.attachmentUri ?: attachmentUri,
                     attachmentName = remoteCreated.attachmentName ?: attachmentName
                 )
@@ -431,7 +452,7 @@ class OfflineFirstClassMuRepository(
             idMk = course.idMk,
             kodeMatkul = course.kode,
             namaMatkul = course.nama,
-            kelas = course.kelas,
+            kelas = cleanKelas,
             dosenId = dosen.id,
             namaDosen = dosen.nama,
             judul = judul.trim(),
@@ -453,16 +474,18 @@ class OfflineFirstClassMuRepository(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String,
         attachmentUri: String?,
         attachmentName: String?,
         bearerToken: String?
     ): BroadcastMessage? {
         val existing = dao.getBroadcastById(messageId) ?: return null
+        val cleanKelas = targetKelas.trim().uppercase().ifBlank { existing.kelas.ifBlank { "ALL" } }
         val updated = existing.copy(
             idMk = course.idMk,
             kodeMk = course.kode,
             namaMk = course.nama,
-            kelas = course.kelas,
+            kelas = cleanKelas,
             kategori = category.name,
             judul = judul.trim(),
             isiPesan = isi.trim(),
@@ -489,6 +512,7 @@ class OfflineFirstClassMuRepository(
                     broadcastId = messageId,
                     request = BroadcastPayloadRequest(
                         idMk = course.idMk,
+                        kelas = cleanKelas,
                         kategori = category.name,
                         judul = updated.judul,
                         isiPesan = updated.isiPesan,
@@ -499,6 +523,7 @@ class OfflineFirstClassMuRepository(
             }.getOrNull()
             if (remoteUpdated != null) {
                 val synced = remoteUpdated.toEntity(existing.createdEpoch).copy(
+                    kelas = remoteUpdated.kelas.ifBlank { cleanKelas },
                     attachmentUri = remoteUpdated.attachmentUri ?: resolvedAttachmentUri,
                     attachmentName = remoteUpdated.attachmentName ?: resolvedAttachmentName
                 )
@@ -613,6 +638,63 @@ class OfflineFirstClassMuRepository(
                 }
             }
         }
+    }
+
+    override suspend fun addKrs(
+        nim: String,
+        kodeMk: String,
+        kelas: String,
+        bearerToken: String?
+    ): Boolean {
+        val cleanNim = nim.trim()
+        val cleanKodeMk = kodeMk.trim()
+        val cleanKelas = kelas.trim().uppercase()
+        if (cleanNim.isBlank() || cleanKodeMk.isBlank() || cleanKelas.isBlank()) return false
+
+        if (!bearerToken.isNullOrBlank()) {
+            val remoteCreated = runCatching {
+                apiService.createKrs(
+                    bearerToken = "Bearer $bearerToken",
+                    request = CreateKrsRequest(
+                        nim = cleanNim,
+                        kodeMk = cleanKodeMk,
+                        kelas = cleanKelas
+                    )
+                )
+            }.getOrNull() ?: return false
+            dao.insertKrsEntries(listOf(remoteCreated.toEntity()))
+            return true
+        }
+
+        dao.insertKrsEntries(
+            listOf(
+                KrsEntity(
+                    idKrs = "krs-${UUID.randomUUID().toString().take(6)}",
+                    idMahasiswa = cleanNim,
+                    idMk = cleanKodeMk,
+                    semester = "",
+                    kelas = cleanKelas
+                )
+            )
+        )
+        return true
+    }
+
+    override suspend fun deleteKrs(
+        krsId: String,
+        bearerToken: String?
+    ): Boolean {
+        if (krsId.isBlank()) return false
+        if (!bearerToken.isNullOrBlank()) {
+            val response = runCatching {
+                apiService.deleteKrs("Bearer $bearerToken", krsId)
+            }.getOrNull()
+            if (response != null && !response.isSuccessful) {
+                return false
+            }
+        }
+        dao.deleteKrsById(krsId)
+        return true
     }
 
     private suspend fun syncRemoteBroadcastDetails(

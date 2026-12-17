@@ -81,7 +81,13 @@ data class KrsEntity(
     @ColumnInfo(name = "id_mk")
     val idMk: String,
     @ColumnInfo(name = "semester")
-    val semester: String
+    val semester: String,
+    @ColumnInfo(name = "kelas")
+    val kelas: String = "",
+    @ColumnInfo(name = "nama_mahasiswa")
+    val namaMahasiswa: String = "",
+    @ColumnInfo(name = "nama_mk")
+    val namaMk: String = ""
 )
 
 @Entity(

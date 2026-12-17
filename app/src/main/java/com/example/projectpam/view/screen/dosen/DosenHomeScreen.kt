@@ -75,7 +75,9 @@ import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.OfflineStatusBanner
+import com.example.projectpam.view.components.ReactionSummaryPill
 import com.example.projectpam.view.components.StitchBottomNavBar
+import com.example.projectpam.view.components.TargetClassBadge
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 
@@ -450,6 +452,7 @@ private fun DosenHistoryCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
+                        TargetClassBadge(kelas = message.kelas)
                         CategoryTag(category = message.kategori)
                         if (message.isEdited) {
                             EditedTag()
@@ -542,6 +545,7 @@ private fun DosenHistoryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    ReactionSummaryPill(message = message)
                     if (message.hasAttachment) {
                         Icon(
                             imageVector = Icons.Outlined.Image,

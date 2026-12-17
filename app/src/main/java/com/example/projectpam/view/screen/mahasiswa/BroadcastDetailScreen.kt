@@ -1,9 +1,13 @@
 package com.example.projectpam.view.screen.mahasiswa
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.model.domain.BroadcastMessage
+import com.example.projectpam.model.domain.BroadcastReactions
 import com.example.projectpam.view.components.AttachmentImagePreview
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.EditedTag
@@ -50,6 +56,7 @@ import com.example.projectpam.view.theme.SuccessGreenOnBg
  * Kategori + Mata Kuliah + Sudah Dibaca badge, kartu artikel elevated,
  * lampiran foto opsional, 6-emoji 1-pilihan reaksi mahasiswa, serta kartu dosen pengirim.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BroadcastDetailScreen(
     message: BroadcastMessage,
@@ -147,10 +154,11 @@ fun BroadcastDetailScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        text = if (message.kelas.isNotBlank()) {
-                            "${message.namaMatkul} (${message.kelas})"
-                        } else {
-                            message.namaMatkul
+                        text = when {
+                            message.kelas.isBlank() || message.kelas.equals("ALL", ignoreCase = true) ->
+                                "${message.namaMatkul} · ${stringResource(R.string.broadcast_all_classes)}"
+                            else ->
+                                "${message.namaMatkul} · ${stringResource(R.string.broadcast_class_badge, message.kelas.uppercase())}"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -252,6 +260,134 @@ fun BroadcastDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                }
+            }
+
+            // Reaksi Emoji Real-Time (in-memory backend + SSE, tanpa tabel tambahan)
+            val myReaction = message.reactionFor(currentUserId)
+            val counts = message.reactionCounts
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (canReact) R.string.detail_reactions_title else R.string.detail_reactions_dosen_title
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (message.totalReactions > 0) {
+                            Text(
+                                text = stringResource(R.string.label_reactions_count, message.totalReactions),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    if (canReact) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BroadcastReactions.SUPPORTED.forEach { emoji ->
+                                val count = counts[emoji] ?: 0
+                                val isSelected = myReaction == emoji
+                                val bgColor by animateColorAsState(
+                                    targetValue = if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                    animationSpec = tween(durationMillis = 150),
+                                    label = "reactionBg"
+                                )
+                                val fgColor by animateColorAsState(
+                                    targetValue = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    animationSpec = tween(durationMillis = 150),
+                                    label = "reactionFg"
+                                )
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable { onToggleReaction(emoji) },
+                                    shape = CircleShape,
+                                    color = bgColor
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = emoji,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        if (count > 0) {
+                                            Text(
+                                                text = count.toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = fgColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (message.totalReactions > 0) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BroadcastReactions.SUPPORTED.forEach { emoji ->
+                                val count = counts[emoji] ?: 0
+                                if (count > 0) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surface
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(text = emoji, style = MaterialTheme.typography.bodyMedium)
+                                            Text(
+                                                text = count.toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.detail_reactions_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

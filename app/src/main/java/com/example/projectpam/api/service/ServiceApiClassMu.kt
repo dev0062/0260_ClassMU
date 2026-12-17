@@ -3,8 +3,10 @@ package com.example.projectpam.api.service
 import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
 import com.example.projectpam.api.dto.CourseDto
+import com.example.projectpam.api.dto.CreateKrsRequest
 import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.FcmTokenRequest
+import com.example.projectpam.api.dto.KrsDto
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.LoginResponse
 import com.example.projectpam.api.dto.ReactionRequest
@@ -83,6 +85,22 @@ interface ServiceApiClassMu {
     // Mata Kuliah (REQ-DSN-1 & REQ-MHS-1)
     @GET("courses")
     suspend fun getCourses(@Header("Authorization") bearerToken: String): List<CourseDto>
+
+    // KRS Mahasiswa & Kelas per Mata Kuliah (Admin & Mahasiswa)
+    @GET("krs")
+    suspend fun getKrs(@Header("Authorization") bearerToken: String): List<KrsDto>
+
+    @POST("krs")
+    suspend fun createKrs(
+        @Header("Authorization") bearerToken: String,
+        @Body request: CreateKrsRequest
+    ): KrsDto
+
+    @DELETE("krs/{id}")
+    suspend fun deleteKrs(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") krsId: String
+    ): Response<Unit>
 
     // Broadcast Pengumuman (REQ-DSN-1..5 & REQ-MHS-1..5)
     @GET("broadcasts")

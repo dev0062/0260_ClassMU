@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +79,7 @@ private const val MAX_ATTACHMENT_BYTES = 2L * 1024L * 1024L
  * Dropdown Mata Kuliah Tujuan, 4-kolom kategori pill, counter monospace 0/100 & 0/1000,
  * pemilih lampiran foto opsional (maks. 2 MB), banner info FCM, dan tombol kirim Teal.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreateBroadcastScreen(
     taughtCourses: List<CourseInfo>,
@@ -87,6 +90,7 @@ fun CreateBroadcastScreen(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String,
         attachmentUri: String?,
         attachmentName: String?
     ) -> Unit
@@ -104,6 +108,18 @@ fun CreateBroadcastScreen(
         )
     }
     var courseDropdownExpanded by remember { mutableStateOf(false) }
+    var selectedKelas by remember(editingMessage) {
+        mutableStateOf(editingMessage?.kelas?.trim()?.uppercase()?.ifBlank { "ALL" } ?: "ALL")
+    }
+    val availableClasses = remember(selectedCourse) {
+        val parsed = selectedCourse?.kelas.orEmpty()
+            .split(",")
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() && it != "ALL" }
+            .distinct()
+        val classList = if (parsed.isNotEmpty()) parsed else listOf("A", "B", "C")
+        listOf("ALL") + classList
+    }
     var selectedCategory by remember(editingMessage) {
         mutableStateOf(editingMessage?.kategori ?: BroadcastCategory.JADWAL)
     }
@@ -183,7 +199,7 @@ fun CreateBroadcastScreen(
             }
         }
         formErrorRes = null
-        onSubmit(course, selectedCategory, cleanTitle, cleanBody, attachmentUri, attachmentName)
+        onSubmit(course, selectedCategory, cleanTitle, cleanBody, selectedKelas, attachmentUri, attachmentName)
     }
 
     Scaffold(
@@ -280,10 +296,10 @@ fun CreateBroadcastScreen(
                         ) {
                             Text(
                                 text = selectedCourse?.let {
-                                    when {
-                                        it.kelas.isNotBlank() -> "${it.nama} (${it.kelas})"
-                                        it.semester.isNotBlank() -> "${it.nama} (Sem ${it.semester})"
-                                        else -> it.nama
+                                    if (it.semester.isNotBlank()) {
+                                        "${it.kode} · ${it.nama} (Sem ${it.semester})"
+                                    } else {
+                                        "${it.kode} · ${it.nama}"
                                     }
                                 } ?: stringResource(R.string.broadcast_form_error_course),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -310,18 +326,80 @@ fun CreateBroadcastScreen(
                         onDismissRequest = { courseDropdownExpanded = false }
                     ) {
                         taughtCourses.forEach { course ->
-                            val courseLabel = when {
-                                course.kelas.isNotBlank() -> "${course.nama} (${course.kelas})"
-                                course.semester.isNotBlank() -> "${course.nama} (Sem ${course.semester})"
-                                else -> course.nama
+                            val courseLabel = if (course.semester.isNotBlank()) {
+                                "${course.kode} · ${course.nama} (Sem ${course.semester})"
+                            } else {
+                                "${course.kode} · ${course.nama}"
                             }
                             DropdownMenuItem(
                                 text = { Text(courseLabel) },
                                 onClick = {
                                     selectedCourse = course
+                                    val nextClasses = course.kelas
+                                        .split(",")
+                                        .map { it.trim().uppercase() }
+                                        .filter { it.isNotBlank() && it != "ALL" }
+                                    if (selectedKelas != "ALL" && selectedKelas !in nextClasses) {
+                                        selectedKelas = "ALL"
+                                    }
                                     courseDropdownExpanded = false
                                     formErrorRes = null
                                 }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Kelas Tujuan Picker (Semua Kelas / Kelas A / Kelas B / dst.)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.broadcast_form_target_class),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableClasses.forEach { kelasOption ->
+                        val isSelected = selectedKelas.equals(kelasOption, ignoreCase = true)
+                        val bgColor by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 160),
+                            label = "kelasPillBg"
+                        )
+                        val fgColor by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 160),
+                            label = "kelasPillFg"
+                        )
+                        val label = if (kelasOption == "ALL") {
+                            stringResource(R.string.broadcast_all_classes)
+                        } else {
+                            stringResource(R.string.broadcast_class_badge, kelasOption)
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { selectedKelas = kelasOption },
+                            shape = CircleShape,
+                            color = bgColor
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = fgColor,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -693,7 +771,7 @@ private fun CreateBroadcastPreview() {
         CreateBroadcastScreen(
             taughtCourses = emptyList(),
             onBack = {},
-            onSubmit = { _, _, _, _, _, _ -> }
+            onSubmit = { _, _, _, _, _, _, _ -> }
         )
     }
 }

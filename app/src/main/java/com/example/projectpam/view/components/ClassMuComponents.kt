@@ -163,6 +163,54 @@ fun EditedTag(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun TargetClassBadge(
+    kelas: String,
+    modifier: Modifier = Modifier
+) {
+    val label = if (kelas.isBlank() || kelas.equals("ALL", ignoreCase = true)) {
+        stringResource(R.string.broadcast_all_classes)
+    } else {
+        stringResource(R.string.broadcast_class_badge, kelas.uppercase())
+    }
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
+fun ReactionSummaryPill(
+    message: BroadcastMessage,
+    modifier: Modifier = Modifier
+) {
+    if (message.totalReactions <= 0) return
+    val topSummary = message.reactionCounts.entries
+        .sortedByDescending { it.value }
+        .take(3)
+        .joinToString(" ") { (emoji, count) -> "$emoji$count" }
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Text(
+            text = topSummary,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
 fun RoleBadge(
     role: UserRole,
     modifier: Modifier = Modifier
@@ -365,8 +413,10 @@ fun BroadcastCard(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    TargetClassBadge(kelas = message.kelas)
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -419,6 +469,7 @@ fun BroadcastCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    ReactionSummaryPill(message = message)
                     if (message.hasAttachment) {
                         Icon(
                             imageVector = Icons.Outlined.Image,
@@ -544,7 +595,7 @@ fun StitchBottomNavBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                    .padding(horizontal = if (items.size >= 3) 12.dp else 24.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -577,8 +628,11 @@ fun StitchBottomNavBar(
                         color = pillColor
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(
+                                horizontal = if (items.size >= 3) 14.dp else 20.dp,
+                                vertical = 10.dp
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(

@@ -28,6 +28,7 @@
     <string name="nav_home">Beranda</string>
     <string name="nav_broadcast">Broadcast</string>
     <string name="nav_users">Pengguna</string>
+    <string name="nav_krs">KRS</string>
     <string name="nav_profile">Profil</string>
 
     <!-- Roles -->
@@ -108,6 +109,8 @@
     <string name="detail_edited_at">Terakhir diedit %1$s</string>
     <string name="detail_attachment_caption">Lampiran: %1$s</string>
     <string name="detail_reactions_title">Reaksi Mahasiswa (pilih 1)</string>
+    <string name="detail_reactions_dosen_title">Reaksi Mahasiswa</string>
+    <string name="detail_reactions_empty">Belum ada reaksi dari mahasiswa.</string>
     <string name="detail_sender_label">Dosen Pengirim</string>
     <string name="detail_not_found_title">Pengumuman tidak ditemukan</string>
     <string name="detail_not_found_subtitle">Pesan ini mungkin telah dihapus atau belum tersedia di cache lokal.</string>
@@ -145,6 +148,9 @@
     <string name="broadcast_form_submit_create">Kirim Broadcast</string>
     <string name="broadcast_form_submit_edit">Simpan Perubahan</string>
     <string name="broadcast_form_target_course">Mata Kuliah Tujuan</string>
+    <string name="broadcast_form_target_class">Kelas Tujuan</string>
+    <string name="broadcast_all_classes">Semua Kelas</string>
+    <string name="broadcast_class_badge">Kelas %1$s</string>
     <string name="broadcast_form_category">Kategori Pengumuman</string>
     <string name="broadcast_form_subject_label">Judul Pesan</string>
     <string name="broadcast_form_subject_placeholder">Contoh: Perkuliahan Hari Ini Ditiadakan</string>
@@ -200,6 +206,28 @@
     <string name="snackbar_user_password_reset">Kata sandi pengguna berhasil direset</string>
     <string name="snackbar_user_deleted">Akun pengguna berhasil dihapus</string>
     <string name="snackbar_cannot_delete_self">Admin tidak dapat menghapus akunnya sendiri yang sedang aktif</string>
+
+    <!-- Admin KRS Management -->
+    <string name="admin_krs_title">Manajemen KRS</string>
+    <string name="admin_krs_subtitle">Atur kelas mata kuliah tiap mahasiswa</string>
+    <string name="admin_krs_count_pill">%1$d KRS</string>
+    <string name="admin_krs_fab_add">Tambah KRS</string>
+    <string name="admin_krs_search_placeholder">Cari mahasiswa, NIM, mata kuliah, atau kelas…</string>
+    <string name="admin_krs_empty_title">Belum ada data KRS</string>
+    <string name="admin_krs_empty_subtitle">Tekan Tambah KRS untuk menetapkan kelas mata kuliah mahasiswa.</string>
+    <string name="admin_krs_form_title">Tambah KRS Mahasiswa</string>
+    <string name="admin_krs_form_subtitle">Pilih mahasiswa, mata kuliah, dan kelas yang diikuti.</string>
+    <string name="admin_krs_select_student">Mahasiswa</string>
+    <string name="admin_krs_select_student_placeholder">Pilih mahasiswa…</string>
+    <string name="admin_krs_select_course">Mata Kuliah</string>
+    <string name="admin_krs_select_course_placeholder">Pilih mata kuliah…</string>
+    <string name="admin_krs_select_class">Kelas</string>
+    <string name="admin_krs_submit">Simpan KRS</string>
+    <string name="admin_krs_delete_title">Hapus Data KRS?</string>
+    <string name="admin_krs_delete_body">KRS %1$s pada mata kuliah %2$s (Kelas %3$s) akan dihapus.</string>
+    <string name="snackbar_krs_added">Data KRS mahasiswa berhasil disimpan</string>
+    <string name="snackbar_krs_deleted">Data KRS mahasiswa berhasil dihapus</string>
+    <string name="snackbar_krs_failed">Gagal menyimpan KRS. Pastikan mahasiswa belum terdaftar pada mata kuliah ini.</string>
 
     <!-- Admin User Form Sheet (REQ-ADM-3, REQ-ADM-4 & Stitch) -->
     <string name="user_form_add_title">Tambah Pengguna Baru</string>

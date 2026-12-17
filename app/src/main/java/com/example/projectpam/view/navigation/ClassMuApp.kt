@@ -223,6 +223,8 @@ fun HostNavigasi(
             AdminHomeScreen(
                 currentUser = user,
                 users = uiState.users,
+                courses = uiState.courses,
+                krsEntries = uiState.krsEntries,
                 isOffline = uiState.isOffline,
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = { viewModel.refreshFeed() },
@@ -241,6 +243,12 @@ fun HostNavigasi(
                 },
                 onDeleteUser = { userId ->
                     viewModel.deleteUser(userId)
+                },
+                onAddKrs = { nim, kodeMk, kelas ->
+                    viewModel.addKrs(nim, kodeMk, kelas)
+                },
+                onDeleteKrs = { krsId ->
+                    viewModel.deleteKrs(krsId)
                 },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
@@ -293,8 +301,8 @@ fun HostNavigasi(
                 taughtCourses = taughtCourses,
                 editingMessage = null,
                 onBack = { navController.popBackStack() },
-                onSubmit = { course, category, judul, isi, attachmentUri, attachmentName ->
-                    viewModel.createBroadcast(course, category, judul, isi, attachmentUri, attachmentName)
+                onSubmit = { course, category, judul, isi, targetKelas, attachmentUri, attachmentName ->
+                    viewModel.createBroadcast(course, category, judul, isi, targetKelas, attachmentUri, attachmentName)
                     navController.popBackStack()
                 }
             )
@@ -315,7 +323,7 @@ fun HostNavigasi(
                 taughtCourses = taughtCourses,
                 editingMessage = editingMessage,
                 onBack = { navController.popBackStack() },
-                onSubmit = { course, category, judul, isi, attachmentUri, attachmentName ->
+                onSubmit = { course, category, judul, isi, targetKelas, attachmentUri, attachmentName ->
                     if (editingMessage != null) {
                         viewModel.updateBroadcast(
                             messageId = editingMessage.id,
@@ -323,6 +331,7 @@ fun HostNavigasi(
                             category = category,
                             judul = judul,
                             isi = isi,
+                            targetKelas = targetKelas,
                             attachmentUri = attachmentUri,
                             attachmentName = attachmentName
                         )

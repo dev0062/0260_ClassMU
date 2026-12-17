@@ -57,6 +57,7 @@ interface ClassMuRepository {
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String = "ALL",
         attachmentUri: String? = null,
         attachmentName: String? = null,
         bearerToken: String? = null
@@ -68,6 +69,7 @@ interface ClassMuRepository {
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String = "ALL",
         attachmentUri: String? = null,
         attachmentName: String? = null,
         bearerToken: String? = null
@@ -86,4 +88,16 @@ interface ClassMuRepository {
         emoji: String,
         bearerToken: String? = null
     )
+
+    suspend fun addKrs(
+        nim: String,
+        kodeMk: String,
+        kelas: String,
+        bearerToken: String? = null
+    ): Boolean
+
+    suspend fun deleteKrs(
+        krsId: String,
+        bearerToken: String? = null
+    ): Boolean
 }

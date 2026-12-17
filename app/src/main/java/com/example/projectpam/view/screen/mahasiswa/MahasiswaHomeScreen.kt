@@ -238,8 +238,9 @@ fun MahasiswaHomeScreen(
                     onLogout = onLogout
                 )
             } else {
-                val selectedCourseName = courses.firstOrNull { it.idMk == selectedCourseId }?.nama
-                    ?: stringResource(R.string.mahasiswa_all_courses_count, courses.size)
+                val selectedCourseName = courses.firstOrNull { it.idMk == selectedCourseId }?.let { course ->
+                    if (course.kelas.isNotBlank()) "${course.nama} (Kelas ${course.kelas})" else course.nama
+                } ?: stringResource(R.string.mahasiswa_all_courses_count, courses.size)
 
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
@@ -313,7 +314,15 @@ fun MahasiswaHomeScreen(
                                         )
                                         courses.forEach { course ->
                                             DropdownMenuItem(
-                                                text = { Text("${course.nama} (${course.kelas})") },
+                                                text = {
+                                                    Text(
+                                                        if (course.kelas.isNotBlank()) {
+                                                            "${course.nama} (Kelas ${course.kelas})"
+                                                        } else {
+                                                            course.nama
+                                                        }
+                                                    )
+                                                },
                                                 onClick = {
                                                     selectedCourseId = course.idMk
                                                     courseDropdownExpanded = false

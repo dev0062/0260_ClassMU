@@ -21,6 +21,7 @@ class CreateBroadcastUseCase(
         category: BroadcastCategory,
         judul: String,
         isi: String,
+        targetKelas: String = "ALL",
         attachmentUri: String? = null,
         attachmentName: String? = null,
         bearerToken: String? = null
@@ -50,6 +51,7 @@ class CreateBroadcastUseCase(
             category = category,
             judul = cleanTitle,
             isi = cleanBody,
+            targetKelas = targetKelas.trim().uppercase().ifBlank { "ALL" },
             attachmentUri = attachmentUri,
             attachmentName = attachmentName,
             bearerToken = bearerToken
