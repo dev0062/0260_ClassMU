@@ -106,6 +106,8 @@
     <string name="detail_sent_at">Dipublikasikan %1$s</string>
     <string name="detail_edited_at">Terakhir diedit %1$s</string>
     <string name="detail_attachment_caption">Lampiran: %1$s</string>
+    <string name="detail_attachment_tap_zoom">Ketuk foto untuk memperbesar</string>
+    <string name="detail_attachment_close">Tutup gambar</string>
     <string name="detail_reactions_title">Reaksi Mahasiswa (pilih 1)</string>
     <string name="detail_reactions_dosen_title">Reaksi Mahasiswa</string>
     <string name="detail_reactions_empty">Belum ada reaksi dari mahasiswa.</string>

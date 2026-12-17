@@ -498,13 +498,15 @@ fun BroadcastCard(
 fun AttachmentImagePreview(
     uriString: String,
     contentDescription: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
 ) {
     val context = LocalContext.current
     val bitmapState = produceState<ImageBitmap?>(initialValue = null, key1 = uriString) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                val isBase64 = uriString.startsWith("data:image/")
                 val isRemote = uriString.startsWith("http://") ||
                     uriString.startsWith("https://") ||
                     uriString.startsWith("/")
@@ -515,7 +517,11 @@ fun AttachmentImagePreview(
                     uriString
                 }
 
-                if (isRemote) {
+                if (isBase64) {
+                    val base64Part = uriString.substringAfter("base64,", "")
+                    val bytes = android.util.Base64.decode(base64Part, android.util.Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                } else if (isRemote) {
                     val conn = (URL(resolvedUrl).openConnection() as HttpURLConnection).apply {
                         connectTimeout = 5_000
                         readTimeout = 8_000
@@ -557,7 +563,7 @@ fun AttachmentImagePreview(
         Image(
             bitmap = bmp,
             contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
+            contentScale = contentScale,
             modifier = modifier
         )
     } else {
