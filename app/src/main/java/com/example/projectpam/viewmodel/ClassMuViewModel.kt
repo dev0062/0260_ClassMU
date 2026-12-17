@@ -386,6 +386,64 @@ class ClassMuViewModel(
         }
     }
 
+    fun addCourse(kodeMk: String, namaMk: String, semester: String, dosenNidn: String) {
+        val state = _uiState.value
+        val actor = state.currentUser ?: return
+        viewModelScope.launch {
+            val ok = useCases.manageCourse.add(
+                actor = actor,
+                kodeMk = kodeMk,
+                namaMk = namaMk,
+                semester = semester,
+                dosenNidn = dosenNidn,
+                bearerToken = state.authToken
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessageRes = if (ok) R.string.snackbar_course_added else R.string.snackbar_course_failed
+                )
+            }
+        }
+    }
+
+    fun updateCourse(courseId: String, kodeMk: String, namaMk: String, semester: String, dosenNidn: String) {
+        val state = _uiState.value
+        val actor = state.currentUser ?: return
+        viewModelScope.launch {
+            val ok = useCases.manageCourse.update(
+                actor = actor,
+                courseId = courseId,
+                kodeMk = kodeMk,
+                namaMk = namaMk,
+                semester = semester,
+                dosenNidn = dosenNidn,
+                bearerToken = state.authToken
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessageRes = if (ok) R.string.snackbar_course_updated else R.string.snackbar_course_failed
+                )
+            }
+        }
+    }
+
+    fun deleteCourse(courseId: String) {
+        val state = _uiState.value
+        val actor = state.currentUser ?: return
+        viewModelScope.launch {
+            val ok = useCases.manageCourse.delete(
+                actor = actor,
+                courseId = courseId,
+                bearerToken = state.authToken
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessageRes = if (ok) R.string.snackbar_course_deleted else R.string.snackbar_course_delete_failed
+                )
+            }
+        }
+    }
+
     fun clearSnackbar() {
         _uiState.update { it.copy(snackbarMessageRes = null) }
     }

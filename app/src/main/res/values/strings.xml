@@ -28,7 +28,7 @@
     <string name="nav_home">Beranda</string>
     <string name="nav_broadcast">Broadcast</string>
     <string name="nav_users">Pengguna</string>
-    <string name="nav_krs">KRS</string>
+    <string name="nav_krs">Akademik</string>
     <string name="nav_profile">Profil</string>
 
     <!-- Roles -->
@@ -206,27 +206,56 @@
     <string name="snackbar_user_deleted">Akun pengguna berhasil dihapus</string>
     <string name="snackbar_cannot_delete_self">Admin tidak dapat menghapus akunnya sendiri yang sedang aktif</string>
 
-    <!-- Admin KRS Management -->
+    <!-- Admin KRS & Mata Kuliah Management -->
+    <string name="admin_academic_title">Manajemen Akademik</string>
+    <string name="admin_academic_subtitle">Kelola KRS, kelas MKWU, dan mata kuliah</string>
+    <string name="admin_academic_tab_krs">KRS Mahasiswa</string>
+    <string name="admin_academic_tab_courses">Mata Kuliah</string>
     <string name="admin_krs_title">Manajemen KRS</string>
     <string name="admin_krs_subtitle">Atur kelas mata kuliah tiap mahasiswa</string>
     <string name="admin_krs_count_pill">%1$d KRS</string>
+    <string name="admin_course_count_pill">%1$d MK</string>
     <string name="admin_krs_fab_add">Tambah KRS</string>
+    <string name="admin_course_fab_add">Tambah Matkul</string>
     <string name="admin_krs_search_placeholder">Cari mahasiswa, NIM, mata kuliah, atau kelas…</string>
+    <string name="admin_course_search_placeholder">Cari kode MK, nama mata kuliah, atau dosen…</string>
     <string name="admin_krs_empty_title">Belum ada data KRS</string>
     <string name="admin_krs_empty_subtitle">Tekan Tambah KRS untuk menetapkan kelas mata kuliah mahasiswa.</string>
+    <string name="admin_course_empty_title">Belum ada mata kuliah</string>
+    <string name="admin_course_empty_subtitle">Tekan Tambah Matkul untuk menambahkan mata kuliah Prodi TI atau MKWU.</string>
     <string name="admin_krs_form_title">Tambah KRS Mahasiswa</string>
-    <string name="admin_krs_form_subtitle">Pilih mahasiswa, mata kuliah, dan kelas yang diikuti.</string>
+    <string name="admin_krs_form_subtitle">Pilih mahasiswa, mata kuliah, dan kelas (Prodi atau MKWU seperti AA/AB/AD).</string>
     <string name="admin_krs_select_student">Mahasiswa</string>
     <string name="admin_krs_select_student_placeholder">Pilih mahasiswa…</string>
     <string name="admin_krs_select_course">Mata Kuliah</string>
     <string name="admin_krs_select_course_placeholder">Pilih mata kuliah…</string>
-    <string name="admin_krs_select_class">Kelas</string>
+    <string name="admin_krs_select_class">Kelas (Prodi / MKWU)</string>
+    <string name="admin_krs_class_placeholder">Ketik kode kelas 1–2 huruf (contoh: A, B, AA, AB, AD)</string>
     <string name="admin_krs_submit">Simpan KRS</string>
     <string name="admin_krs_delete_title">Hapus Data KRS?</string>
     <string name="admin_krs_delete_body">KRS %1$s pada mata kuliah %2$s (Kelas %3$s) akan dihapus.</string>
+    <string name="admin_course_form_add_title">Tambah Mata Kuliah</string>
+    <string name="admin_course_form_edit_title">Edit Mata Kuliah</string>
+    <string name="admin_course_form_subtitle">Tambahkan mata kuliah Prodi TI atau MKWU beserta dosen pengampu.</string>
+    <string name="admin_course_code_label">Kode MK (maks. 10 karakter)</string>
+    <string name="admin_course_code_placeholder">Contoh: TI504 atau MKWU01</string>
+    <string name="admin_course_name_label">Nama Mata Kuliah</string>
+    <string name="admin_course_name_placeholder">Contoh: Pendidikan Agama (MKWU)</string>
+    <string name="admin_course_semester_label">Semester (1–14)</string>
+    <string name="admin_course_semester_placeholder">Contoh: 5</string>
+    <string name="admin_course_lecturer_label">Dosen Pengampu</string>
+    <string name="admin_course_lecturer_placeholder">Pilih dosen pengampu…</string>
+    <string name="admin_course_submit_add">Simpan Mata Kuliah</string>
+    <string name="admin_course_delete_title">Hapus Mata Kuliah?</string>
+    <string name="admin_course_delete_body">Mata kuliah %1$s (%2$s) akan dihapus dari sistem.</string>
     <string name="snackbar_krs_added">Data KRS mahasiswa berhasil disimpan</string>
     <string name="snackbar_krs_deleted">Data KRS mahasiswa berhasil dihapus</string>
     <string name="snackbar_krs_failed">Gagal menyimpan KRS. Pastikan mahasiswa belum terdaftar pada mata kuliah ini.</string>
+    <string name="snackbar_course_added">Mata kuliah berhasil ditambahkan</string>
+    <string name="snackbar_course_updated">Mata kuliah berhasil diperbarui</string>
+    <string name="snackbar_course_deleted">Mata kuliah berhasil dihapus</string>
+    <string name="snackbar_course_failed">Gagal menyimpan mata kuliah. Cek kode MK, semester (1–14), atau duplikasi.</string>
+    <string name="snackbar_course_delete_failed">Mata kuliah tidak dapat dihapus karena masih memiliki KRS atau broadcast.</string>
 
     <!-- Admin User Form Sheet (REQ-ADM-3, REQ-ADM-4 & Stitch) -->
     <string name="user_form_add_title">Tambah Pengguna Baru</string>

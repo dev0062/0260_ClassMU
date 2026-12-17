@@ -73,6 +73,14 @@ data class CourseDto(
 )
 
 @Serializable
+data class CoursePayloadRequest(
+    @SerialName("kode_mk") val kodeMk: String,
+    @SerialName("nama_mk") val namaMk: String,
+    val semester: String,
+    val nidn: String
+)
+
+@Serializable
 data class BroadcastDto(
     @SerialName("id_pengumuman") val idPengumuman: String,
     @SerialName("id_mk") val idMk: String,

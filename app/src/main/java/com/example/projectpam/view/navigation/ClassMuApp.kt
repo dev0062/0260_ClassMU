@@ -250,6 +250,15 @@ fun HostNavigasi(
                 onDeleteKrs = { krsId ->
                     viewModel.deleteKrs(krsId)
                 },
+                onAddCourse = { kodeMk, namaMk, semester, dosenNidn ->
+                    viewModel.addCourse(kodeMk, namaMk, semester, dosenNidn)
+                },
+                onUpdateCourse = { courseId, kodeMk, namaMk, semester, dosenNidn ->
+                    viewModel.updateCourse(courseId, kodeMk, namaMk, semester, dosenNidn)
+                },
+                onDeleteCourse = { courseId ->
+                    viewModel.deleteCourse(courseId)
+                },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)

@@ -56,6 +56,12 @@ interface ClassMuDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCourses(courses: List<MataKuliahEntity>)
 
+    @Query("DELETE FROM mata_kuliah WHERE id_mk = :courseId")
+    suspend fun deleteCourseById(courseId: String)
+
+    @Query("DELETE FROM mata_kuliah")
+    suspend fun deleteAllCourses()
+
     @Query("SELECT * FROM krs")
     fun observeAllKrs(): Flow<List<KrsEntity>>
 
