@@ -31,15 +31,15 @@ object RetrofitApiClient {
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .addInterceptor(loggingInterceptor)
-            .connectTimeout(4, TimeUnit.SECONDS)
-            .readTimeout(4, TimeUnit.SECONDS)
-            .writeTimeout(4, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
             .build()
     }
 
     private val sseOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(5, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()
     }
@@ -92,6 +92,9 @@ object RetrofitApiClient {
 
         sseOkHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
+                if (response.code == 401 || response.code == 403) {
+                    throw UnauthorizedSseException(response.code)
+                }
                 throw IllegalStateException("SSE HTTP ${response.code}")
             }
             val source = response.body?.source() ?: return@use
@@ -104,3 +107,5 @@ object RetrofitApiClient {
         }
     }.flowOn(Dispatchers.IO)
 }
+
+class UnauthorizedSseException(val httpCode: Int) : IllegalStateException("SSE Unauthorized HTTP $httpCode")

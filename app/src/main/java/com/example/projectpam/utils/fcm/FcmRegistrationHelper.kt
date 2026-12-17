@@ -29,9 +29,40 @@ object FcmRegistrationHelper {
             }
         }
         if (user.role == UserRole.MAHASISWA) {
+            val messaging = FirebaseMessaging.getInstance()
             courses.forEach { course ->
                 runCatching {
-                    FirebaseMessaging.getInstance().subscribeToTopic("course_${course.idMk}")
+                    messaging.subscribeToTopic("course_${course.idMk}")
+                }
+                val cleanKelas = course.kelas.trim().uppercase()
+                if (cleanKelas.isNotBlank() && cleanKelas != "ALL") {
+                    runCatching {
+                        messaging.subscribeToTopic("course_${course.idMk}_$cleanKelas")
+                    }
+                }
+            }
+        }
+    }
+
+    suspend fun clearForUser(
+        apiService: ServiceApiClassMu,
+        courses: List<CourseInfo>,
+        bearerToken: String?
+    ) {
+        if (!bearerToken.isNullOrBlank()) {
+            runCatching {
+                apiService.clearFcmToken("Bearer $bearerToken")
+            }
+        }
+        val messaging = runCatching { FirebaseMessaging.getInstance() }.getOrNull() ?: return
+        courses.forEach { course ->
+            runCatching {
+                messaging.unsubscribeFromTopic("course_${course.idMk}")
+            }
+            val cleanKelas = course.kelas.trim().uppercase()
+            if (cleanKelas.isNotBlank() && cleanKelas != "ALL") {
+                runCatching {
+                    messaging.unsubscribeFromTopic("course_${course.idMk}_$cleanKelas")
                 }
             }
         }

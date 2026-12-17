@@ -93,5 +93,11 @@ class ClassMuMapperAndUtilsTest {
         assertFalse(ClassMuUtils.isValidEmail("tanpa-domain@localhost"))
         assertFalse(ClassMuUtils.isValidEmail("invalid"))
         assertTrue(ClassMuUtils.currentWibTimestamp().endsWith("WIB"))
+
+        val hashed = ClassMuUtils.hashOfflinePassword("20240140103", "BagasMhs2026")
+        assertTrue(hashed.startsWith("sha256:"))
+        assertFalse(hashed.contains("BagasMhs2026"))
+        assertTrue(ClassMuUtils.verifyOfflinePassword(hashed, "20240140103", "BagasMhs2026"))
+        assertFalse(ClassMuUtils.verifyOfflinePassword(hashed, "20240140103", "Salah123"))
     }
 }

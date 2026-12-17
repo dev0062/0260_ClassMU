@@ -46,6 +46,9 @@ interface ClassMuDao {
     @Query("DELETE FROM users WHERE id_user = :userId")
     suspend fun deleteUserById(userId: String)
 
+    @Query("DELETE FROM users")
+    suspend fun deleteAllUsers()
+
     // --- Mata Kuliah & KRS ---
     @Query("SELECT * FROM mata_kuliah ORDER BY kode_mk ASC")
     fun observeAllCourses(): Flow<List<MataKuliahEntity>>
@@ -55,6 +58,9 @@ interface ClassMuDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCourses(courses: List<MataKuliahEntity>)
+
+    @Query("DELETE FROM mata_kuliah")
+    suspend fun deleteAllCourses()
 
     @Query("SELECT * FROM krs")
     fun observeAllKrs(): Flow<List<KrsEntity>>
@@ -67,6 +73,9 @@ interface ClassMuDao {
 
     @Query("DELETE FROM krs WHERE id_mahasiswa = :mahasiswaId")
     suspend fun deleteKrsByMahasiswa(mahasiswaId: String)
+
+    @Query("DELETE FROM krs")
+    suspend fun deleteAllKrs()
 
     // --- Info Pengumuman & Detail Broadcast ---
     @Query("SELECT * FROM info_pengumuman ORDER BY created_epoch DESC")
@@ -113,4 +122,7 @@ interface ClassMuDao {
 
     @Query("UPDATE detail_broadcast SET reaction = NULL WHERE id_pengumuman = :broadcastId AND reaction IS NOT NULL")
     suspend fun clearAllReactionsForBroadcast(broadcastId: String)
+
+    @Query("DELETE FROM detail_broadcast")
+    suspend fun deleteAllReadReceipts()
 }

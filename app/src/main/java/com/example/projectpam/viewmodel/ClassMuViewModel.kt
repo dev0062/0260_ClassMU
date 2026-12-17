@@ -3,6 +3,7 @@ package com.example.projectpam.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.projectpam.R
+import com.example.projectpam.api.UnauthorizedSseException
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
@@ -97,6 +98,10 @@ class ClassMuViewModel(
                             streamCompletedNormally = true
                         } catch (cancelled: CancellationException) {
                             throw cancelled
+                        } catch (_: UnauthorizedSseException) {
+                            val current = _uiState.value
+                            useCases.logout(current.authToken, current.courses)
+                            break
                         } catch (_: Exception) {
                             // Abaikan sementara jika SSE terputus; coba ulang di iterasi berikutnya
                         }
@@ -131,8 +136,9 @@ class ClassMuViewModel(
     }
 
     fun logout() {
+        val state = _uiState.value
         viewModelScope.launch {
-            useCases.logout()
+            useCases.logout(state.authToken, state.courses)
         }
     }
 

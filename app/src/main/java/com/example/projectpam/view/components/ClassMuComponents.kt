@@ -83,6 +83,7 @@ import com.example.projectpam.view.theme.WarningAmberBg
 import com.example.projectpam.view.theme.WarningAmberOnBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
 import java.net.URL
 
 @Composable
@@ -515,7 +516,15 @@ fun AttachmentImagePreview(
                 }
 
                 if (isRemote) {
-                    val bytes = URL(resolvedUrl).openStream().use { it.readBytes() }
+                    val conn = (URL(resolvedUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 5_000
+                        readTimeout = 8_000
+                    }
+                    val bytes = try {
+                        conn.inputStream.use { it.readBytes() }
+                    } finally {
+                        conn.disconnect()
+                    }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                     val maxDim = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
                     var sampleSize = 1

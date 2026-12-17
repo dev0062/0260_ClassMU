@@ -43,6 +43,11 @@ interface ServiceApiClassMu {
         @Body request: FcmTokenRequest
     ): Response<Unit>
 
+    @DELETE("auth/fcm-token")
+    suspend fun clearFcmToken(
+        @Header("Authorization") bearerToken: String
+    ): Response<Unit>
+
     // Manajemen User oleh Admin (REQ-ADM-1..5)
     @GET("users")
     suspend fun getUsers(@Header("Authorization") bearerToken: String): List<UserDto>

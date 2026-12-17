@@ -82,6 +82,9 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             },
             fcmSyncHandler = { user, courses, bearerToken ->
                 FcmRegistrationHelper.syncForUser(apiService, user, courses, bearerToken)
+            },
+            fcmClearHandler = { courses, bearerToken ->
+                FcmRegistrationHelper.clearForUser(apiService, courses, bearerToken)
             }
         )
     }
@@ -104,7 +107,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         ClassMuUseCases(
             // Auth & Session (REQ-AUTH-1..5)
             login = LoginUseCase(classMuRepository, sessionRepository),
-            logout = LogoutUseCase(sessionRepository),
+            logout = LogoutUseCase(sessionRepository, classMuRepository),
             manageOnboarding = ManageOnboardingUseCase(sessionRepository),
             observeSession = ObserveSessionUseCase(sessionRepository),
             // Shared Reactive Data

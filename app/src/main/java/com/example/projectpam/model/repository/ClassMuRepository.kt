@@ -88,4 +88,9 @@ interface ClassMuRepository {
         emoji: String,
         bearerToken: String? = null
     )
+
+    suspend fun clearLocalSessionData(
+        bearerToken: String? = null,
+        courses: List<CourseInfo> = emptyList()
+    ) = Unit
 }

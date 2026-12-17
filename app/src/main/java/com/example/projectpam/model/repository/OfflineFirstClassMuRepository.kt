@@ -39,7 +39,8 @@ class OfflineFirstClassMuRepository(
     private val dao: ClassMuDao,
     private val apiService: ServiceApiClassMu,
     private val uploadImageHandler: (suspend (uriString: String, bearerToken: String) -> String?)? = null,
-    private val fcmSyncHandler: (suspend (user: UserModel, courses: List<CourseInfo>, bearerToken: String) -> Unit)? = null
+    private val fcmSyncHandler: (suspend (user: UserModel, courses: List<CourseInfo>, bearerToken: String) -> Unit)? = null,
+    private val fcmClearHandler: (suspend (courses: List<CourseInfo>, bearerToken: String?) -> Unit)? = null
 ) : ClassMuRepository {
 
     override fun observeUsers(): Flow<List<UserModel>> =
@@ -96,8 +97,9 @@ class OfflineFirstClassMuRepository(
             if (!remoteSuccess.user.isActive) {
                 return AuthResult.AccountInactive
             }
-            val domainUser = remoteSuccess.user.toDomain(localPassword = cleanPass)
-            dao.insertUser(remoteSuccess.user.toEntity(localPassword = cleanPass))
+            val hashedOffline = ClassMuUtils.hashOfflinePassword(remoteSuccess.user.idUser, cleanPass)
+            val domainUser = remoteSuccess.user.toDomain(localPassword = hashedOffline)
+            dao.insertUser(remoteSuccess.user.toEntity(localPassword = hashedOffline))
             syncAfterLogin(domainUser, remoteSuccess.token)
             return AuthResult.Success(
                 user = domainUser,
@@ -118,7 +120,7 @@ class OfflineFirstClassMuRepository(
         }
 
         val entity = dao.findUserByIdentifier(cleanId) ?: return AuthResult.InvalidCredentials
-        if (entity.passwordHash != cleanPass) {
+        if (!ClassMuUtils.verifyOfflinePassword(entity.passwordHash, entity.idUser, cleanPass)) {
             return AuthResult.InvalidCredentials
         }
         if (!entity.isActive) {
@@ -126,6 +128,20 @@ class OfflineFirstClassMuRepository(
         }
 
         return AuthResult.Success(user = entity.toDomain(), token = "")
+    }
+
+    override suspend fun clearLocalSessionData(
+        bearerToken: String?,
+        courses: List<CourseInfo>
+    ) {
+        runCatching {
+            fcmClearHandler?.invoke(courses, bearerToken)
+        }
+        dao.deleteAllReadReceipts()
+        dao.deleteAllBroadcasts()
+        dao.deleteAllKrs()
+        dao.deleteAllCourses()
+        dao.deleteAllUsers()
     }
 
     private suspend fun syncAfterLogin(user: UserModel, bearerToken: String) {
@@ -143,6 +159,7 @@ class OfflineFirstClassMuRepository(
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
                     val remoteCourses = apiService.getCourses(authHeader)
                     val mappedCourseEntities = remoteCourses.map { it.toEntity() }
+                    dao.deleteAllCourses()
                     if (mappedCourseEntities.isNotEmpty()) {
                         dao.insertCourses(mappedCourseEntities)
                     }
@@ -242,22 +259,28 @@ class OfflineFirstClassMuRepository(
             }
             val remoteCreated = remoteAttempt.getOrNull()
             if (remoteCreated != null) {
-                dao.insertUser(remoteCreated.toEntity(localPassword = password))
-                return UserSaveResult.Success(remoteCreated.toDomain(localPassword = password))
+                val hashedOffline = ClassMuUtils.hashOfflinePassword(remoteCreated.idUser, password)
+                dao.insertUser(remoteCreated.toEntity(localPassword = hashedOffline))
+                return UserSaveResult.Success(remoteCreated.toDomain(localPassword = hashedOffline))
             }
             val err = remoteAttempt.exceptionOrNull()
-            if (err is HttpException && err.code() == 409) {
-                return UserSaveResult.DuplicateIdentifier
+            if (err is HttpException) {
+                return when (err.code()) {
+                    409 -> UserSaveResult.DuplicateIdentifier
+                    else -> UserSaveResult.InvalidInput
+                }
             }
         }
 
         val now = ClassMuUtils.currentWibTimestamp()
+        val tempId = "u-${UUID.randomUUID().toString().take(6)}"
+        val hashedOffline = ClassMuUtils.hashOfflinePassword(tempId, password)
         val newUser = UserModel(
-            id = "u-${UUID.randomUUID().toString().take(6)}",
+            id = tempId,
             nomorInduk = nomorInduk.trim(),
             nama = nama.trim(),
             email = email.trim(),
-            password = password,
+            password = hashedOffline,
             role = role,
             prodi = prodi.trim(),
             isActive = isActive,
@@ -307,8 +330,11 @@ class OfflineFirstClassMuRepository(
                 return UserSaveResult.Success(remoteUpdated.toDomain(localPassword = existingPass))
             }
             val err = remoteAttempt.exceptionOrNull()
-            if (err is HttpException && err.code() == 409) {
-                return UserSaveResult.DuplicateIdentifier
+            if (err is HttpException) {
+                return when (err.code()) {
+                    409 -> UserSaveResult.DuplicateIdentifier
+                    else -> UserSaveResult.InvalidInput
+                }
             }
         }
 
@@ -329,21 +355,24 @@ class OfflineFirstClassMuRepository(
     override suspend fun toggleUserActive(userId: String, bearerToken: String?): UserModel? {
         val existing = dao.getUserById(userId) ?: return null
         val nextActive = !existing.isActive
-        val updated = existing.copy(
-            isActive = nextActive,
-            updatedAt = ClassMuUtils.currentWibTimestamp()
-        )
-        dao.updateUser(updated)
 
         if (!bearerToken.isNullOrBlank()) {
-            runCatching {
+            val remoteUser = runCatching {
                 apiService.toggleUserStatus(
                     bearerToken = "Bearer $bearerToken",
                     userId = userId,
                     request = ToggleUserStatusRequest(isActive = nextActive)
                 )
-            }
+            }.getOrNull() ?: return null
+            dao.insertUser(remoteUser.toEntity(localPassword = existing.passwordHash))
+            return remoteUser.toDomain(localPassword = existing.passwordHash)
         }
+
+        val updated = existing.copy(
+            isActive = nextActive,
+            updatedAt = ClassMuUtils.currentWibTimestamp()
+        )
+        dao.updateUser(updated)
         return updated.toDomain()
     }
 
@@ -353,21 +382,25 @@ class OfflineFirstClassMuRepository(
         bearerToken: String?
     ): Boolean {
         val existing = dao.getUserById(userId) ?: return false
-        dao.updateUser(
-            existing.copy(
-                passwordHash = newPassword,
-                updatedAt = ClassMuUtils.currentWibTimestamp()
-            )
-        )
         if (!bearerToken.isNullOrBlank()) {
-            runCatching {
+            val response = runCatching {
                 apiService.resetUserPassword(
                     bearerToken = "Bearer $bearerToken",
                     userId = userId,
                     request = ResetPasswordRequest(newPassword = newPassword)
                 )
+            }.getOrNull() ?: return false
+            if (!response.isSuccessful) {
+                return false
             }
         }
+        val hashedOffline = ClassMuUtils.hashOfflinePassword(existing.idUser, newPassword)
+        dao.updateUser(
+            existing.copy(
+                passwordHash = hashedOffline,
+                updatedAt = ClassMuUtils.currentWibTimestamp()
+            )
+        )
         return true
     }
 
@@ -379,8 +412,8 @@ class OfflineFirstClassMuRepository(
         if (!bearerToken.isNullOrBlank()) {
             val response = runCatching {
                 apiService.deleteUser("Bearer $bearerToken", userId)
-            }.getOrNull()
-            if (response != null && !response.isSuccessful) {
+            }.getOrNull() ?: return
+            if (!response.isSuccessful) {
                 return
             }
         }

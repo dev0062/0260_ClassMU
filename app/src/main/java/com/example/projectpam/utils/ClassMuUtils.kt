@@ -1,6 +1,7 @@
 package com.example.projectpam.utils
 
 import com.example.projectpam.model.domain.UserRole
+import java.security.MessageDigest
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -64,6 +65,28 @@ object ClassMuUtils {
             UserRole.ADMIN -> adminEmailRegex.matches(trimmed)
             UserRole.DOSEN -> dosenEmailRegex.matches(trimmed)
             UserRole.MAHASISWA -> mhsEmailRegex.matches(trimmed)
+        }
+    }
+
+    /**
+     * Menghasilkan digest SHA-256 dengan salt userId untuk cache autentikasi offline Room
+     * agar kata sandi pengguna tidak pernah disimpan dalam bentuk plaintext di SQLite.
+     */
+    fun hashOfflinePassword(userId: String, rawPassword: String): String {
+        val clean = rawPassword.trim()
+        if (clean.isEmpty()) return ""
+        val material = "ClassMU::OfflineAuth::${userId.trim().lowercase()}::$clean"
+        val digest = MessageDigest.getInstance("SHA-256").digest(material.toByteArray(Charsets.UTF_8))
+        return "sha256:" + digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun verifyOfflinePassword(storedHash: String, userId: String, rawPassword: String): Boolean {
+        if (storedHash.isBlank()) return false
+        val clean = rawPassword.trim()
+        return if (storedHash.startsWith("sha256:")) {
+            storedHash == hashOfflinePassword(userId, clean)
+        } else {
+            storedHash == clean
         }
     }
 }
