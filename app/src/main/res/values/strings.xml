@@ -52,16 +52,16 @@
 
     <!-- Login Screen (REQ-AUTH-1..4) -->
     <string name="login_title">Masuk ke ClassMU</string>
-    <string name="login_subtitle">Gunakan NIM, NIDN, atau Username yang terdaftar untuk mengakses informasi perkuliahan.</string>
-    <string name="login_identifier_label">NIM / NIDN / Username</string>
-    <string name="login_identifier_placeholder">Masukkan NIM, NIDN, atau Username</string>
+    <string name="login_subtitle">Gunakan akun email kampus UMY yang terdaftar untuk mengakses informasi perkuliahan.</string>
+    <string name="login_identifier_label">Email Kampus</string>
+    <string name="login_identifier_placeholder">Contoh: nama.ft24@mail.umy.ac.id</string>
     <string name="login_password_label">Kata Sandi</string>
     <string name="login_password_placeholder">Masukkan kata sandi</string>
     <string name="login_show_password">Tampilkan kata sandi</string>
     <string name="login_hide_password">Sembunyikan kata sandi</string>
     <string name="login_button">Masuk</string>
-    <string name="login_error_required">Username dan Password wajib diisi</string>
-    <string name="login_error_invalid">NIM/NIDN atau password salah</string>
+    <string name="login_error_required">Email dan Kata Sandi wajib diisi</string>
+    <string name="login_error_invalid">Email atau kata sandi salah</string>
     <string name="login_error_inactive">Akun Anda dinonaktifkan, hubungi Admin.</string>
     <string name="login_error_server_unreachable">Tidak dapat terhubung ke server API. Pastikan server berjalan dan alamat URL sesuai.</string>
     <string name="login_open_onboarding">Lihat panduan singkat aplikasi</string>
@@ -210,10 +210,10 @@
     <string name="user_form_name_placeholder">Nama lengkap pengguna</string>
     <string name="user_form_id_nim">NIM</string>
     <string name="user_form_id_nidn">NIDN</string>
-    <string name="user_form_id_admin">ID</string>
+    <string name="user_form_id_admin">NIK</string>
     <string name="user_form_id_placeholder">Masukkan %1$s</string>
-    <string name="user_form_email_label">Email Kampus</string>
-    <string name="user_form_email_placeholder">Masukkan alamat email kampus</string>
+    <string name="user_form_email_label">Email Kampus UMY</string>
+    <string name="user_form_email_placeholder">Contoh: nama@mail.umy.ac.id</string>
     <string name="user_form_password_label">Kata Sandi Awal</string>
     <string name="user_form_password_placeholder">Minimal 6 karakter</string>
     <string name="user_form_prodi_label">Program Studi / Unit</string>
@@ -225,7 +225,7 @@
     <string name="user_form_error_id_empty">Nomor induk wajib diisi.</string>
     <string name="user_form_error_id_duplicate">NIM/NIDN/ID sudah terdaftar pada akun lain.</string>
     <string name="user_form_error_email_empty">Email wajib diisi.</string>
-    <string name="user_form_error_email_invalid">Format email tidak valid.</string>
+    <string name="user_form_error_email_invalid">Format email kampus UMY tidak valid.</string>
     <string name="user_form_error_email_duplicate">Email sudah terdaftar pada akun lain.</string>
     <string name="user_form_error_password">Password awal minimal 6 karakter.</string>
 </resources>

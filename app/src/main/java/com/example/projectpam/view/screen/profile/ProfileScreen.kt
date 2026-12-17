@@ -289,8 +289,13 @@ fun ProfileScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            val courseMeta = listOf(
+                                course.kode,
+                                if (course.semester.isNotBlank()) "Semester ${course.semester}" else "",
+                                if (course.kelas.isNotBlank()) "Kelas ${course.kelas}" else ""
+                            ).filter { it.isNotBlank() }.joinToString(" · ")
                             Text(
-                                text = "${course.kode} · ${course.kelas} · ${course.jadwal}",
+                                text = courseMeta,
                                 style = MonoSmallTextStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

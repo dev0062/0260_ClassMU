@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class LoginRequest(
-    @SerialName("nomor_induk") val nomorInduk: String,
+    @SerialName("email") val email: String,
     val password: String
 )
 
@@ -52,6 +52,11 @@ data class UpdateUserRequest(
 @Serializable
 data class ResetPasswordRequest(
     @SerialName("new_password") val newPassword: String
+)
+
+@Serializable
+data class ToggleUserStatusRequest(
+    @SerialName("is_active") val isActive: Boolean
 )
 
 @Serializable

@@ -10,6 +10,7 @@ import com.example.projectpam.api.dto.LoginResponse
 import com.example.projectpam.api.dto.ReactionRequest
 import com.example.projectpam.api.dto.ReactionResponse
 import com.example.projectpam.api.dto.ResetPasswordRequest
+import com.example.projectpam.api.dto.ToggleUserStatusRequest
 import com.example.projectpam.api.dto.UpdateUserRequest
 import com.example.projectpam.api.dto.UploadResponse
 import com.example.projectpam.api.dto.UserDto
@@ -20,6 +21,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
@@ -56,6 +58,13 @@ interface ServiceApiClassMu {
         @Header("Authorization") bearerToken: String,
         @Path("id") userId: String,
         @Body request: UpdateUserRequest
+    ): UserDto
+
+    @PATCH("users/{id}/status")
+    suspend fun toggleUserStatus(
+        @Header("Authorization") bearerToken: String,
+        @Path("id") userId: String,
+        @Body request: ToggleUserStatusRequest
     ): UserDto
 
     @POST("users/{id}/reset-password")

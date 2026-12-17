@@ -1,9 +1,5 @@
 package com.example.projectpam.view.screen.mahasiswa
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,16 +28,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.projectpam.R
 import com.example.projectpam.model.domain.BroadcastMessage
-import com.example.projectpam.model.domain.BroadcastReactions
 import com.example.projectpam.view.components.AttachmentImagePreview
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.EditedTag
@@ -61,13 +54,10 @@ import com.example.projectpam.view.theme.SuccessGreenOnBg
 fun BroadcastDetailScreen(
     message: BroadcastMessage,
     currentUserId: String,
-    canReact: Boolean = true,
+    canReact: Boolean = false,
     onToggleReaction: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
-    val selectedEmoji = message.reactionFor(currentUserId)
-    val reactionCounts = message.reactionCounts
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -157,7 +147,11 @@ fun BroadcastDetailScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        text = "${message.namaMatkul} (${message.kelas})",
+                        text = if (message.kelas.isNotBlank()) {
+                            "${message.namaMatkul} (${message.kelas})"
+                        } else {
+                            message.namaMatkul
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -257,92 +251,6 @@ fun BroadcastDetailScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                    }
-                }
-            }
-
-            // Minimalist 1-Choice Emoji Reaction Bar
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(R.string.detail_reactions_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.label_reactions_count, message.totalReactions),
-                            style = MonoSmallTextStyle,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        BroadcastReactions.SUPPORTED.forEach { emoji ->
-                            val isSelected = selectedEmoji == emoji
-                            val count = reactionCounts[emoji] ?: 0
-                            val bgColor by animateColorAsState(
-                                targetValue = if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                                animationSpec = tween(durationMillis = 160),
-                                label = "reactionBg"
-                            )
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .then(
-                                        if (canReact) {
-                                            Modifier.clickable { onToggleReaction(emoji) }
-                                        } else {
-                                            Modifier
-                                        }
-                                    ),
-                                shape = RoundedCornerShape(14.dp),
-                                color = bgColor,
-                                border = if (isSelected) {
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
-                                } else {
-                                    null
-                                }
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(text = emoji, fontSize = 15.sp)
-                                    Text(
-                                        text = count.toString(),
-                                        style = MonoSmallTextStyle,
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
-                                    )
-                                }
-                            }
                         }
                     }
                 }

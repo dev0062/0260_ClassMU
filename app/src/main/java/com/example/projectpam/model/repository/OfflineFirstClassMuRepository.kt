@@ -11,6 +11,7 @@ import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.ReactionRequest
 import com.example.projectpam.api.dto.ResetPasswordRequest
+import com.example.projectpam.api.dto.ToggleUserStatusRequest
 import com.example.projectpam.api.service.ServiceApiClassMu
 import com.example.projectpam.api.dto.UpdateUserRequest
 import com.example.projectpam.model.domain.AuthResult
@@ -85,10 +86,10 @@ class OfflineFirstClassMuRepository(
             return AuthResult.EmptyFields
         }
 
-        // Autentikasi utama ke Backend REST API PostgreSQL;
+        // Autentikasi utama by Email UMY ke Backend REST API PostgreSQL (View v_ringkasan_user);
         // bila server tidak terjangkau (offline), fallback ke cache lokal Room (SRS 5.4).
         val remoteAttempt = runCatching {
-            apiService.login(LoginRequest(nomorInduk = cleanId, password = cleanPass))
+            apiService.login(LoginRequest(email = cleanId, password = cleanPass))
         }
         val remoteSuccess = remoteAttempt.getOrNull()
         if (remoteSuccess != null) {
@@ -333,17 +334,10 @@ class OfflineFirstClassMuRepository(
 
         if (!bearerToken.isNullOrBlank()) {
             runCatching {
-                apiService.updateUser(
+                apiService.toggleUserStatus(
                     bearerToken = "Bearer $bearerToken",
                     userId = userId,
-                    request = UpdateUserRequest(
-                        nomorInduk = updated.nomorInduk,
-                        namaLengkap = updated.namaLengkap,
-                        email = updated.email,
-                        role = updated.role,
-                        prodi = updated.prodi,
-                        isActive = nextActive
-                    )
+                    request = ToggleUserStatusRequest(isActive = nextActive)
                 )
             }
         }
@@ -375,12 +369,19 @@ class OfflineFirstClassMuRepository(
     }
 
     override suspend fun deleteUser(userId: String, bearerToken: String?) {
-        dao.deleteUserById(userId)
+        val existing = dao.getUserById(userId)
+        if (existing?.role == UserRole.MAHASISWA.name) {
+            return
+        }
         if (!bearerToken.isNullOrBlank()) {
-            runCatching {
+            val response = runCatching {
                 apiService.deleteUser("Bearer $bearerToken", userId)
+            }.getOrNull()
+            if (response != null && !response.isSuccessful) {
+                return
             }
         }
+        dao.deleteUserById(userId)
     }
 
     override suspend fun createBroadcast(

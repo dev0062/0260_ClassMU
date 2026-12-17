@@ -316,8 +316,6 @@ fun BroadcastCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val nonZeroReactions = message.reactionCounts.filterValues { it > 0 }
-
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -421,23 +419,6 @@ fun BroadcastCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (nonZeroReactions.isNotEmpty()) {
-                        val summary = nonZeroReactions.entries
-                            .take(2)
-                            .joinToString(" ") { "${it.key}${it.value}" }
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = summary,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
                     if (message.hasAttachment) {
                         Icon(
                             imageVector = Icons.Outlined.Image,

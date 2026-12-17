@@ -279,8 +279,13 @@ fun CreateBroadcastScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = selectedCourse?.let { "${it.nama} (${it.kelas})" }
-                                    ?: stringResource(R.string.broadcast_form_error_course),
+                                text = selectedCourse?.let {
+                                    when {
+                                        it.kelas.isNotBlank() -> "${it.nama} (${it.kelas})"
+                                        it.semester.isNotBlank() -> "${it.nama} (Sem ${it.semester})"
+                                        else -> it.nama
+                                    }
+                                } ?: stringResource(R.string.broadcast_form_error_course),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (selectedCourse != null) {
                                     MaterialTheme.colorScheme.onSurface
@@ -305,8 +310,13 @@ fun CreateBroadcastScreen(
                         onDismissRequest = { courseDropdownExpanded = false }
                     ) {
                         taughtCourses.forEach { course ->
+                            val courseLabel = when {
+                                course.kelas.isNotBlank() -> "${course.nama} (${course.kelas})"
+                                course.semester.isNotBlank() -> "${course.nama} (Sem ${course.semester})"
+                                else -> course.nama
+                            }
                             DropdownMenuItem(
-                                text = { Text("${course.nama} (${course.kelas})") },
+                                text = { Text(courseLabel) },
                                 onClick = {
                                     selectedCourse = course
                                     courseDropdownExpanded = false

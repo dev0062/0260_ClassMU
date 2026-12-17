@@ -413,7 +413,6 @@ private fun DosenHistoryCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val nonZeroReactions = message.reactionCounts.filterValues { it > 0 }
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -543,23 +542,6 @@ private fun DosenHistoryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (nonZeroReactions.isNotEmpty()) {
-                        val summary = nonZeroReactions.entries
-                            .take(2)
-                            .joinToString(" ") { "${it.key}${it.value}" }
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "$summary · ${message.totalReactions}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-
                     if (message.hasAttachment) {
                         Icon(
                             imageVector = Icons.Outlined.Image,

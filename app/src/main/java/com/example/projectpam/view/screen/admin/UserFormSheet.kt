@@ -113,7 +113,7 @@ fun UserFormSheet(
         idErrorRes = if (nomorInduk.isBlank()) R.string.user_form_error_id_empty else null
         emailErrorRes = when {
             email.isBlank() -> R.string.user_form_error_email_empty
-            !ClassMuUtils.isValidEmail(email) -> R.string.user_form_error_email_invalid
+            !ClassMuUtils.isValidUmyEmail(role, email) -> R.string.user_form_error_email_invalid
             else -> null
         }
         passwordErrorRes = if (isAddMode && password.trim().length < ClassMuUtils.MIN_PASSWORD_LENGTH) {

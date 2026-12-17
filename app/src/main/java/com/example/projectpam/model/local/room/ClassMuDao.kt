@@ -22,10 +22,7 @@ interface ClassMuDao {
     @Query("SELECT * FROM users WHERE id_user = :id LIMIT 1")
     suspend fun getUserById(id: String): UserEntity?
 
-    @Query(
-        "SELECT * FROM users WHERE LOWER(nomor_induk) = LOWER(:identifier) " +
-            "OR LOWER(email) = LOWER(:identifier) OR LOWER(nama_lengkap) = LOWER(:identifier) LIMIT 1"
-    )
+    @Query("SELECT * FROM users WHERE LOWER(email) = LOWER(:identifier) LIMIT 1")
     suspend fun findUserByIdentifier(identifier: String): UserEntity?
 
     @Query("SELECT COUNT(*) FROM users WHERE LOWER(nomor_induk) = LOWER(:nomorInduk) AND id_user != :excludeId")
