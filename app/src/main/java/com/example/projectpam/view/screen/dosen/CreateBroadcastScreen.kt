@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -98,12 +99,21 @@ fun CreateBroadcastScreen(
     val context = LocalContext.current
     val isEditMode = editingMessage != null
 
-    var selectedCourse by remember(taughtCourses, editingMessage) {
+    val sortedCourses = remember(taughtCourses) {
+        taughtCourses.sortedWith(
+            compareBy<CourseInfo>(
+                { it.semester.toIntOrNull() ?: 99 },
+                { it.kode }
+            )
+        )
+    }
+
+    var selectedCourse by remember(sortedCourses, editingMessage) {
         mutableStateOf(
             if (editingMessage != null) {
-                taughtCourses.firstOrNull { it.idMk == editingMessage.idMk } ?: taughtCourses.firstOrNull()
+                sortedCourses.firstOrNull { it.idMk == editingMessage.idMk } ?: sortedCourses.firstOrNull()
             } else {
-                taughtCourses.firstOrNull()
+                sortedCourses.firstOrNull()
             }
         )
     }
@@ -112,13 +122,12 @@ fun CreateBroadcastScreen(
         mutableStateOf(editingMessage?.kelas?.trim()?.uppercase()?.ifBlank { "ALL" } ?: "ALL")
     }
     val availableClasses = remember(selectedCourse) {
-        val parsed = selectedCourse?.kelas.orEmpty()
+        val defaultClasses = listOf("A", "B", "C", "D", "E", "F")
+        val fromKrs = selectedCourse?.kelas.orEmpty()
             .split(",")
             .map { it.trim().uppercase() }
             .filter { it.isNotBlank() && it != "ALL" }
-            .distinct()
-        val classList = if (parsed.isNotEmpty()) parsed else listOf("A", "B", "C")
-        listOf("ALL") + classList
+        listOf("ALL") + (defaultClasses + fromKrs).distinct()
     }
     var selectedCategory by remember(editingMessage) {
         mutableStateOf(editingMessage?.kategori ?: BroadcastCategory.JADWAL)
@@ -281,7 +290,7 @@ fun CreateBroadcastScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .clickable(enabled = taughtCourses.isNotEmpty()) {
+                            .clickable(enabled = sortedCourses.isNotEmpty()) {
                                 courseDropdownExpanded = true
                             },
                         shape = RoundedCornerShape(14.dp),
@@ -323,9 +332,10 @@ fun CreateBroadcastScreen(
 
                     DropdownMenu(
                         expanded = courseDropdownExpanded,
-                        onDismissRequest = { courseDropdownExpanded = false }
+                        onDismissRequest = { courseDropdownExpanded = false },
+                        modifier = Modifier.heightIn(max = 360.dp)
                     ) {
-                        taughtCourses.forEach { course ->
+                        sortedCourses.forEach { course ->
                             val courseLabel = if (course.semester.isNotBlank()) {
                                 "${course.kode} · ${course.nama} (Sem ${course.semester})"
                             } else {
@@ -335,10 +345,12 @@ fun CreateBroadcastScreen(
                                 text = { Text(courseLabel) },
                                 onClick = {
                                     selectedCourse = course
-                                    val nextClasses = course.kelas
+                                    val defaultClasses = listOf("A", "B", "C", "D", "E", "F")
+                                    val fromKrs = course.kelas
                                         .split(",")
                                         .map { it.trim().uppercase() }
                                         .filter { it.isNotBlank() && it != "ALL" }
+                                    val nextClasses = (defaultClasses + fromKrs).distinct()
                                     if (selectedKelas != "ALL" && selectedKelas !in nextClasses) {
                                         selectedKelas = "ALL"
                                     }
