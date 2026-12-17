@@ -92,7 +92,6 @@ fun UserFormSheet(
     var nomorInduk by remember(initialUser) { mutableStateOf(initialUser?.nomorInduk ?: "") }
     var email by remember(initialUser) { mutableStateOf(initialUser?.email ?: "") }
     var password by remember(initialUser) { mutableStateOf("") }
-    var prodi by remember(initialUser) { mutableStateOf(initialUser?.prodi ?: "") }
     var isActive by remember(initialUser) { mutableStateOf(initialUser?.isActive ?: true) }
 
     var nameErrorRes by remember { mutableStateOf<Int?>(null) }
@@ -126,12 +125,12 @@ fun UserFormSheet(
             return
         }
 
-        val cleanProdi = prodi.trim()
+        val defaultProdi = initialUser?.prodi.orEmpty()
         coroutineScope.launch {
             val result = if (isAddMode) {
-                onSubmitAdd(nama, nomorInduk, email, password.trim(), role, cleanProdi, isActive)
+                onSubmitAdd(nama, nomorInduk, email, password.trim(), role, defaultProdi, isActive)
             } else {
-                onSubmitEdit(initialUser.id, nama, nomorInduk, email, role, cleanProdi, isActive)
+                onSubmitEdit(initialUser.id, nama, nomorInduk, email, role, defaultProdi, isActive)
             }
 
             when (result) {
@@ -264,13 +263,6 @@ fun UserFormSheet(
                         errorText = passwordErrorRes?.let { stringResource(it) }
                     )
                 }
-
-                FormField(
-                    label = stringResource(R.string.user_form_prodi_label),
-                    value = prodi,
-                    onValueChange = { prodi = it },
-                    placeholder = stringResource(R.string.user_form_prodi_placeholder)
-                )
 
                 Row(
                     modifier = Modifier

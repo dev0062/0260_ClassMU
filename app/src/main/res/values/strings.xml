@@ -73,7 +73,6 @@
     <string name="profile_section_identity">Informasi Akun</string>
     <string name="profile_field_id">Nomor Induk</string>
     <string name="profile_field_email">Email</string>
-    <string name="profile_field_prodi">Program Studi / Unit</string>
     <string name="profile_field_status">Status Akun</string>
     <string name="profile_field_fcm">Notifikasi Push (FCM)</string>
     <string name="profile_field_cache">Cache Offline Lokal</string>
@@ -244,8 +243,6 @@
     <string name="user_form_email_placeholder">Contoh: nama@mail.umy.ac.id</string>
     <string name="user_form_password_label">Kata Sandi Awal</string>
     <string name="user_form_password_placeholder">Min. 8 karakter (huruf besar, kecil, angka)</string>
-    <string name="user_form_prodi_label">Program Studi / Unit</string>
-    <string name="user_form_prodi_placeholder">Masukkan program studi atau unit</string>
     <string name="user_form_status_title">Status Akun</string>
     <string name="user_form_status_subtitle">Akun nonaktif tidak dapat masuk ke aplikasi.</string>
     <string name="user_form_submit_add">Simpan Data User</string>
