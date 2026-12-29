@@ -13,10 +13,12 @@ object ClassMuUtils {
     const val MAX_BROADCAST_TITLE_LENGTH = 100
     const val MAX_BROADCAST_BODY_LENGTH = 1000
     const val MIN_PASSWORD_LENGTH = 8
+    const val MAX_FULL_NAME_LENGTH = 50
     const val MAX_NIK_LENGTH = 16
     const val MAX_NIDN_LENGTH = 10
     const val MAX_NIM_LENGTH = 11
 
+    private val fullNameRegex = Regex("^[\\p{L}][\\p{L}\\s.,'’-]{1,49}$")
     private val adminEmailRegex = Regex("^[A-Za-z0-9._%+-]+@(mail\\.)?umy\\.ac\\.id$", RegexOption.IGNORE_CASE)
     private val dosenEmailRegex = Regex("^[A-Za-z0-9._%+-]+@mail\\.umy\\.ac\\.id$", RegexOption.IGNORE_CASE)
     private val mhsEmailRegex = Regex("^[A-Za-z0-9._%+-]+\\.[A-Za-z]+\\d{2}@mail\\.umy\\.ac\\.id$", RegexOption.IGNORE_CASE)
@@ -46,6 +48,25 @@ object ClassMuUtils {
         return instant?.toEpochMilli() ?: fallback
     }
 
+    fun isValidFullName(name: String): Boolean {
+        val clean = name.trim()
+        return clean.length in 2..MAX_FULL_NAME_LENGTH &&
+            clean.none { it.isDigit() } &&
+            fullNameRegex.matches(clean) &&
+            clean.count { it.isLetter() } >= 2
+    }
+
+    fun expectedNomorIndukLength(role: UserRole): Int = when (role) {
+        UserRole.ADMIN -> MAX_NIK_LENGTH
+        UserRole.DOSEN -> MAX_NIDN_LENGTH
+        UserRole.MAHASISWA -> MAX_NIM_LENGTH
+    }
+
+    fun isValidNomorInduk(role: UserRole, nomorInduk: String): Boolean {
+        val clean = nomorInduk.trim()
+        return clean.length == expectedNomorIndukLength(role) && clean.all { it.isDigit() }
+    }
+
     fun isValidEmail(email: String): Boolean {
         val trimmed = email.trim()
         return trimmed.contains("@") && trimmed.substringAfter("@").contains(".")
@@ -57,6 +78,10 @@ object ClassMuUtils {
             trimmed.any { it.isLowerCase() } &&
             trimmed.any { it.isUpperCase() } &&
             trimmed.any { it.isDigit() }
+    }
+
+    fun isValidAnyUmyEmail(email: String): Boolean {
+        return adminEmailRegex.matches(email.trim())
     }
 
     fun isValidUmyEmail(role: UserRole, email: String): Boolean {

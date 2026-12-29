@@ -100,6 +100,8 @@ fun DosenHomeScreen(
     onCreateBroadcastClick: () -> Unit,
     onEditBroadcastClick: (BroadcastMessage) -> Unit,
     onDeleteBroadcast: (String) -> Unit,
+    notificationsEnabled: Boolean = true,
+    onToggleNotifications: (Boolean) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -263,6 +265,8 @@ fun DosenHomeScreen(
                     user = currentUser,
                     relatedCourses = taughtCourses,
                     isOffline = isOffline,
+                    notificationsEnabled = notificationsEnabled,
+                    onToggleNotifications = onToggleNotifications,
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )

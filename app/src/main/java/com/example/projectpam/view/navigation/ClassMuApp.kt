@@ -7,7 +7,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,6 +111,15 @@ fun HostNavigasi(
         }
     }
 
+    LaunchedEffect(uiState.isReady, uiState.hasCompletedOnboarding, uiState.currentUser?.id) {
+        if (uiState.isReady && uiState.hasCompletedOnboarding && uiState.currentUser == null) {
+            val currentRoute = navController.currentBackStackEntry?.destination?.route
+            if (currentRoute != DestinasiLogin.route && currentRoute != DestinasiOnboarding.route) {
+                navigateRoot(DestinasiLogin.route)
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -141,19 +152,27 @@ fun HostNavigasi(
         }
 
         composable(DestinasiLogin.route) {
-            LoginScreen(
-                onLogin = { identifier, password ->
-                    val result = viewModel.login(identifier, password)
-                    if (result is AuthResult.Success) {
-                        navigateRoot(routeForRole(result.user.role))
+            Box(modifier = Modifier.fillMaxSize()) {
+                LoginScreen(
+                    onLogin = { identifier, password ->
+                        val result = viewModel.login(identifier, password)
+                        if (result is AuthResult.Success) {
+                            navigateRoot(routeForRole(result.user.role))
+                        }
+                        result
+                    },
+                    onOpenOnboarding = {
+                        viewModel.reopenOnboarding()
+                        navController.navigate(DestinasiOnboarding.route)
                     }
-                    result
-                },
-                onOpenOnboarding = {
-                    viewModel.reopenOnboarding()
-                    navController.navigate(DestinasiOnboarding.route)
-                }
-            )
+                )
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                )
+            }
         }
 
         composable(DestinasiMahasiswa.route) {
@@ -173,6 +192,8 @@ fun HostNavigasi(
                     navController.navigate("${DestinasiDetailBroadcast.route}/${msg.id}")
                 },
                 onMarkAllRead = { viewModel.markAllBroadcastsRead() },
+                notificationsEnabled = uiState.notificationsEnabled,
+                onToggleNotifications = { viewModel.setNotificationsEnabled(it) },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)
@@ -207,6 +228,8 @@ fun HostNavigasi(
                 onDeleteBroadcast = { id ->
                     viewModel.deleteBroadcast(id)
                 },
+                notificationsEnabled = uiState.notificationsEnabled,
+                onToggleNotifications = { viewModel.setNotificationsEnabled(it) },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)
@@ -223,12 +246,13 @@ fun HostNavigasi(
             AdminHomeScreen(
                 currentUser = user,
                 users = uiState.users,
+                courses = uiState.courses,
                 isOffline = uiState.isOffline,
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = { viewModel.refreshFeed() },
                 snackbarHostState = snackbarHostState,
-                onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive ->
-                    viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive)
+                onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas ->
+                    viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas)
                 },
                 onUpdateUser = { userId, nama, nomorInduk, email, role, prodi, isActive ->
                     viewModel.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
@@ -242,6 +266,8 @@ fun HostNavigasi(
                 onDeleteUser = { userId ->
                     viewModel.deleteUser(userId)
                 },
+                notificationsEnabled = uiState.notificationsEnabled,
+                onToggleNotifications = { viewModel.setNotificationsEnabled(it) },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)

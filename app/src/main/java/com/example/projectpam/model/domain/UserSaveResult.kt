@@ -8,6 +8,7 @@ sealed interface UserSaveResult {
     data object DuplicateIdentifier : UserSaveResult
     data object DuplicateEmail : UserSaveResult
     data object InvalidInput : UserSaveResult
+    data object NetworkError : UserSaveResult
 }
 
 /**
@@ -16,5 +17,8 @@ sealed interface UserSaveResult {
 sealed interface UserDeleteResult {
     data object Success : UserDeleteResult
     data object CannotDeleteSelf : UserDeleteResult
+    data object CannotDeleteMahasiswa : UserDeleteResult
+    data object HasRelatedData : UserDeleteResult
+    data object Failed : UserDeleteResult
     data object Unauthorized : UserDeleteResult
 }

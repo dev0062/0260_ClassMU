@@ -10,6 +10,7 @@ import com.example.projectpam.model.usecase.auth.LoginUseCase
 import com.example.projectpam.model.usecase.auth.LogoutUseCase
 import com.example.projectpam.model.usecase.auth.ManageOnboardingUseCase
 import com.example.projectpam.model.usecase.auth.ObserveSessionUseCase
+import com.example.projectpam.model.usecase.auth.UpdatePushNotificationsUseCase
 import com.example.projectpam.model.usecase.dosen.CreateBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.DeleteBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.GetTaughtCoursesUseCase
@@ -35,6 +36,7 @@ data class ClassMuUseCases(
     val logout: LogoutUseCase,
     val manageOnboarding: ManageOnboardingUseCase,
     val observeSession: ObserveSessionUseCase,
+    val updatePushNotifications: UpdatePushNotificationsUseCase,
     // Shared Data Observation
     val observeData: ObserveClassMuDataUseCase,
     // Admin

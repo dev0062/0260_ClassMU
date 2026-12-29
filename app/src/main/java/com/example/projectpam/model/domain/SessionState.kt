@@ -6,5 +6,6 @@ package com.example.projectpam.model.domain
 data class SessionState(
     val hasCompletedOnboarding: Boolean = false,
     val loggedInUserId: String? = null,
-    val authToken: String? = null
+    val authToken: String? = null,
+    val notificationsEnabled: Boolean = true
 )

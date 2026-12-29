@@ -19,7 +19,9 @@ import com.example.projectpam.model.usecase.admin.ResetUserPasswordUseCase
 import com.example.projectpam.model.usecase.admin.ToggleUserStatusUseCase
 import com.example.projectpam.model.usecase.auth.LoginUseCase
 import com.example.projectpam.model.usecase.auth.LogoutUseCase
+import com.example.projectpam.model.usecase.auth.UpdatePushNotificationsUseCase
 import com.example.projectpam.model.usecase.dosen.CreateBroadcastUseCase
+import com.example.projectpam.model.usecase.dosen.DeleteBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.GetTaughtCoursesUseCase
 import com.example.projectpam.model.usecase.mahasiswa.GetEnrolledCoursesUseCase
 import com.example.projectpam.model.usecase.mahasiswa.GetMahasiswaFeedUseCase
@@ -150,6 +152,13 @@ class ClassMuDomainUseCaseTest {
         logout()
         assertNull(fakeSession.state.value.loggedInUserId)
         assertNull(fakeSession.state.value.authToken)
+
+        val updatePush = UpdatePushNotificationsUseCase(fakeSession, fakeRepo)
+        assertTrue(fakeSession.state.value.notificationsEnabled)
+        updatePush(false, mahasiswaUser, listOf(coursePam), "tok")
+        assertFalse(fakeSession.state.value.notificationsEnabled)
+        updatePush(true, mahasiswaUser, listOf(coursePam), "tok")
+        assertTrue(fakeSession.state.value.notificationsEnabled)
     }
 
     @Test
@@ -159,6 +168,14 @@ class ClassMuDomainUseCaseTest {
         assertEquals(
             UserSaveResult.InvalidInput,
             addUser("Baru", "2024001", "baru@umy.ac.id", "lemah123", UserRole.MAHASISWA, "TI", true)
+        )
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser("Rizky 123", "20240140778", "rizky.ft24@mail.umy.ac.id", "Rahasia123", UserRole.MAHASISWA, "TI", true)
+        )
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser("Rizky Pratama", "2024ABC0778", "rizky.ft24@mail.umy.ac.id", "Rahasia123", UserRole.MAHASISWA, "TI", true)
         )
         assertEquals(
             UserSaveResult.DuplicateIdentifier,
@@ -180,6 +197,8 @@ class ClassMuDomainUseCaseTest {
         assertNull(toggleStatus(adminUser, adminUser.id))
         assertEquals(UserDeleteResult.Unauthorized, deleteUser(mahasiswaUser, dosenUser.id))
         assertEquals(UserDeleteResult.Success, deleteUser(adminUser, inactiveUser.id))
+        assertEquals(UserDeleteResult.HasRelatedData, deleteUser(adminUser, dosenUser.id))
+        assertEquals(UserDeleteResult.CannotDeleteMahasiswa, deleteUser(adminUser, mahasiswaUser.id))
         assertFalse(resetPass(adminUser, dosenUser.id, "lemah123"))
         assertTrue(resetPass(adminUser, dosenUser.id, "Password123"))
     }
@@ -193,6 +212,15 @@ class ClassMuDomainUseCaseTest {
         assertEquals(
             BroadcastActionResult.UnauthorizedRole,
             createBroadcast(adminUser, coursePam, BroadcastCategory.UMUM, "Judul", "Isi")
+        )
+        assertEquals(
+            BroadcastActionResult.AccountInactive,
+            createBroadcast(dosenUser.copy(isActive = false), coursePam, BroadcastCategory.UMUM, "Judul", "Isi")
+        )
+        val deleteBroadcast = DeleteBroadcastUseCase(fakeRepo)
+        assertEquals(
+            BroadcastActionResult.AccountInactive,
+            deleteBroadcast(dosenUser.copy(isActive = false), "bc-1")
         )
         assertEquals(
             BroadcastActionResult.CourseNotTaughtByDosen,
@@ -281,6 +309,10 @@ private class FakeSessionRepository : SessionRepository {
         state.value = state.value.copy(hasCompletedOnboarding = completed)
     }
 
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
+        state.value = state.value.copy(notificationsEnabled = enabled)
+    }
+
     override suspend fun saveUserSession(userId: String, token: String) {
         state.value = state.value.copy(loggedInUserId = userId, authToken = token)
     }
@@ -324,7 +356,8 @@ private class FakeClassMuRepository(
 
     override suspend fun addUser(
         nama: String, nomorInduk: String, email: String, password: String,
-        role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?
+        role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?,
+        kodeMk: String?, namaMk: String?, semester: String?, kelas: String?
     ): UserSaveResult {
         if (usersFlow.value.any { it.nomorInduk.equals(nomorInduk, true) }) {
             return UserSaveResult.DuplicateIdentifier
@@ -364,8 +397,14 @@ private class FakeClassMuRepository(
         return true
     }
 
-    override suspend fun deleteUser(userId: String, bearerToken: String?) {
+    override suspend fun deleteUser(userId: String, bearerToken: String?): UserDeleteResult {
+        val target = usersFlow.value.firstOrNull { it.id == userId } ?: return UserDeleteResult.Failed
+        if (target.id == "u-mhs-1") return UserDeleteResult.CannotDeleteMahasiswa
+        if (target.role == UserRole.DOSEN && coursesFlow.value.any { it.idDosen == userId }) {
+            return UserDeleteResult.HasRelatedData
+        }
         usersFlow.value = usersFlow.value.filterNot { it.id == userId }
+        return UserDeleteResult.Success
     }
 
     override suspend fun createBroadcast(
@@ -396,8 +435,9 @@ private class FakeClassMuRepository(
         return updated
     }
 
-    override suspend fun deleteBroadcast(messageId: String, bearerToken: String?) {
+    override suspend fun deleteBroadcast(messageId: String, bearerToken: String?): Boolean {
         broadcastsFlow.value = broadcastsFlow.value.filterNot { it.id == messageId }
+        return true
     }
 
     override suspend fun markBroadcastRead(messageId: String, userId: String, bearerToken: String?) = Unit

@@ -3,6 +3,8 @@ package com.example.projectpam.view.screen.admin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,10 +21,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -40,12 +47,14 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -59,10 +68,11 @@ import com.example.projectpam.utils.ClassMuUtils
  * - Password awal saat tambah user
  * - Validasi duplikat NIM/NIDN dan Email dengan pesan error inline merah
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun UserFormSheet(
     initialUser: UserModel?,
+    availableCourses: List<CourseInfo> = emptyList(),
     onDismiss: () -> Unit,
     onSubmitAdd: suspend (
         nama: String,
@@ -71,7 +81,11 @@ fun UserFormSheet(
         password: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        kodeMk: String?,
+        namaMk: String?,
+        semester: String?,
+        kelas: String?
     ) -> UserSaveResult,
     onSubmitEdit: suspend (
         userId: String,
@@ -83,6 +97,7 @@ fun UserFormSheet(
         isActive: Boolean
     ) -> UserSaveResult
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isAddMode = initialUser == null
@@ -94,10 +109,35 @@ fun UserFormSheet(
     var password by remember(initialUser) { mutableStateOf("") }
     var isActive by remember(initialUser) { mutableStateOf(initialUser?.isActive ?: true) }
 
+    var courseQuery by remember(initialUser) { mutableStateOf("") }
+    var selectedCourse by remember(initialUser) { mutableStateOf<CourseInfo?>(null) }
+    var newCourseCode by remember(initialUser) { mutableStateOf("") }
+    var newCourseSemester by remember(initialUser) { mutableStateOf("1") }
+    var kelasInput by remember(initialUser) { mutableStateOf("") }
+
     var nameErrorRes by remember { mutableStateOf<Int?>(null) }
-    var idErrorRes by remember { mutableStateOf<Int?>(null) }
+    var idErrorText by remember { mutableStateOf<String?>(null) }
     var emailErrorRes by remember { mutableStateOf<Int?>(null) }
     var passwordErrorRes by remember { mutableStateOf<Int?>(null) }
+    var courseErrorRes by remember { mutableStateOf<Int?>(null) }
+    var submitErrorRes by remember { mutableStateOf<Int?>(null) }
+
+    val matchingCourses = remember(courseQuery, availableCourses) {
+        val q = courseQuery.trim()
+        if (q.isEmpty()) {
+            emptyList()
+        } else {
+            availableCourses
+                .filter { it.kode.contains(q, ignoreCase = true) || it.nama.contains(q, ignoreCase = true) }
+                .take(4)
+        }
+    }
+    val resolvedExistingCourse = remember(selectedCourse, courseQuery, availableCourses) {
+        selectedCourse ?: availableCourses.firstOrNull {
+            val q = courseQuery.trim()
+            q.isNotEmpty() && (it.kode.equals(q, ignoreCase = true) || it.nama.equals(q, ignoreCase = true))
+        }
+    }
 
     val idLabel = stringResource(
         when (role) {
@@ -106,10 +146,22 @@ fun UserFormSheet(
             UserRole.ADMIN -> R.string.user_form_id_admin
         }
     )
+    val expectedIdLength = ClassMuUtils.expectedNomorIndukLength(role)
 
     fun handleSubmit() {
-        nameErrorRes = if (nama.isBlank()) R.string.user_form_error_name else null
-        idErrorRes = if (nomorInduk.isBlank()) R.string.user_form_error_id_empty else null
+        nameErrorRes = when {
+            nama.isBlank() -> R.string.user_form_error_name
+            !ClassMuUtils.isValidFullName(nama) -> R.string.user_form_error_name_invalid
+            else -> null
+        }
+        idErrorText = when {
+            nomorInduk.isBlank() -> context.getString(R.string.user_form_error_id_empty)
+            !nomorInduk.trim().all { it.isDigit() } ->
+                context.getString(R.string.user_form_error_id_digits, idLabel)
+            !ClassMuUtils.isValidNomorInduk(role, nomorInduk) ->
+                context.getString(R.string.user_form_error_id_length, idLabel, expectedIdLength)
+            else -> null
+        }
         emailErrorRes = when {
             email.isBlank() -> R.string.user_form_error_email_empty
             !ClassMuUtils.isValidUmyEmail(role, email) -> R.string.user_form_error_email_invalid
@@ -121,22 +173,92 @@ fun UserFormSheet(
             null
         }
 
-        if (nameErrorRes != null || idErrorRes != null || emailErrorRes != null || passwordErrorRes != null) {
+        val hasCourseInput = isAddMode &&
+            (role == UserRole.DOSEN || role == UserRole.MAHASISWA) &&
+            (courseQuery.isNotBlank() || kelasInput.isNotBlank() || newCourseCode.isNotBlank())
+        val singleClassRegex = Regex("^[A-Z]{1,2}$")
+        val cleanClasses = kelasInput.split(",")
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() }
+            .distinct()
+
+        courseErrorRes = if (hasCourseInput) {
+            when (role) {
+                UserRole.MAHASISWA -> when {
+                    resolvedExistingCourse == null -> R.string.user_form_course_error_not_found_mhs
+                    cleanClasses.size != 1 || !singleClassRegex.matches(cleanClasses.first()) ->
+                        R.string.user_form_course_error_class
+                    else -> null
+                }
+                UserRole.DOSEN -> when {
+                    resolvedExistingCourse == null && newCourseCode.trim().isEmpty() ->
+                        R.string.user_form_course_error_code_empty
+                    resolvedExistingCourse == null && (newCourseSemester.trim().toIntOrNull() !in 1..14) ->
+                        R.string.user_form_course_error_semester
+                    kelasInput.isNotBlank() && (cleanClasses.isEmpty() || cleanClasses.any { !singleClassRegex.matches(it) }) ->
+                        R.string.user_form_course_error_class
+                    else -> null
+                }
+                UserRole.ADMIN -> null
+            }
+        } else {
+            null
+        }
+
+        if (nameErrorRes != null || idErrorText != null || emailErrorRes != null ||
+            passwordErrorRes != null || courseErrorRes != null
+        ) {
             return
+        }
+        submitErrorRes = null
+
+        val submitKodeMk = if (hasCourseInput) {
+            resolvedExistingCourse?.kode ?: newCourseCode.trim().uppercase().ifBlank { null }
+        } else {
+            null
+        }
+        val submitNamaMk = if (hasCourseInput) {
+            resolvedExistingCourse?.nama ?: courseQuery.trim().ifBlank { null }
+        } else {
+            null
+        }
+        val submitSemester = if (hasCourseInput && role == UserRole.DOSEN) {
+            resolvedExistingCourse?.semester ?: newCourseSemester.trim().ifBlank { "1" }
+        } else {
+            null
+        }
+        val submitKelas = if (hasCourseInput && cleanClasses.isNotEmpty()) {
+            cleanClasses.joinToString(",")
+        } else {
+            null
         }
 
         val defaultProdi = initialUser?.prodi.orEmpty()
         coroutineScope.launch {
             val result = if (isAddMode) {
-                onSubmitAdd(nama, nomorInduk, email, password.trim(), role, defaultProdi, isActive)
+                onSubmitAdd(
+                    nama,
+                    nomorInduk,
+                    email,
+                    password.trim(),
+                    role,
+                    defaultProdi,
+                    isActive,
+                    submitKodeMk,
+                    submitNamaMk,
+                    submitSemester,
+                    submitKelas
+                )
             } else {
                 onSubmitEdit(initialUser.id, nama, nomorInduk, email, role, defaultProdi, isActive)
             }
 
             when (result) {
-                UserSaveResult.DuplicateIdentifier -> idErrorRes = R.string.user_form_error_id_duplicate
+                UserSaveResult.DuplicateIdentifier ->
+                    idErrorText = context.getString(R.string.user_form_error_id_duplicate)
                 UserSaveResult.DuplicateEmail -> emailErrorRes = R.string.user_form_error_email_duplicate
-                UserSaveResult.InvalidInput -> Unit
+                UserSaveResult.InvalidInput -> submitErrorRes = R.string.user_form_error_server_rejected
+                UserSaveResult.NetworkError -> submitErrorRes = R.string.user_form_error_network
                 is UserSaveResult.Success -> Unit
             }
         }
@@ -204,13 +326,49 @@ fun UserFormSheet(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
-                FilterChipRow(
-                    items = UserRole.entries,
-                    selectedItem = role,
-                    itemLabel = { stringResource(it.labelRes) },
-                    onItemSelected = { role = it },
-                    contentPadding = PaddingValues(horizontal = 20.dp)
-                )
+                if (isAddMode) {
+                    FilterChipRow(
+                        items = UserRole.entries,
+                        selectedItem = role,
+                        itemLabel = { stringResource(it.labelRes) },
+                        onItemSelected = { selectedRole ->
+                            role = selectedRole
+                            nomorInduk = nomorInduk.take(ClassMuUtils.expectedNomorIndukLength(selectedRole))
+                            idErrorText = null
+                            emailErrorRes = null
+                            courseQuery = ""
+                            selectedCourse = null
+                            newCourseCode = ""
+                            newCourseSemester = "1"
+                            kelasInput = ""
+                            courseErrorRes = null
+                            submitErrorRes = null
+                        },
+                        contentPadding = PaddingValues(horizontal = 20.dp)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = stringResource(role.labelRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.user_form_role_locked_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
             }
 
             Column(
@@ -220,9 +378,18 @@ fun UserFormSheet(
                 FormField(
                     label = stringResource(R.string.user_form_name_label),
                     value = nama,
-                    onValueChange = {
-                        nama = it
-                        nameErrorRes = null
+                    onValueChange = { incoming ->
+                        val cleanLetters = incoming
+                            .filter { ch -> !ch.isDigit() }
+                            .take(ClassMuUtils.MAX_FULL_NAME_LENGTH)
+                        nama = cleanLetters
+                        nameErrorRes = when {
+                            incoming.any { ch -> ch.isDigit() } -> R.string.user_form_error_name_invalid
+                            cleanLetters.isNotBlank() &&
+                                cleanLetters.count { it.isLetter() } >= 2 &&
+                                !ClassMuUtils.isValidFullName(cleanLetters) -> R.string.user_form_error_name_invalid
+                            else -> null
+                        }
                     },
                     placeholder = stringResource(R.string.user_form_name_placeholder),
                     errorText = nameErrorRes?.let { stringResource(it) }
@@ -230,12 +397,21 @@ fun UserFormSheet(
                 FormField(
                     label = idLabel,
                     value = nomorInduk,
-                    onValueChange = {
-                        nomorInduk = it
-                        idErrorRes = null
+                    onValueChange = { incoming ->
+                        val hasNonDigit = incoming.any { ch -> !ch.isDigit() }
+                        val digitsOnly = incoming
+                            .filter { ch -> ch.isDigit() }
+                            .take(expectedIdLength)
+                        nomorInduk = digitsOnly
+                        idErrorText = if (hasNonDigit) {
+                            context.getString(R.string.user_form_error_id_digits, idLabel)
+                        } else {
+                            null
+                        }
                     },
                     placeholder = stringResource(R.string.user_form_id_placeholder, idLabel),
-                    errorText = idErrorRes?.let { stringResource(it) }
+                    keyboardType = KeyboardType.Number,
+                    errorText = idErrorText
                 )
                 FormField(
                     label = stringResource(R.string.user_form_email_label),
@@ -264,6 +440,203 @@ fun UserFormSheet(
                     )
                 }
 
+                if (isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (role == UserRole.DOSEN) {
+                                        R.string.user_form_course_section_dosen
+                                    } else {
+                                        R.string.user_form_course_section_mhs
+                                    }
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            FormField(
+                                label = stringResource(R.string.user_form_course_search_label),
+                                value = courseQuery,
+                                onValueChange = {
+                                    courseQuery = it
+                                    selectedCourse = null
+                                    courseErrorRes = null
+                                },
+                                placeholder = stringResource(R.string.user_form_course_search_placeholder)
+                            )
+
+                            if (matchingCourses.isNotEmpty() && selectedCourse == null) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                ) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        matchingCourses.forEachIndexed { idx, course ->
+                                            if (idx > 0) {
+                                                HorizontalDivider(
+                                                    thickness = 0.5.dp,
+                                                    color = MaterialTheme.colorScheme.outlineVariant
+                                                )
+                                            }
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selectedCourse = course
+                                                        courseQuery = "${course.kode} - ${course.nama}"
+                                                        newCourseCode = course.kode
+                                                        newCourseSemester = course.semester.ifBlank { "1" }
+                                                        courseErrorRes = null
+                                                    }
+                                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                                            ) {
+                                                Text(
+                                                    text = "${course.kode} · ${course.nama}",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = buildString {
+                                                        append("Semester ${course.semester.ifBlank { "-" }}")
+                                                        if (course.kelas.isNotBlank()) {
+                                                            append(" · Kelas: ${course.kelas}")
+                                                        }
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (resolvedExistingCourse != null) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.user_form_course_found_hint,
+                                        resolvedExistingCourse.kode
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else if (role == UserRole.DOSEN && courseQuery.isNotBlank()) {
+                                Text(
+                                    text = stringResource(R.string.user_form_course_new_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        FormField(
+                                            label = stringResource(R.string.user_form_course_code_label),
+                                            value = newCourseCode,
+                                            onValueChange = {
+                                                newCourseCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10)
+                                                courseErrorRes = null
+                                            },
+                                            placeholder = stringResource(R.string.user_form_course_code_placeholder)
+                                        )
+                                    }
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        FormField(
+                                            label = stringResource(R.string.user_form_course_semester_label),
+                                            value = newCourseSemester,
+                                            onValueChange = {
+                                                newCourseSemester = it.filter { ch -> ch.isDigit() }.take(2)
+                                                courseErrorRes = null
+                                            },
+                                            placeholder = stringResource(R.string.user_form_course_semester_placeholder),
+                                            keyboardType = KeyboardType.Number
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = stringResource(R.string.user_form_course_class_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                val selectedClassSet = kelasInput
+                                    .split(",")
+                                    .map { it.trim().uppercase() }
+                                    .filter { it.isNotBlank() }
+                                    .toSet()
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    listOf("A", "B", "C", "D", "E", "F").forEach { cls ->
+                                        val isPicked = cls in selectedClassSet
+                                        FilterChip(
+                                            selected = isPicked,
+                                            onClick = {
+                                                kelasInput = if (role == UserRole.DOSEN) {
+                                                    val next = if (isPicked) selectedClassSet - cls else selectedClassSet + cls
+                                                    next.sorted().joinToString(",")
+                                                } else {
+                                                    if (isPicked) "" else cls
+                                                }
+                                                courseErrorRes = null
+                                            },
+                                            label = { Text(cls) }
+                                        )
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value = kelasInput,
+                                    onValueChange = { raw ->
+                                        kelasInput = if (role == UserRole.DOSEN) {
+                                            raw.uppercase().filter { ch -> ch.isLetter() || ch == ',' || ch == ' ' }.take(30)
+                                        } else {
+                                            raw.uppercase().filter { ch -> ch.isLetter() }.take(2)
+                                        }
+                                        courseErrorRes = null
+                                    },
+                                    placeholder = {
+                                        Text(
+                                            stringResource(
+                                                if (role == UserRole.DOSEN) {
+                                                    R.string.user_form_course_class_placeholder_dosen
+                                                } else {
+                                                    R.string.user_form_course_class_placeholder_mhs
+                                                }
+                                            )
+                                        )
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = classMuTonalTextFieldColors(),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            courseErrorRes?.let { errRes ->
+                                Text(
+                                    text = stringResource(errRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -287,6 +660,21 @@ fun UserFormSheet(
                         checked = isActive,
                         onCheckedChange = { isActive = it }
                     )
+                }
+
+                submitErrorRes?.let { errRes ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Text(
+                            text = stringResource(errRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -328,6 +716,8 @@ private fun FormField(
     isPassword: Boolean = false,
     errorText: String? = null
 ) {
+    var passwordVisible by remember(isPassword) { mutableStateOf(false) }
+
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(
             text = label,
@@ -340,10 +730,34 @@ private fun FormField(
             placeholder = { Text(placeholder) },
             isError = errorText != null,
             singleLine = true,
-            visualTransformation = if (isPassword) {
+            visualTransformation = if (isPassword && !passwordVisible) {
                 PasswordVisualTransformation()
             } else {
                 VisualTransformation.None
+            },
+            trailingIcon = if (isPassword) {
+                {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) {
+                                Icons.Outlined.VisibilityOff
+                            } else {
+                                Icons.Outlined.Visibility
+                            },
+                            contentDescription = stringResource(
+                                if (passwordVisible) {
+                                    R.string.login_hide_password
+                                } else {
+                                    R.string.login_show_password
+                                }
+                            ),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                null
             },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             shape = RoundedCornerShape(14.dp),

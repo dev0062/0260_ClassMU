@@ -5,6 +5,7 @@ package com.example.projectpam.model.domain
  */
 sealed interface BroadcastActionResult {
     data class Success(val message: BroadcastMessage? = null) : BroadcastActionResult
+    data object AccountInactive : BroadcastActionResult
     data object UnauthorizedRole : BroadcastActionResult
     data object CourseNotTaughtByDosen : BroadcastActionResult
     data object InvalidClass : BroadcastActionResult
@@ -12,4 +13,12 @@ sealed interface BroadcastActionResult {
     data object TitleTooLong : BroadcastActionResult
     data object BodyTooLong : BroadcastActionResult
     data object NotFound : BroadcastActionResult
+    data object Failed : BroadcastActionResult
 }
+
+/**
+ * Penanda error API ketika sesi pengguna masih ada namun akun telah dinonaktifkan oleh Admin (HTTP 403).
+ */
+class AccountInactiveException(
+    message: String = "Akun Anda dinonaktifkan, hubungi Admin."
+) : IllegalStateException(message)

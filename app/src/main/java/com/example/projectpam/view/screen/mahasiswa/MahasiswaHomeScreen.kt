@@ -84,6 +84,8 @@ fun MahasiswaHomeScreen(
     onRefresh: () -> Unit,
     onBroadcastClick: (BroadcastMessage) -> Unit,
     onMarkAllRead: () -> Unit,
+    notificationsEnabled: Boolean = true,
+    onToggleNotifications: (Boolean) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -234,6 +236,8 @@ fun MahasiswaHomeScreen(
                     user = currentUser,
                     relatedCourses = courses,
                     isOffline = isOffline,
+                    notificationsEnabled = notificationsEnabled,
+                    onToggleNotifications = onToggleNotifications,
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )

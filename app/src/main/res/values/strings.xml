@@ -61,7 +61,9 @@
     <string name="login_hide_password">Sembunyikan kata sandi</string>
     <string name="login_button">Masuk</string>
     <string name="login_error_required">Email dan Kata Sandi wajib diisi</string>
+    <string name="login_error_email_format">Gunakan alamat email kampus UMY (@umy.ac.id atau @mail.umy.ac.id).</string>
     <string name="login_error_invalid">Email atau kata sandi salah</string>
+    <string name="login_error_too_many_attempts">Terlalu banyak percobaan login gagal. Coba lagi dalam beberapa menit.</string>
     <string name="login_error_inactive">Akun Anda dinonaktifkan, hubungi Admin.</string>
     <string name="login_error_server_unreachable">Tidak dapat terhubung ke server API. Pastikan server berjalan dan alamat URL sesuai.</string>
     <string name="login_open_onboarding">Lihat panduan singkat aplikasi</string>
@@ -74,6 +76,10 @@
     <string name="profile_field_email">Email</string>
     <string name="profile_field_status">Status Akun</string>
     <string name="profile_field_fcm">Notifikasi Push (FCM)</string>
+    <string name="profile_fcm_subtitle_on">Aktif · Terima pemberitahuan siaran terbaru</string>
+    <string name="profile_fcm_subtitle_off">Nonaktif · Info tetap masuk di daftar pengumuman</string>
+    <string name="snackbar_notifications_enabled">Notifikasi push diaktifkan</string>
+    <string name="snackbar_notifications_disabled">Notifikasi push dinonaktifkan</string>
     <string name="profile_field_cache">Cache Offline Lokal</string>
     <string name="profile_cache_synced">Room DB • Tersinkron</string>
     <string name="profile_cache_offline">Room DB • Mode Offline</string>
@@ -172,6 +178,8 @@
     <string name="broadcast_form_error_title_max">Judul pesan maksimal %1$d karakter.</string>
     <string name="broadcast_form_error_body_empty">Isi pesan wajib diisi.</string>
     <string name="broadcast_form_error_body_max">Isi pesan maksimal %1$d karakter.</string>
+    <string name="snackbar_broadcast_failed">Gagal menyimpan broadcast. Coba lagi nanti.</string>
+    <string name="snackbar_broadcast_delete_failed">Gagal menghapus broadcast. Periksa koneksi lalu coba lagi.</string>
 
     <!-- Admin Screen (REQ-ADM-1..5 & Stitch) -->
     <string name="admin_title">Manajemen Pengguna</string>
@@ -209,6 +217,9 @@
     <string name="snackbar_user_password_reset">Kata sandi pengguna berhasil direset</string>
     <string name="snackbar_user_deleted">Akun pengguna berhasil dihapus</string>
     <string name="snackbar_cannot_delete_self">Admin tidak dapat menghapus akunnya sendiri yang sedang aktif</string>
+    <string name="snackbar_cannot_delete_mahasiswa">Data mahasiswa tidak dapat dihapus; gunakan Nonaktifkan Akun</string>
+    <string name="snackbar_cannot_delete_related">Dosen tidak dapat dihapus karena masih mengampu matkul atau memiliki broadcast; gunakan Nonaktifkan Akun</string>
+    <string name="snackbar_user_delete_failed">Gagal menghapus akun pengguna. Coba lagi nanti</string>
 
     <!-- Admin User Form Sheet (REQ-ADM-3, REQ-ADM-4 & Stitch) -->
     <string name="user_form_add_title">Tambah Pengguna Baru</string>
@@ -229,10 +240,33 @@
     <string name="user_form_status_subtitle">Akun nonaktif tidak dapat masuk ke aplikasi.</string>
     <string name="user_form_submit_add">Simpan Data User</string>
     <string name="user_form_error_name">Nama lengkap wajib diisi.</string>
+    <string name="user_form_error_name_invalid">Nama lengkap hanya boleh berisi huruf, spasi, dan tanda baca nama (.,\'-), tanpa angka (maks. 50 karakter).</string>
     <string name="user_form_error_id_empty">Nomor induk wajib diisi.</string>
+    <string name="user_form_error_id_digits">%1$s hanya boleh berisi angka.</string>
+    <string name="user_form_error_id_length">%1$s harus terdiri dari %2$d digit angka.</string>
     <string name="user_form_error_id_duplicate">NIM/NIDN/ID sudah terdaftar pada akun lain.</string>
     <string name="user_form_error_email_empty">Email wajib diisi.</string>
     <string name="user_form_error_email_invalid">Format email kampus UMY tidak valid.</string>
     <string name="user_form_error_email_duplicate">Email sudah terdaftar pada akun lain.</string>
     <string name="user_form_error_password">Password minimal 8 karakter dan wajib ada huruf besar, huruf kecil, serta angka.</string>
+    <string name="user_form_role_locked_hint">Role tidak dapat diubah setelah akun dibuat.</string>
+    <string name="user_form_error_network">Gagal terhubung ke server. Pastikan koneksi aktif lalu coba lagi.</string>
+    <string name="user_form_error_server_rejected">Data ditolak oleh server. Periksa kembali isian formulir.</string>
+    <string name="user_form_course_section_dosen">Mata Kuliah &amp; Kelas Diampu (Opsional)</string>
+    <string name="user_form_course_section_mhs">Mata Kuliah &amp; Kelas KRS (Opsional)</string>
+    <string name="user_form_course_search_label">Cari / Ketik Mata Kuliah</string>
+    <string name="user_form_course_search_placeholder">Contoh: TI502 atau Pemrograman Mobile</string>
+    <string name="user_form_course_found_hint">MK ditemukan — SP langsung pakai FK %1$s</string>
+    <string name="user_form_course_new_hint">MK belum ada — SP akan otomatis menambahkan MK baru</string>
+    <string name="user_form_course_code_label">Kode MK Baru</string>
+    <string name="user_form_course_code_placeholder">Contoh: TI901</string>
+    <string name="user_form_course_semester_label">Semester (1–14)</string>
+    <string name="user_form_course_semester_placeholder">Contoh: 5</string>
+    <string name="user_form_course_class_label">Kelas</string>
+    <string name="user_form_course_class_placeholder_dosen">Contoh: A atau A,B</string>
+    <string name="user_form_course_class_placeholder_mhs">Contoh: A atau AA</string>
+    <string name="user_form_course_error_not_found_mhs">Pilih mata kuliah yang sudah terdaftar dari hasil pencarian.</string>
+    <string name="user_form_course_error_code_empty">Kode MK wajib diisi untuk membuat mata kuliah baru.</string>
+    <string name="user_form_course_error_semester">Semester harus angka 1 sampai 14.</string>
+    <string name="user_form_course_error_class">Format kelas wajib 1–2 huruf kapital (contoh: A atau A,B).</string>
 </resources>

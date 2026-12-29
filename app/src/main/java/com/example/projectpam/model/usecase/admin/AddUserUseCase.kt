@@ -20,14 +20,21 @@ class AddUserUseCase(
         role: UserRole,
         prodi: String,
         isActive: Boolean,
-        bearerToken: String? = null
+        bearerToken: String? = null,
+        kodeMk: String? = null,
+        namaMk: String? = null,
+        semester: String? = null,
+        kelas: String? = null
     ): UserSaveResult {
         val cleanName = nama.trim()
         val cleanId = nomorInduk.trim()
         val cleanEmail = email.trim()
         val cleanPass = password.trim()
 
-        if (cleanName.isEmpty() || cleanId.isEmpty() || !ClassMuUtils.isValidEmail(cleanEmail)) {
+        if (!ClassMuUtils.isValidFullName(cleanName) ||
+            !ClassMuUtils.isValidNomorInduk(role, cleanId) ||
+            !ClassMuUtils.isValidEmail(cleanEmail)
+        ) {
             return UserSaveResult.InvalidInput
         }
         if (!ClassMuUtils.isStrongPassword(cleanPass)) {
@@ -42,7 +49,11 @@ class AddUserUseCase(
             role = role,
             prodi = prodi.trim(),
             isActive = isActive,
-            bearerToken = bearerToken
+            bearerToken = bearerToken,
+            kodeMk = kodeMk?.trim()?.uppercase()?.ifBlank { null },
+            namaMk = namaMk?.trim()?.ifBlank { null },
+            semester = semester?.trim()?.ifBlank { null },
+            kelas = kelas?.trim()?.uppercase()?.ifBlank { null }
         )
     }
 }

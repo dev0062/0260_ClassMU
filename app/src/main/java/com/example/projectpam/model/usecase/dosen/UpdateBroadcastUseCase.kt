@@ -1,5 +1,6 @@
 package com.example.projectpam.model.usecase.dosen
 
+import com.example.projectpam.model.domain.AccountInactiveException
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.CourseInfo
@@ -30,6 +31,9 @@ class UpdateBroadcastUseCase(
         if (dosen.role != UserRole.DOSEN) {
             return BroadcastActionResult.UnauthorizedRole
         }
+        if (!dosen.isActive) {
+            return BroadcastActionResult.AccountInactive
+        }
         if (course.idDosen != dosen.id) {
             return BroadcastActionResult.CourseNotTaughtByDosen
         }
@@ -55,17 +59,23 @@ class UpdateBroadcastUseCase(
             return BroadcastActionResult.BodyTooLong
         }
 
-        val updated = repository.updateBroadcast(
-            messageId = messageId,
-            course = course,
-            category = category,
-            judul = cleanTitle,
-            isi = cleanBody,
-            targetKelas = cleanKelas,
-            attachmentUri = attachmentUri,
-            attachmentName = attachmentName,
-            bearerToken = bearerToken
-        ) ?: return BroadcastActionResult.NotFound
+        val updated = try {
+            repository.updateBroadcast(
+                messageId = messageId,
+                course = course,
+                category = category,
+                judul = cleanTitle,
+                isi = cleanBody,
+                targetKelas = cleanKelas,
+                attachmentUri = attachmentUri,
+                attachmentName = attachmentName,
+                bearerToken = bearerToken
+            )
+        } catch (_: AccountInactiveException) {
+            return BroadcastActionResult.AccountInactive
+        } catch (_: IllegalStateException) {
+            return BroadcastActionResult.Failed
+        } ?: return BroadcastActionResult.NotFound
 
         return BroadcastActionResult.Success(updated)
     }

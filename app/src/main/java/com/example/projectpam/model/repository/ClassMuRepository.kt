@@ -5,6 +5,7 @@ import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.KrsEntry
+import com.example.projectpam.model.domain.UserDeleteResult
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -33,7 +34,11 @@ interface ClassMuRepository {
         role: UserRole,
         prodi: String,
         isActive: Boolean,
-        bearerToken: String? = null
+        bearerToken: String? = null,
+        kodeMk: String? = null,
+        namaMk: String? = null,
+        semester: String? = null,
+        kelas: String? = null
     ): UserSaveResult
 
     suspend fun updateUser(
@@ -49,7 +54,7 @@ interface ClassMuRepository {
 
     suspend fun toggleUserActive(userId: String, bearerToken: String? = null): UserModel?
     suspend fun resetUserPassword(userId: String, newPassword: String, bearerToken: String? = null): Boolean
-    suspend fun deleteUser(userId: String, bearerToken: String? = null)
+    suspend fun deleteUser(userId: String, bearerToken: String? = null): UserDeleteResult
 
     suspend fun createBroadcast(
         dosen: UserModel,
@@ -75,7 +80,7 @@ interface ClassMuRepository {
         bearerToken: String? = null
     ): BroadcastMessage?
 
-    suspend fun deleteBroadcast(messageId: String, bearerToken: String? = null)
+    suspend fun deleteBroadcast(messageId: String, bearerToken: String? = null): Boolean
     suspend fun markBroadcastRead(messageId: String, userId: String, bearerToken: String? = null)
     suspend fun markAllBroadcastsRead(
         userId: String,
@@ -92,5 +97,12 @@ interface ClassMuRepository {
     suspend fun clearLocalSessionData(
         bearerToken: String? = null,
         courses: List<CourseInfo> = emptyList()
+    ) = Unit
+
+    suspend fun updatePushNotificationSubscription(
+        enabled: Boolean,
+        user: UserModel,
+        courses: List<CourseInfo>,
+        bearerToken: String? = null
     ) = Unit
 }

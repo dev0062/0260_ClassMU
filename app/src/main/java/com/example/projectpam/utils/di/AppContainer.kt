@@ -28,6 +28,8 @@ import com.example.projectpam.model.usecase.auth.LoginUseCase
 import com.example.projectpam.model.usecase.auth.LogoutUseCase
 import com.example.projectpam.model.usecase.auth.ManageOnboardingUseCase
 import com.example.projectpam.model.usecase.auth.ObserveSessionUseCase
+import com.example.projectpam.model.usecase.auth.UpdatePushNotificationsUseCase
+import kotlinx.coroutines.flow.first
 import com.example.projectpam.model.usecase.dosen.CreateBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.DeleteBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.GetTaughtCoursesUseCase
@@ -81,7 +83,14 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
                 uploadAttachmentToServer(uriString, bearerToken)
             },
             fcmSyncHandler = { user, courses, bearerToken ->
-                FcmRegistrationHelper.syncForUser(apiService, user, courses, bearerToken)
+                val notificationsEnabled = runCatching {
+                    sessionRepository.sessionFlow.first().notificationsEnabled
+                }.getOrDefault(true)
+                if (notificationsEnabled) {
+                    FcmRegistrationHelper.syncForUser(apiService, user, courses, bearerToken)
+                } else {
+                    FcmRegistrationHelper.clearForUser(apiService, courses, bearerToken)
+                }
             },
             fcmClearHandler = { courses, bearerToken ->
                 FcmRegistrationHelper.clearForUser(apiService, courses, bearerToken)
@@ -110,6 +119,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             logout = LogoutUseCase(sessionRepository, classMuRepository),
             manageOnboarding = ManageOnboardingUseCase(sessionRepository),
             observeSession = ObserveSessionUseCase(sessionRepository),
+            updatePushNotifications = UpdatePushNotificationsUseCase(sessionRepository, classMuRepository),
             // Shared Reactive Data
             observeData = ObserveClassMuDataUseCase(classMuRepository),
             // Admin (REQ-ADM-1..5)

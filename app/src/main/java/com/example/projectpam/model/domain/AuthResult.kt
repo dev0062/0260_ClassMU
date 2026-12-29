@@ -6,7 +6,9 @@ package com.example.projectpam.model.domain
 sealed interface AuthResult {
     data class Success(val user: UserModel, val token: String) : AuthResult
     data object EmptyFields : AuthResult
+    data object InvalidEmailFormat : AuthResult
     data object InvalidCredentials : AuthResult
+    data object TooManyAttempts : AuthResult
     data object AccountInactive : AuthResult
     data object ServerUnreachable : AuthResult
 }

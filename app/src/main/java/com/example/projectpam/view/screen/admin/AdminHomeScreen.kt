@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Group
@@ -36,6 +37,8 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.ToggleOff
 import androidx.compose.material.icons.outlined.ToggleOn
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,10 +68,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -105,6 +111,7 @@ import com.example.projectpam.utils.ClassMuUtils
 fun AdminHomeScreen(
     currentUser: UserModel,
     users: List<UserModel>,
+    courses: List<CourseInfo> = emptyList(),
     isOffline: Boolean = false,
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -116,7 +123,11 @@ fun AdminHomeScreen(
         password: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        kodeMk: String?,
+        namaMk: String?,
+        semester: String?,
+        kelas: String?
     ) -> UserSaveResult,
     onUpdateUser: suspend (
         userId: String,
@@ -130,6 +141,8 @@ fun AdminHomeScreen(
     onToggleUserActive: (String) -> Unit,
     onResetPassword: (userId: String, newPassword: String) -> Unit,
     onDeleteUser: (String) -> Unit,
+    notificationsEnabled: Boolean = true,
+    onToggleNotifications: (Boolean) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -296,6 +309,8 @@ fun AdminHomeScreen(
                     user = currentUser,
                     relatedCourses = emptyList(),
                     isOffline = isOffline,
+                    notificationsEnabled = notificationsEnabled,
+                    onToggleNotifications = onToggleNotifications,
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )
@@ -405,9 +420,10 @@ fun AdminHomeScreen(
     if (showFormSheet) {
         UserFormSheet(
             initialUser = editingUser,
+            availableCourses = courses,
             onDismiss = { showFormSheet = false },
-            onSubmitAdd = { nama, nomorInduk, email, password, role, prodi, isActive ->
-                val result = onAddUser(nama, nomorInduk, email, password, role, prodi, isActive)
+            onSubmitAdd = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas ->
+                val result = onAddUser(nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas)
                 if (result is UserSaveResult.Success) {
                     showFormSheet = false
                 }
@@ -470,6 +486,7 @@ fun AdminHomeScreen(
 
     pendingResetUser?.let { target ->
         var newPass by remember(target.id) { mutableStateOf("") }
+        var passVisible by remember(target.id) { mutableStateOf(false) }
         var passError by remember(target.id) { mutableStateOf(false) }
 
         AlertDialog(
@@ -499,7 +516,32 @@ fun AdminHomeScreen(
                         label = { Text(stringResource(R.string.admin_reset_password_label)) },
                         placeholder = { Text(stringResource(R.string.admin_reset_password_placeholder)) },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = if (passVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            IconButton(onClick = { passVisible = !passVisible }) {
+                                Icon(
+                                    imageVector = if (passVisible) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Visibility
+                                    },
+                                    contentDescription = stringResource(
+                                        if (passVisible) {
+                                            R.string.login_hide_password
+                                        } else {
+                                            R.string.login_show_password
+                                        }
+                                    ),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        },
                         isError = passError,
                         supportingText = if (passError) {
                             { Text(stringResource(R.string.admin_reset_password_error)) }

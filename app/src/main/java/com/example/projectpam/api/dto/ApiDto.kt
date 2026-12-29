@@ -36,7 +36,11 @@ data class CreateUserRequest(
     val password: String,
     val role: String,
     val prodi: String,
-    @SerialName("is_active") val isActive: Boolean = true
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("kode_mk") val kodeMk: String? = null,
+    @SerialName("nama_mk") val namaMk: String? = null,
+    val semester: String? = null,
+    val kelas: String? = null
 )
 
 @Serializable

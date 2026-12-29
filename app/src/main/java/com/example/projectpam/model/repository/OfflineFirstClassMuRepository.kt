@@ -14,11 +14,13 @@ import com.example.projectpam.api.dto.ResetPasswordRequest
 import com.example.projectpam.api.dto.ToggleUserStatusRequest
 import com.example.projectpam.api.service.ServiceApiClassMu
 import com.example.projectpam.api.dto.UpdateUserRequest
+import com.example.projectpam.model.domain.AccountInactiveException
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.KrsEntry
+import com.example.projectpam.model.domain.UserDeleteResult
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -109,7 +111,9 @@ class OfflineFirstClassMuRepository(
         val remoteError = remoteAttempt.exceptionOrNull()
         if (remoteError is HttpException) {
             return when (remoteError.code()) {
+                429 -> AuthResult.TooManyAttempts
                 403 -> AuthResult.AccountInactive
+                400 -> AuthResult.InvalidEmailFormat
                 401 -> AuthResult.InvalidCredentials
                 else -> AuthResult.InvalidCredentials
             }
@@ -144,16 +148,48 @@ class OfflineFirstClassMuRepository(
         dao.deleteAllUsers()
     }
 
+    override suspend fun updatePushNotificationSubscription(
+        enabled: Boolean,
+        user: UserModel,
+        courses: List<CourseInfo>,
+        bearerToken: String?
+    ) {
+        runCatching {
+            if (enabled) {
+                if (!bearerToken.isNullOrBlank()) {
+                    fcmSyncHandler?.invoke(user, courses, bearerToken)
+                }
+            } else {
+                fcmClearHandler?.invoke(courses, bearerToken)
+            }
+        }
+    }
+
+    private fun rethrowIfAccountInactive(err: Throwable) {
+        val http = err as? HttpException ?: return
+        val errBody = runCatching { http.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+        if (http.code() == 401 || (http.code() == 403 && errBody.contains("dinonaktifkan", ignoreCase = true))) {
+            throw AccountInactiveException()
+        }
+    }
+
     private suspend fun syncAfterLogin(user: UserModel, bearerToken: String) {
         if (bearerToken.isBlank()) return
         val authHeader = "Bearer $bearerToken"
-        runCatching {
+        val attempt = runCatching {
             when (user.role) {
                 UserRole.ADMIN -> {
                     val remoteUsers = apiService.getUsers(authHeader)
                     if (remoteUsers.isNotEmpty()) {
                         dao.insertUsers(remoteUsers.map { it.toEntity() })
                         dao.deleteUsersNotIn(remoteUsers.map { it.idUser })
+                    }
+                    runCatching {
+                        val remoteCourses = apiService.getCourses(authHeader)
+                        dao.deleteAllCourses()
+                        if (remoteCourses.isNotEmpty()) {
+                            dao.insertCourses(remoteCourses.map { it.toEntity() })
+                        }
                     }
                 }
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
@@ -192,6 +228,7 @@ class OfflineFirstClassMuRepository(
                 }
             }
         }
+        attempt.exceptionOrNull()?.let { rethrowIfAccountInactive(it) }
     }
 
     override suspend fun syncFromServerIfAvailable(
@@ -200,14 +237,18 @@ class OfflineFirstClassMuRepository(
     ): Boolean {
         if (bearerToken.isNullOrBlank()) return false
         if (currentUser != null) {
-            return runCatching {
+            val attempt = runCatching {
                 syncAfterLogin(currentUser, bearerToken)
                 true
-            }.getOrDefault(false)
+            }
+            attempt.exceptionOrNull()?.let {
+                if (it is AccountInactiveException) throw it
+            }
+            return attempt.getOrDefault(false)
         }
 
         val authHeader = "Bearer $bearerToken"
-        return runCatching {
+        val attempt = runCatching {
             runCatching {
                 val remoteUsers = apiService.getUsers(authHeader)
                 if (remoteUsers.isNotEmpty()) {
@@ -222,7 +263,9 @@ class OfflineFirstClassMuRepository(
             val remoteBroadcasts = apiService.getBroadcasts(authHeader)
             syncRemoteBroadcastDetails(remoteBroadcasts, currentUserId = null)
             true
-        }.getOrDefault(false)
+        }
+        attempt.exceptionOrNull()?.let { rethrowIfAccountInactive(it) }
+        return attempt.getOrDefault(false)
     }
 
     override suspend fun addUser(
@@ -233,7 +276,11 @@ class OfflineFirstClassMuRepository(
         role: UserRole,
         prodi: String,
         isActive: Boolean,
-        bearerToken: String?
+        bearerToken: String?,
+        kodeMk: String?,
+        namaMk: String?,
+        semester: String?,
+        kelas: String?
     ): UserSaveResult {
         if (dao.countByNomorInduk(nomorInduk.trim()) > 0) {
             return UserSaveResult.DuplicateIdentifier
@@ -253,7 +300,11 @@ class OfflineFirstClassMuRepository(
                         password = password,
                         role = role.name,
                         prodi = prodi.trim(),
-                        isActive = isActive
+                        isActive = isActive,
+                        kodeMk = kodeMk?.trim()?.uppercase()?.ifBlank { null },
+                        namaMk = namaMk?.trim()?.ifBlank { null },
+                        semester = semester?.trim()?.ifBlank { null },
+                        kelas = kelas?.trim()?.uppercase()?.ifBlank { null }
                     )
                 )
             }
@@ -261,15 +312,30 @@ class OfflineFirstClassMuRepository(
             if (remoteCreated != null) {
                 val hashedOffline = ClassMuUtils.hashOfflinePassword(remoteCreated.idUser, password)
                 dao.insertUser(remoteCreated.toEntity(localPassword = hashedOffline))
+                if (!kodeMk.isNullOrBlank() || !namaMk.isNullOrBlank()) {
+                    runCatching {
+                        val remoteCourses = apiService.getCourses("Bearer $bearerToken")
+                        dao.deleteAllCourses()
+                        if (remoteCourses.isNotEmpty()) {
+                            dao.insertCourses(remoteCourses.map { it.toEntity() })
+                        }
+                    }
+                }
                 return UserSaveResult.Success(remoteCreated.toDomain(localPassword = hashedOffline))
             }
             val err = remoteAttempt.exceptionOrNull()
             if (err is HttpException) {
+                val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
                 return when (err.code()) {
-                    409 -> UserSaveResult.DuplicateIdentifier
+                    409 -> if (errBody.contains("email", ignoreCase = true)) {
+                        UserSaveResult.DuplicateEmail
+                    } else {
+                        UserSaveResult.DuplicateIdentifier
+                    }
                     else -> UserSaveResult.InvalidInput
                 }
             }
+            return UserSaveResult.NetworkError
         }
 
         val now = ClassMuUtils.currentWibTimestamp()
@@ -331,11 +397,17 @@ class OfflineFirstClassMuRepository(
             }
             val err = remoteAttempt.exceptionOrNull()
             if (err is HttpException) {
+                val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
                 return when (err.code()) {
-                    409 -> UserSaveResult.DuplicateIdentifier
+                    409 -> if (errBody.contains("email", ignoreCase = true)) {
+                        UserSaveResult.DuplicateEmail
+                    } else {
+                        UserSaveResult.DuplicateIdentifier
+                    }
                     else -> UserSaveResult.InvalidInput
                 }
             }
+            return UserSaveResult.NetworkError
         }
 
         val existing = dao.getUserById(userId) ?: return UserSaveResult.InvalidInput
@@ -404,20 +476,30 @@ class OfflineFirstClassMuRepository(
         return true
     }
 
-    override suspend fun deleteUser(userId: String, bearerToken: String?) {
+    override suspend fun deleteUser(userId: String, bearerToken: String?): UserDeleteResult {
         val existing = dao.getUserById(userId)
         if (existing?.role == UserRole.MAHASISWA.name) {
-            return
+            return UserDeleteResult.CannotDeleteMahasiswa
         }
         if (!bearerToken.isNullOrBlank()) {
             val response = runCatching {
                 apiService.deleteUser("Bearer $bearerToken", userId)
-            }.getOrNull() ?: return
+            }.getOrNull() ?: return UserDeleteResult.Failed
             if (!response.isSuccessful) {
-                return
+                val errText = runCatching { response.errorBody()?.string() }.getOrNull().orEmpty()
+                return when {
+                    errText.contains("Mahasiswa tidak dapat dihapus", ignoreCase = true) ->
+                        UserDeleteResult.CannotDeleteMahasiswa
+                    response.code() == 400 || errText.contains("berelasi", ignoreCase = true) ->
+                        UserDeleteResult.HasRelatedData
+                    response.code() == 401 || response.code() == 403 ->
+                        UserDeleteResult.Unauthorized
+                    else -> UserDeleteResult.Failed
+                }
             }
         }
         dao.deleteUserById(userId)
+        return UserDeleteResult.Success
     }
 
     override suspend fun createBroadcast(
@@ -468,8 +550,14 @@ class OfflineFirstClassMuRepository(
                 dao.insertBroadcast(entity)
                 return entity.toDomain(emptySet())
             }
-            if (remoteAttempt.exceptionOrNull() is HttpException) {
-                return null
+            val err = remoteAttempt.exceptionOrNull()
+            if (err is HttpException) {
+                rethrowIfAccountInactive(err)
+                val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+                if (err.code() == 403 && (errBody.contains("mengampu", ignoreCase = true) || errBody.contains("kelas", ignoreCase = true))) {
+                    return null
+                }
+                throw IllegalStateException("HTTP ${err.code()}")
             }
         }
 
@@ -547,8 +635,14 @@ class OfflineFirstClassMuRepository(
                 dao.updateBroadcast(synced)
                 return synced.toDomain(emptySet())
             }
-            if (remoteAttempt.exceptionOrNull() is HttpException) {
-                return null
+            val err = remoteAttempt.exceptionOrNull()
+            if (err is HttpException) {
+                rethrowIfAccountInactive(err)
+                val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+                if (err.code() == 403 && (errBody.contains("mengampu", ignoreCase = true) || errBody.contains("kelas", ignoreCase = true))) {
+                    return null
+                }
+                throw IllegalStateException("HTTP ${err.code()}")
             }
         }
 
@@ -568,13 +662,23 @@ class OfflineFirstClassMuRepository(
         return updated.toDomain(emptySet())
     }
 
-    override suspend fun deleteBroadcast(messageId: String, bearerToken: String?) {
-        dao.deleteBroadcastById(messageId)
+    override suspend fun deleteBroadcast(messageId: String, bearerToken: String?): Boolean {
         if (!bearerToken.isNullOrBlank()) {
-            runCatching {
+            val response = runCatching {
                 apiService.deleteBroadcast("Bearer $bearerToken", messageId)
+            }.getOrNull() ?: return false
+            if (!response.isSuccessful) {
+                val errBody = runCatching { response.errorBody()?.string() }.getOrNull().orEmpty()
+                if (response.code() == 401 ||
+                    (response.code() == 403 && errBody.contains("dinonaktifkan", ignoreCase = true))
+                ) {
+                    throw AccountInactiveException()
+                }
+                return false
             }
         }
+        dao.deleteBroadcastById(messageId)
+        return true
     }
 
     override suspend fun markBroadcastRead(
@@ -648,9 +752,10 @@ class OfflineFirstClassMuRepository(
             )
         )
         if (!bearerToken.isNullOrBlank()) {
-            val remoteReaction = runCatching {
+            val remoteAttempt = runCatching {
                 apiService.toggleReaction("Bearer $bearerToken", messageId, ReactionRequest(emoji))
-            }.getOrNull()
+            }
+            val remoteReaction = remoteAttempt.getOrNull()
             if (remoteReaction != null) {
                 val activeReactorIds = remoteReaction.reactionsByUser.keys.toList()
                 if (activeReactorIds.isEmpty()) {
@@ -669,6 +774,21 @@ class OfflineFirstClassMuRepository(
                         )
                     }
                     dao.upsertReadReceipts(syncedRows)
+                }
+            } else {
+                val err = remoteAttempt.exceptionOrNull()
+                if (err is HttpException) {
+                    dao.upsertReadReceipt(
+                        DetailBroadcastEntity(
+                            idDetail = "${messageId}_$userId",
+                            idPengumuman = messageId,
+                            idMahasiswa = userId,
+                            isRead = existing?.isRead ?: true,
+                            readAt = existing?.readAt ?: ClassMuUtils.currentWibTimestamp(),
+                            reaction = existing?.reaction
+                        )
+                    )
+                    rethrowIfAccountInactive(err)
                 }
             }
         }

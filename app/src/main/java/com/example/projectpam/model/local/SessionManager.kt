@@ -30,6 +30,7 @@ class SessionManager(
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val LOGGED_IN_USER_ID = stringPreferencesKey("logged_in_user_id")
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     }
 
     override val sessionFlow: Flow<SessionState> = context.classMuDataStore.data.map { prefs ->
@@ -38,13 +39,20 @@ class SessionManager(
         SessionState(
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
             loggedInUserId = prefs[Keys.LOGGED_IN_USER_ID],
-            authToken = decryptedToken
+            authToken = decryptedToken,
+            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true
         )
     }
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         context.classMuDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_DONE] = completed
+        }
+    }
+
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
+        context.classMuDataStore.edit { prefs ->
+            prefs[Keys.NOTIFICATIONS_ENABLED] = enabled
         }
     }
 

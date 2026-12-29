@@ -1,5 +1,6 @@
 package com.example.projectpam.model.usecase.dosen
 
+import com.example.projectpam.model.domain.AccountInactiveException
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.CourseInfo
@@ -29,6 +30,9 @@ class CreateBroadcastUseCase(
         if (dosen.role != UserRole.DOSEN) {
             return BroadcastActionResult.UnauthorizedRole
         }
+        if (!dosen.isActive) {
+            return BroadcastActionResult.AccountInactive
+        }
         if (course.idDosen != dosen.id) {
             return BroadcastActionResult.CourseNotTaughtByDosen
         }
@@ -54,17 +58,23 @@ class CreateBroadcastUseCase(
             return BroadcastActionResult.BodyTooLong
         }
 
-        val created = repository.createBroadcast(
-            dosen = dosen,
-            course = course,
-            category = category,
-            judul = cleanTitle,
-            isi = cleanBody,
-            targetKelas = cleanKelas,
-            attachmentUri = attachmentUri,
-            attachmentName = attachmentName,
-            bearerToken = bearerToken
-        ) ?: return BroadcastActionResult.InvalidClass
+        val created = try {
+            repository.createBroadcast(
+                dosen = dosen,
+                course = course,
+                category = category,
+                judul = cleanTitle,
+                isi = cleanBody,
+                targetKelas = cleanKelas,
+                attachmentUri = attachmentUri,
+                attachmentName = attachmentName,
+                bearerToken = bearerToken
+            )
+        } catch (_: AccountInactiveException) {
+            return BroadcastActionResult.AccountInactive
+        } catch (_: IllegalStateException) {
+            return BroadcastActionResult.Failed
+        } ?: return BroadcastActionResult.InvalidClass
         return BroadcastActionResult.Success(created)
     }
 }

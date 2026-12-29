@@ -25,7 +25,10 @@ class UpdateUserUseCase(
         val cleanId = nomorInduk.trim()
         val cleanEmail = email.trim()
 
-        if (cleanName.isEmpty() || cleanId.isEmpty() || !ClassMuUtils.isValidEmail(cleanEmail)) {
+        if (!ClassMuUtils.isValidFullName(cleanName) ||
+            !ClassMuUtils.isValidNomorInduk(role, cleanId) ||
+            !ClassMuUtils.isValidEmail(cleanEmail)
+        ) {
             return UserSaveResult.InvalidInput
         }
 

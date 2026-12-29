@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.projectpam.R
 import com.example.projectpam.api.UnauthorizedSseException
+import com.example.projectpam.model.domain.AccountInactiveException
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
@@ -66,6 +67,7 @@ class ClassMuViewModel(
                     hasCompletedOnboarding = session.hasCompletedOnboarding,
                     currentUser = activeUser,
                     authToken = session.authToken,
+                    notificationsEnabled = session.notificationsEnabled,
                     users = users,
                     courses = courses,
                     krsEntries = krs,
@@ -100,6 +102,12 @@ class ClassMuViewModel(
                             throw cancelled
                         } catch (_: UnauthorizedSseException) {
                             val current = _uiState.value
+                            _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+                            useCases.logout(current.authToken, current.courses)
+                            break
+                        } catch (_: AccountInactiveException) {
+                            val current = _uiState.value
+                            _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
                             useCases.logout(current.authToken, current.courses)
                             break
                         } catch (_: Exception) {
@@ -109,7 +117,16 @@ class ClassMuViewModel(
                         if (!streamCompletedNormally) {
                             val activeUser = _uiState.value.currentUser
                             if (activeUser != null) {
-                                runCatching { useCases.refreshFeed(token, activeUser) }
+                                try {
+                                    useCases.refreshFeed(token, activeUser)
+                                } catch (_: AccountInactiveException) {
+                                    val current = _uiState.value
+                                    _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+                                    useCases.logout(current.authToken, current.courses)
+                                    break
+                                } catch (_: Exception) {
+                                    // Abaikan sementara jika refresh gagal karena jaringan
+                                }
                             }
                         }
                     }
@@ -142,6 +159,28 @@ class ClassMuViewModel(
         }
     }
 
+    fun setNotificationsEnabled(enabled: Boolean) {
+        val state = _uiState.value
+        val user = state.currentUser ?: return
+        viewModelScope.launch {
+            useCases.updatePushNotifications(
+                enabled = enabled,
+                user = user,
+                courses = state.courses,
+                bearerToken = state.authToken
+            )
+            _uiState.update {
+                it.copy(
+                    snackbarMessageRes = if (enabled) {
+                        R.string.snackbar_notifications_enabled
+                    } else {
+                        R.string.snackbar_notifications_disabled
+                    }
+                )
+            }
+        }
+    }
+
     // --- Mahasiswa (REQ-MHS-1..5) ---
 
     fun getCoursesForCurrentMahasiswa(): List<CourseInfo> {
@@ -167,13 +206,25 @@ class ClassMuViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
             val state = _uiState.value
-            useCases.refreshFeed(state.authToken, state.currentUser)
-            delay(350)
-            _uiState.update {
-                it.copy(
-                    isRefreshing = false,
-                    snackbarMessageRes = R.string.snackbar_feed_refreshed
-                )
+            try {
+                useCases.refreshFeed(state.authToken, state.currentUser)
+                delay(350)
+                _uiState.update {
+                    it.copy(
+                        isRefreshing = false,
+                        snackbarMessageRes = R.string.snackbar_feed_refreshed
+                    )
+                }
+            } catch (_: AccountInactiveException) {
+                _uiState.update {
+                    it.copy(
+                        isRefreshing = false,
+                        snackbarMessageRes = R.string.login_error_inactive
+                    )
+                }
+                useCases.logout(state.authToken, state.courses)
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isRefreshing = false) }
             }
         }
     }
@@ -199,7 +250,13 @@ class ClassMuViewModel(
         val state = _uiState.value
         val userId = state.currentUser?.id ?: return
         viewModelScope.launch {
-            useCases.toggleReaction(messageId, userId, emoji, state.authToken)
+            try {
+                useCases.toggleReaction(messageId, userId, emoji, state.authToken)
+            } catch (_: AccountInactiveException) {
+                val current = _uiState.value
+                _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+                useCases.logout(current.authToken, current.courses)
+            }
         }
     }
 
@@ -240,9 +297,17 @@ class ClassMuViewModel(
                 is BroadcastActionResult.Success -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_created) }
                 }
+                BroadcastActionResult.AccountInactive -> {
+                    val current = _uiState.value
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+                    useCases.logout(current.authToken, current.courses)
+                }
                 BroadcastActionResult.InvalidClass,
                 BroadcastActionResult.CourseNotTaughtByDosen -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_invalid_class) }
+                }
+                BroadcastActionResult.Failed -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_failed) }
                 }
                 else -> Unit
             }
@@ -278,9 +343,17 @@ class ClassMuViewModel(
                 is BroadcastActionResult.Success -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_updated) }
                 }
+                BroadcastActionResult.AccountInactive -> {
+                    val current = _uiState.value
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+                    useCases.logout(current.authToken, current.courses)
+                }
                 BroadcastActionResult.InvalidClass,
                 BroadcastActionResult.CourseNotTaughtByDosen -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_invalid_class) }
+                }
+                BroadcastActionResult.Failed -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_failed) }
                 }
                 else -> Unit
             }
@@ -291,9 +364,19 @@ class ClassMuViewModel(
         val dosen = _uiState.value.currentUser ?: return
         val token = _uiState.value.authToken
         viewModelScope.launch {
-            val result = useCases.deleteBroadcast(dosen, messageId, token)
-            if (result is BroadcastActionResult.Success) {
-                _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_deleted) }
+            when (useCases.deleteBroadcast(dosen, messageId, token)) {
+                is BroadcastActionResult.Success -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_deleted) }
+                }
+                BroadcastActionResult.AccountInactive -> {
+                    val current = _uiState.value
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+                    useCases.logout(current.authToken, current.courses)
+                }
+                BroadcastActionResult.Failed -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_delete_failed) }
+                }
+                else -> Unit
             }
         }
     }
@@ -307,10 +390,27 @@ class ClassMuViewModel(
         password: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        kodeMk: String? = null,
+        namaMk: String? = null,
+        semester: String? = null,
+        kelas: String? = null
     ): UserSaveResult {
         val token = _uiState.value.authToken
-        val result = useCases.addUser(nama, nomorInduk, email, password, role, prodi, isActive, token)
+        val result = useCases.addUser(
+            nama = nama,
+            nomorInduk = nomorInduk,
+            email = email,
+            password = password,
+            role = role,
+            prodi = prodi,
+            isActive = isActive,
+            bearerToken = token,
+            kodeMk = kodeMk,
+            namaMk = namaMk,
+            semester = semester,
+            kelas = kelas
+        )
         if (result is UserSaveResult.Success) {
             _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_added) }
         }
@@ -361,6 +461,15 @@ class ClassMuViewModel(
             when (useCases.deleteUser(actor, userId, state.authToken)) {
                 UserDeleteResult.CannotDeleteSelf -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_cannot_delete_self) }
+                }
+                UserDeleteResult.CannotDeleteMahasiswa -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_cannot_delete_mahasiswa) }
+                }
+                UserDeleteResult.HasRelatedData -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_cannot_delete_related) }
+                }
+                UserDeleteResult.Failed -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_delete_failed) }
                 }
                 UserDeleteResult.Success -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_deleted) }

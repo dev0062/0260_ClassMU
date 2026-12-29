@@ -15,6 +15,7 @@ data class ClassMuUiState(
     val hasCompletedOnboarding: Boolean = false,
     val currentUser: UserModel? = null,
     val authToken: String? = null,
+    val notificationsEnabled: Boolean = true,
     val users: List<UserModel> = emptyList(),
     val courses: List<CourseInfo> = emptyList(),
     val krsEntries: List<KrsEntry> = emptyList(),

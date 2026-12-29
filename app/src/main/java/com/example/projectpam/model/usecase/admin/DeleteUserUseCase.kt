@@ -23,7 +23,6 @@ class DeleteUserUseCase(
         if (actor.id == targetUserId) {
             return UserDeleteResult.CannotDeleteSelf
         }
-        repository.deleteUser(targetUserId, bearerToken)
-        return UserDeleteResult.Success
+        return repository.deleteUser(targetUserId, bearerToken)
     }
 }

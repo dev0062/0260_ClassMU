@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /**
  * Service penerima Push Notification Firebase Cloud Messaging (REQ-DSN-4 & SRS 4.3).
@@ -40,6 +41,7 @@ class ClassMuMessagingService : FirebaseMessagingService() {
                 val session = SessionManager(applicationContext, SessionCryptoHelper())
                     .sessionFlow
                     .first()
+                if (!session.notificationsEnabled) return@launch
                 val authToken = session.authToken
                 if (!authToken.isNullOrBlank()) {
                     app.container.let {
@@ -54,6 +56,16 @@ class ClassMuMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        val notificationsEnabled = runCatching {
+            runBlocking(Dispatchers.IO) {
+                SessionManager(applicationContext, SessionCryptoHelper())
+                    .sessionFlow
+                    .first()
+                    .notificationsEnabled
+            }
+        }.getOrDefault(true)
+        if (!notificationsEnabled) return
+
         val title = message.notification?.title
             ?: message.data["title"]
             ?: getString(R.string.app_name)

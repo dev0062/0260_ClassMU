@@ -10,6 +10,7 @@ interface SessionRepository {
     val sessionFlow: Flow<SessionState>
 
     suspend fun setOnboardingCompleted(completed: Boolean)
+    suspend fun setNotificationsEnabled(enabled: Boolean)
     suspend fun saveUserSession(userId: String, token: String)
     suspend fun clearUserSession()
 }

@@ -1,5 +1,6 @@
 package com.example.projectpam.model.usecase.dosen
 
+import com.example.projectpam.model.domain.AccountInactiveException
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
@@ -19,7 +20,17 @@ class DeleteBroadcastUseCase(
         if (dosen.role != UserRole.DOSEN) {
             return BroadcastActionResult.UnauthorizedRole
         }
-        repository.deleteBroadcast(messageId, bearerToken)
-        return BroadcastActionResult.Success()
+        if (!dosen.isActive) {
+            return BroadcastActionResult.AccountInactive
+        }
+        return try {
+            if (repository.deleteBroadcast(messageId, bearerToken)) {
+                BroadcastActionResult.Success()
+            } else {
+                BroadcastActionResult.Failed
+            }
+        } catch (_: AccountInactiveException) {
+            BroadcastActionResult.AccountInactive
+        }
     }
 }

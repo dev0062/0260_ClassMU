@@ -54,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.model.domain.AuthResult
+import com.example.projectpam.utils.ClassMuUtils
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.view.theme.ProjectPAMTheme
@@ -76,13 +77,25 @@ fun LoginScreen(
 
     fun submitLogin() {
         if (isSubmitting) return
+        val cleanEmail = identifier.trim()
+        val cleanPass = password.trim()
+        if (cleanEmail.isEmpty() || cleanPass.isEmpty()) {
+            errorResId = R.string.login_error_required
+            return
+        }
+        if (!ClassMuUtils.isValidAnyUmyEmail(cleanEmail)) {
+            errorResId = R.string.login_error_email_format
+            return
+        }
         coroutineScope.launch {
             isSubmitting = true
             try {
-                when (onLogin(identifier, password)) {
+                when (onLogin(cleanEmail, cleanPass)) {
                     is AuthResult.Success -> errorResId = null
                     AuthResult.EmptyFields -> errorResId = R.string.login_error_required
+                    AuthResult.InvalidEmailFormat -> errorResId = R.string.login_error_email_format
                     AuthResult.InvalidCredentials -> errorResId = R.string.login_error_invalid
+                    AuthResult.TooManyAttempts -> errorResId = R.string.login_error_too_many_attempts
                     AuthResult.AccountInactive -> errorResId = R.string.login_error_inactive
                     AuthResult.ServerUnreachable -> errorResId = R.string.login_error_server_unreachable
                 }
@@ -161,7 +174,8 @@ fun LoginScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         },
-                        isError = errorResId != null && identifier.isBlank(),
+                        isError = (errorResId != null && identifier.isBlank()) ||
+                            errorResId == R.string.login_error_email_format,
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(
