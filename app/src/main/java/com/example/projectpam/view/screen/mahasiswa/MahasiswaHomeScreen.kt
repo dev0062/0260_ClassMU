@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,24 +54,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.viewmodel.mapper.labelRes
+import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.BroadcastCard
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.ConnectionStatusPill
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.OfflineStatusBanner
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.screen.profile.ProfileScreen
+import com.example.projectpam.view.theme.ClassMuTheme
 
 /**
- * Beranda Mahasiswa bergaya Stitch (REQ-MHS-1..5):
- * Editorial white top bar + search bar + course dropdown + category chips + pull-to-refresh + pill bottom nav.
+ * Beranda Mahasiswa Editorial Minimalis (REQ-MHS-1..5):
+ * Status koneksi real-time, filter MK & kategori dengan indikator reset 1-ketuk,
+ * kartu pengumuman ber-affordance jelas, dan navigasi bawah dengan badge belum dibaca.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +92,8 @@ fun MahasiswaHomeScreen(
     onMarkAllRead: () -> Unit,
     notificationsEnabled: Boolean = true,
     onToggleNotifications: (Boolean) -> Unit = {},
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onThemeModeChange: (AppThemeMode) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -96,6 +104,7 @@ fun MahasiswaHomeScreen(
     var courseDropdownExpanded by remember { mutableStateOf(false) }
 
     val unreadCount = broadcasts.count { !it.isReadBy(currentUser.id) }
+    val hasActiveFilter = searchQuery.isNotBlank() || selectedCourseId != null || selectedCategory != null
 
     val filteredBroadcasts = remember(
         broadcasts,
@@ -114,11 +123,18 @@ fun MahasiswaHomeScreen(
         }
     }
 
+    fun resetFilters() {
+        searchQuery = ""
+        selectedCourseId = null
+        selectedCategory = null
+    }
+
     val navItems = listOf(
         BottomNavItem(
             label = stringResource(R.string.nav_home),
             selectedIcon = Icons.Filled.Home,
-            unselectedIcon = Icons.Outlined.Home
+            unselectedIcon = Icons.Outlined.Home,
+            badgeCount = unreadCount
         ),
         BottomNavItem(
             label = stringResource(R.string.nav_profile),
@@ -137,7 +153,7 @@ fun MahasiswaHomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -146,7 +162,7 @@ fun MahasiswaHomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                ClassMuLogoMark(size = 38.dp, cornerRadius = 12.dp)
+                                ClassMuLogoMark(size = 38.dp, cornerRadius = 11.dp)
                                 Column {
                                     Text(
                                         text = stringResource(R.string.mahasiswa_header_info),
@@ -163,22 +179,33 @@ fun MahasiswaHomeScreen(
                                 }
                             }
 
-                            if (unreadCount > 0) {
-                                Surface(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .clickable(onClick = onMarkAllRead),
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DoneAll,
-                                            contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(19.dp)
-                                        )
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ConnectionStatusPill(
+                                    isOffline = isOffline,
+                                    isRefreshing = isRefreshing
+                                )
+                                if (unreadCount > 0) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .clickable(onClick = onMarkAllRead),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.DoneAll,
+                                                contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -187,7 +214,7 @@ fun MahasiswaHomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -197,14 +224,14 @@ fun MahasiswaHomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Surface(
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
                                     text = stringResource(R.string.role_mahasiswa),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -238,6 +265,8 @@ fun MahasiswaHomeScreen(
                     isOffline = isOffline,
                     notificationsEnabled = notificationsEnabled,
                     onToggleNotifications = onToggleNotifications,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )
@@ -277,13 +306,14 @@ fun MahasiswaHomeScreen(
                                 Box(modifier = Modifier.weight(1f, fill = false)) {
                                     Surface(
                                         modifier = Modifier
-                                            .clip(CircleShape)
+                                            .clip(RoundedCornerShape(12.dp))
                                             .clickable { courseDropdownExpanded = true },
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surface
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
@@ -298,7 +328,7 @@ fun MahasiswaHomeScreen(
                                                 imageVector = Icons.Outlined.KeyboardArrowDown,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(17.dp)
                                             )
                                         }
                                     }
@@ -371,11 +401,28 @@ fun MahasiswaHomeScreen(
                             )
                         }
 
+                        if (hasActiveFilter) {
+                            item {
+                                ActiveFilterBanner(
+                                    shownCount = filteredBroadcasts.size,
+                                    totalCount = broadcasts.size,
+                                    onReset = ::resetFilters,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                        }
+
                         if (filteredBroadcasts.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     title = stringResource(R.string.mahasiswa_empty_title),
                                     subtitle = stringResource(R.string.mahasiswa_empty_subtitle),
+                                    actionLabel = if (hasActiveFilter) {
+                                        stringResource(R.string.action_reset_filter)
+                                    } else {
+                                        null
+                                    },
+                                    onAction = if (hasActiveFilter) ::resetFilters else null,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
                             }

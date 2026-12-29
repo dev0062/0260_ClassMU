@@ -7,8 +7,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.projectpam.model.local.security.SessionCryptoHelper
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.SessionState
+import com.example.projectpam.model.local.security.SessionCryptoHelper
 import com.example.projectpam.model.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,7 @@ class SessionManager(
         val LOGGED_IN_USER_ID = stringPreferencesKey("logged_in_user_id")
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     override val sessionFlow: Flow<SessionState> = context.classMuDataStore.data.map { prefs ->
@@ -40,7 +42,8 @@ class SessionManager(
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
             loggedInUserId = prefs[Keys.LOGGED_IN_USER_ID],
             authToken = decryptedToken,
-            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true
+            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+            themeMode = AppThemeMode.fromKey(prefs[Keys.THEME_MODE])
         )
     }
 
@@ -53,6 +56,12 @@ class SessionManager(
     override suspend fun setNotificationsEnabled(enabled: Boolean) {
         context.classMuDataStore.edit { prefs ->
             prefs[Keys.NOTIFICATIONS_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun setThemeMode(mode: AppThemeMode) {
+        context.classMuDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode.storageKey
         }
     }
 

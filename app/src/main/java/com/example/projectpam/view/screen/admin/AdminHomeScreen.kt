@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,14 +75,18 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
+import com.example.projectpam.utils.ClassMuUtils
 import com.example.projectpam.viewmodel.mapper.labelRes
+import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.ConnectionStatusPill
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.InitialsAvatar
@@ -90,21 +95,13 @@ import com.example.projectpam.view.components.RoleBadge
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.view.screen.profile.ProfileScreen
+import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
-import com.example.projectpam.view.theme.RoleAdminBg
-import com.example.projectpam.view.theme.RoleAdminFg
-import com.example.projectpam.view.theme.RoleDosenBg
-import com.example.projectpam.view.theme.RoleDosenFg
-import com.example.projectpam.view.theme.RoleMahasiswaBg
-import com.example.projectpam.view.theme.RoleMahasiswaFg
-import com.example.projectpam.view.theme.SuccessGreen
-import com.example.projectpam.view.theme.WarningAmber
-import com.example.projectpam.utils.ClassMuUtils
 
 /**
- * Manajemen Pengguna Admin bergaya Stitch (REQ-ADM-1..5):
- * Editorial white top bar + Slate (#0F172A) accent + search bar + role chips +
- * kartu user aksi inline (Edit, Reset, Aktif/Nonaktif, Hapus) + pill FAB "+ Tambah User".
+ * Manajemen Pengguna Admin Editorial Minimalis (REQ-ADM-1..5):
+ * Panel 2 tab (Pengguna & Profil), statistik interaktif ketuk-untuk-filter,
+ * status koneksi real-time, kartu akun dengan email & role badge adaptif.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,6 +140,8 @@ fun AdminHomeScreen(
     onDeleteUser: (String) -> Unit,
     notificationsEnabled: Boolean = true,
     onToggleNotifications: (Boolean) -> Unit = {},
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onThemeModeChange: (AppThemeMode) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -154,6 +153,8 @@ fun AdminHomeScreen(
     var pendingDeleteUser by remember { mutableStateOf<UserModel?>(null) }
     var pendingResetUser by remember { mutableStateOf<UserModel?>(null) }
 
+    val hasActiveFilter = searchQuery.isNotBlank() || selectedRole != null
+
     val filteredUsers = remember(users, searchQuery, selectedRole) {
         users.filter { user ->
             val matchesRole = selectedRole == null || user.role == selectedRole
@@ -163,6 +164,11 @@ fun AdminHomeScreen(
                 user.email.contains(searchQuery, ignoreCase = true)
             matchesRole && matchesQuery
         }
+    }
+
+    fun resetFilters() {
+        searchQuery = ""
+        selectedRole = null
     }
 
     val navItems = listOf(
@@ -188,7 +194,7 @@ fun AdminHomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -199,7 +205,7 @@ fun AdminHomeScreen(
                             ) {
                                 ClassMuLogoMark(
                                     size = 38.dp,
-                                    cornerRadius = 12.dp,
+                                    cornerRadius = 11.dp,
                                     icon = Icons.Filled.AdminPanelSettings
                                 )
                                 Column {
@@ -209,7 +215,7 @@ fun AdminHomeScreen(
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                     Text(
-                                        text = stringResource(R.string.admin_panel_subtitle),
+                                        text = "${stringResource(R.string.admin_panel_subtitle)} · ${stringResource(R.string.admin_accounts_pill, users.size)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -218,23 +224,18 @@ fun AdminHomeScreen(
                                 }
                             }
 
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.admin_accounts_pill, filteredUsers.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            ConnectionStatusPill(
+                                isOffline = isOffline,
+                                isRefreshing = isRefreshing
+                            )
                         }
                     } else {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -244,14 +245,14 @@ fun AdminHomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Surface(
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
                                     text = stringResource(R.string.role_admin),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -311,6 +312,8 @@ fun AdminHomeScreen(
                     isOffline = isOffline,
                     notificationsEnabled = notificationsEnabled,
                     onToggleNotifications = onToggleNotifications,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )
@@ -334,7 +337,7 @@ fun AdminHomeScreen(
                             )
                         }
 
-                        // Compact role stats summary strip
+                        // Interactive role stats summary strip (tap to quick-filter)
                         item {
                             val totalCount = users.size
                             val mhsCount = users.count { it.role == UserRole.MAHASISWA }
@@ -343,29 +346,51 @@ fun AdminHomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    AdminStatCell(
-                                        label = stringResource(R.string.admin_stat_total),
-                                        value = totalCount,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    AdminStatCell(
-                                        label = stringResource(R.string.admin_stat_mahasiswa),
-                                        value = mhsCount,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    AdminStatCell(
-                                        label = stringResource(R.string.admin_stat_dosen),
-                                        value = dosenCount,
-                                        modifier = Modifier.weight(1f)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        AdminStatCell(
+                                            label = stringResource(R.string.admin_stat_total),
+                                            value = totalCount,
+                                            isSelected = selectedRole == null,
+                                            onClick = { selectedRole = null },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        AdminStatCell(
+                                            label = stringResource(R.string.admin_stat_mahasiswa),
+                                            value = mhsCount,
+                                            isSelected = selectedRole == UserRole.MAHASISWA,
+                                            onClick = {
+                                                selectedRole = if (selectedRole == UserRole.MAHASISWA) null else UserRole.MAHASISWA
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        AdminStatCell(
+                                            label = stringResource(R.string.admin_stat_dosen),
+                                            value = dosenCount,
+                                            isSelected = selectedRole == UserRole.DOSEN,
+                                            onClick = {
+                                                selectedRole = if (selectedRole == UserRole.DOSEN) null else UserRole.DOSEN
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.admin_stat_hint),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
                                 }
                             }
@@ -387,11 +412,28 @@ fun AdminHomeScreen(
                             )
                         }
 
+                        if (hasActiveFilter) {
+                            item {
+                                ActiveFilterBanner(
+                                    shownCount = filteredUsers.size,
+                                    totalCount = users.size,
+                                    onReset = ::resetFilters,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                        }
+
                         if (filteredUsers.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     title = stringResource(R.string.admin_empty_title),
                                     subtitle = stringResource(R.string.admin_empty_subtitle),
+                                    actionLabel = if (hasActiveFilter) {
+                                        stringResource(R.string.action_reset_filter)
+                                    } else {
+                                        null
+                                    },
+                                    onAction = if (hasActiveFilter) ::resetFilters else null,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
                             }
@@ -585,23 +627,52 @@ fun AdminHomeScreen(
 private fun AdminStatCell(
     label: String,
     value: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        },
+        border = if (isSelected) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        } else {
+            null
+        }
     ) {
-        Text(
-            text = value.toString(),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 9.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
     }
 }
 
@@ -615,6 +686,7 @@ private fun AdminUserCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = ClassMuTheme.colors
     var menuExpanded by remember { mutableStateOf(false) }
 
     val idPrefix = when (user.role) {
@@ -624,22 +696,23 @@ private fun AdminUserCard(
     }
 
     val (avatarBg, avatarFg) = when (user.role) {
-        UserRole.MAHASISWA -> RoleMahasiswaBg to RoleMahasiswaFg
-        UserRole.DOSEN -> RoleDosenBg to RoleDosenFg
-        UserRole.ADMIN -> RoleAdminBg to RoleAdminFg
+        UserRole.MAHASISWA -> ext.roleMahasiswaBg to ext.roleMahasiswaFg
+        UserRole.DOSEN -> ext.roleDosenBg to ext.roleDosenFg
+        UserRole.ADMIN -> ext.roleAdminBg to ext.roleAdminFg
     }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (user.isActive) 1f else 0.72f),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ext.cardBorder)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                .padding(start = 15.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -652,7 +725,7 @@ private fun AdminUserCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = if (isCurrentUser) {
@@ -672,20 +745,28 @@ private fun AdminUserCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = user.email,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Row(
+                    modifier = Modifier.padding(top = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     RoleBadge(role = user.role)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(if (user.isActive) SuccessGreen else WarningAmber)
+                                .background(if (user.isActive) ext.successDot else ext.warningDot)
                         )
                         Text(
                             text = stringResource(

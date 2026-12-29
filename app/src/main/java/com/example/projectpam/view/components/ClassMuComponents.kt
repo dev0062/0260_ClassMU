@@ -28,14 +28,17 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,23 +68,9 @@ import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.viewmodel.mapper.labelRes
-import com.example.projectpam.view.theme.CategoryJadwalBg
-import com.example.projectpam.view.theme.CategoryJadwalFg
-import com.example.projectpam.view.theme.CategoryRuanganBg
-import com.example.projectpam.view.theme.CategoryRuanganFg
-import com.example.projectpam.view.theme.CategoryTugasBg
-import com.example.projectpam.view.theme.CategoryTugasFg
-import com.example.projectpam.view.theme.CategoryUmumBg
-import com.example.projectpam.view.theme.CategoryUmumFg
+import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
-import com.example.projectpam.view.theme.RoleAdminBg
-import com.example.projectpam.view.theme.RoleAdminFg
-import com.example.projectpam.view.theme.RoleDosenBg
-import com.example.projectpam.view.theme.RoleDosenFg
-import com.example.projectpam.view.theme.RoleMahasiswaBg
-import com.example.projectpam.view.theme.RoleMahasiswaFg
-import com.example.projectpam.view.theme.WarningAmberBg
-import com.example.projectpam.view.theme.WarningAmberOnBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -105,7 +95,7 @@ fun ClassMuLogoMark(
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(size * 0.5f)
+                modifier = Modifier.size(size * 0.48f)
             )
         }
     }
@@ -113,12 +103,13 @@ fun ClassMuLogoMark(
 
 @Composable
 fun classMuTonalTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-    errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+    errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
     focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = Color.Transparent,
-    errorBorderColor = MaterialTheme.colorScheme.error
+    unfocusedBorderColor = ClassMuTheme.colors.cardBorder,
+    errorBorderColor = MaterialTheme.colorScheme.error,
+    cursorColor = MaterialTheme.colorScheme.primary
 )
 
 @Composable
@@ -126,23 +117,24 @@ fun CategoryTag(
     category: BroadcastCategory,
     modifier: Modifier = Modifier
 ) {
+    val ext = ClassMuTheme.colors
     val (bg, fg) = when (category) {
-        BroadcastCategory.JADWAL -> CategoryJadwalBg to CategoryJadwalFg
-        BroadcastCategory.TUGAS -> CategoryTugasBg to CategoryTugasFg
-        BroadcastCategory.RUANGAN -> CategoryRuanganBg to CategoryRuanganFg
-        BroadcastCategory.UMUM -> CategoryUmumBg to CategoryUmumFg
+        BroadcastCategory.JADWAL -> ext.categoryJadwalBg to ext.categoryJadwalFg
+        BroadcastCategory.TUGAS -> ext.categoryTugasBg to ext.categoryTugasFg
+        BroadcastCategory.RUANGAN -> ext.categoryRuanganBg to ext.categoryRuanganFg
+        BroadcastCategory.UMUM -> ext.categoryUmumBg to ext.categoryUmumFg
     }
 
     Surface(
         modifier = modifier,
-        shape = CircleShape,
+        shape = RoundedCornerShape(8.dp),
         color = bg
     ) {
         Text(
             text = stringResource(category.labelRes),
             style = MaterialTheme.typography.labelSmall,
             color = fg,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp)
         )
     }
 }
@@ -151,14 +143,15 @@ fun CategoryTag(
 fun EditedTag(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.outlineVariant
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(0.5.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Text(
             text = stringResource(R.string.label_edited),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
@@ -175,14 +168,15 @@ fun TargetClassBadge(
     }
     Surface(
         modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(0.5.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MonoLabelTextStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
@@ -196,11 +190,12 @@ fun ReactionSummaryPill(
     val topSummary = message.reactionCounts.entries
         .sortedByDescending { it.value }
         .take(3)
-        .joinToString(" ") { (emoji, count) -> "$emoji$count" }
+        .joinToString(" ") { (emoji, count) -> "$emoji $count" }
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(0.5.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Text(
             text = topSummary,
@@ -216,23 +211,137 @@ fun RoleBadge(
     role: UserRole,
     modifier: Modifier = Modifier
 ) {
+    val ext = ClassMuTheme.colors
     val (bg, fg) = when (role) {
-        UserRole.MAHASISWA -> RoleMahasiswaBg to RoleMahasiswaFg
-        UserRole.DOSEN -> RoleDosenBg to RoleDosenFg
-        UserRole.ADMIN -> RoleAdminBg to RoleAdminFg
+        UserRole.MAHASISWA -> ext.roleMahasiswaBg to ext.roleMahasiswaFg
+        UserRole.DOSEN -> ext.roleDosenBg to ext.roleDosenFg
+        UserRole.ADMIN -> ext.roleAdminBg to ext.roleAdminFg
     }
 
     Surface(
         modifier = modifier,
-        shape = CircleShape,
+        shape = RoundedCornerShape(8.dp),
         color = bg
     ) {
         Text(
             text = stringResource(role.labelRes),
             style = MaterialTheme.typography.labelSmall,
             color = fg,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp)
         )
+    }
+}
+
+/**
+ * Pil indikator koneksi & sinkronisasi real-time agar pengguna selalu tahu status data terkini.
+ */
+@Composable
+fun ConnectionStatusPill(
+    isOffline: Boolean,
+    isRefreshing: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val ext = ClassMuTheme.colors
+    val bgColor = when {
+        isOffline -> ext.warningBg
+        isRefreshing -> MaterialTheme.colorScheme.primaryContainer
+        else -> ext.successBg
+    }
+    val fgColor = when {
+        isOffline -> ext.warningFg
+        isRefreshing -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> ext.successFg
+    }
+    val dotColor = when {
+        isOffline -> ext.warningDot
+        isRefreshing -> MaterialTheme.colorScheme.primary
+        else -> ext.successDot
+    }
+    val labelRes = when {
+        isOffline -> R.string.status_offline_pill
+        isRefreshing -> R.string.status_syncing
+        else -> R.string.status_synced_live
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = bgColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Text(
+                text = stringResource(labelRes),
+                style = MaterialTheme.typography.labelSmall,
+                color = fgColor
+            )
+        }
+    }
+}
+
+/**
+ * Bar ringkas penanda filter aktif + tombol Reset 1-ketuk agar pengguna selalu sadar daftar sedang disaring.
+ */
+@Composable
+fun ActiveFilterBanner(
+    shownCount: Int,
+    totalCount: Int,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.filter_results_summary, shownCount, totalCount),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Surface(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onReset),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.RestartAlt,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.action_reset_filter),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -248,7 +357,8 @@ fun ClassMuSearchField(
             .fillMaxWidth()
             .height(46.dp),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Row(
             modifier = Modifier
@@ -260,7 +370,7 @@ fun ClassMuSearchField(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = stringResource(R.string.action_search),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Box(modifier = Modifier.weight(1f)) {
@@ -310,6 +420,7 @@ fun <T> FilterChipRow(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
 ) {
+    val borderColor = ClassMuTheme.colors.cardBorder
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = contentPadding,
@@ -337,16 +448,17 @@ fun <T> FilterChipRow(
             )
             Surface(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onItemSelected(item) },
-                shape = CircleShape,
-                color = containerColor
+                shape = RoundedCornerShape(12.dp),
+                color = containerColor,
+                border = if (isSelected) null else BorderStroke(1.dp, borderColor)
             ) {
                 Text(
                     text = itemLabel(item),
                     style = MaterialTheme.typography.labelMedium,
                     color = labelColor,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.5.dp)
                 )
             }
         }
@@ -354,9 +466,9 @@ fun <T> FilterChipRow(
 }
 
 /**
- * Kartu Pengumuman Minimalis:
- * latar putih bersih di atas kanvas tonal (tanpa border & divider tebal), sudut 20dp,
- * titik penanda belum dibaca, dan footer ringkas yang lapang.
+ * Kartu Pengumuman Editorial Minimalis:
+ * hairline border tipis, penanda status "Baru" yang tegas namun tenang,
+ * serta affordance klik yang jelas menuju detail pengumuman.
  */
 @Composable
 fun BroadcastCard(
@@ -365,28 +477,30 @@ fun BroadcastCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = ClassMuTheme.colors
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = if (isUnread) 1.dp else 0.5.dp,
+            width = if (isUnread) 1.2.dp else 1.dp,
             color = if (isUnread) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                ext.cardBorder
             }
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Top metadata row: unread dot + MK + Kelas + Category
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -395,15 +509,20 @@ fun BroadcastCard(
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (isUnread) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Text(
+                                text = stringResource(R.string.label_new_unread),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                     Text(
                         text = message.namaMatkul,
@@ -424,7 +543,7 @@ fun BroadcastCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     if (message.isEdited) {
                         EditedTag()
@@ -433,10 +552,12 @@ fun BroadcastCard(
                 }
             }
 
+            // Title & snippet
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = message.judul,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -450,10 +571,14 @@ fun BroadcastCard(
                 )
             }
 
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = ext.cardBorder.copy(alpha = 0.75f)
+            )
+
+            // Footer: author + attachment + reactions + timestamp + chevron cue
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -468,22 +593,45 @@ fun BroadcastCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     ReactionSummaryPill(message = message)
                     if (message.hasAttachment) {
-                        Icon(
-                            imageVector = Icons.Outlined.Image,
-                            contentDescription = stringResource(R.string.label_attachment),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Image,
+                                    contentDescription = stringResource(R.string.label_attachment),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_photo),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
                     }
 
                     Text(
                         text = message.createdAt,
                         style = MonoSmallTextStyle,
                         color = MaterialTheme.colorScheme.outline
+                    )
+
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = stringResource(R.string.card_tap_detail_hint),
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -584,12 +732,12 @@ fun AttachmentImagePreview(
 data class BottomNavItem(
     val label: String,
     val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val unselectedIcon: ImageVector,
+    val badgeCount: Int = 0
 )
 
 /**
- * Bottom Navigation Bar bergaya Stitch:
- * latar putih dengan hairline atas dan indikator pil aktif bulat penuh sesuai warna role.
+ * Bottom Navigation Bar minimalis dengan hairline pembatas halus dan indikator kapsul aktif.
  */
 @Composable
 fun StitchBottomNavBar(
@@ -604,8 +752,8 @@ fun StitchBottomNavBar(
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
             HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                thickness = 1.dp,
+                color = ClassMuTheme.colors.cardBorder
             )
             Row(
                 modifier = Modifier
@@ -637,24 +785,24 @@ fun StitchBottomNavBar(
 
                     Surface(
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelect(index) },
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(14.dp),
                         color = pillColor
                     ) {
                         Row(
                             modifier = Modifier.padding(
                                 horizontal = if (items.size >= 3) 14.dp else 20.dp,
-                                vertical = 10.dp
+                                vertical = 9.dp
                             ),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                                 contentDescription = item.label,
                                 tint = contentColor,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                             Text(
                                 text = item.label,
@@ -662,6 +810,19 @@ fun StitchBottomNavBar(
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = contentColor
                             )
+                            if (item.badgeCount > 0) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary
+                                ) {
+                                    Text(
+                                        text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                                        style = MonoLabelTextStyle,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -707,23 +868,26 @@ fun InitialsAvatar(
 fun EmptyStateView(
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 36.dp),
+                .padding(horizontal = 24.dp, vertical = 34.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                modifier = Modifier.size(52.dp),
-                shape = CircleShape,
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -731,36 +895,59 @@ fun EmptyStateView(
                         imageVector = Icons.Outlined.Campaign,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
+            if (actionLabel != null && onAction != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.RestartAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
         }
     }
 }
 
 /**
- * Banner pemberitahuan status offline minimalis.
+ * Banner pemberitahuan status offline minimalis (adaptif terang & gelap).
  */
 @Composable
 fun OfflineStatusBanner(modifier: Modifier = Modifier) {
+    val ext = ClassMuTheme.colors
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
-        color = WarningAmberBg
+        color = ext.warningBg,
+        border = BorderStroke(0.5.dp, ext.warningDot.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier
@@ -772,13 +959,13 @@ fun OfflineStatusBanner(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Outlined.CloudOff,
                 contentDescription = null,
-                tint = WarningAmberOnBg,
-                modifier = Modifier.size(18.dp)
+                tint = ext.warningFg,
+                modifier = Modifier.size(17.dp)
             )
             Text(
                 text = stringResource(R.string.offline_banner_message),
                 style = MaterialTheme.typography.bodySmall,
-                color = WarningAmberOnBg
+                color = ext.warningFg
             )
         }
     }

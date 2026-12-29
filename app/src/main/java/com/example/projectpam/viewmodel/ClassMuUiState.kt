@@ -1,6 +1,7 @@
 package com.example.projectpam.viewmodel
 
 import androidx.annotation.StringRes
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.KrsEntry
@@ -16,6 +17,7 @@ data class ClassMuUiState(
     val currentUser: UserModel? = null,
     val authToken: String? = null,
     val notificationsEnabled: Boolean = true,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val users: List<UserModel> = emptyList(),
     val courses: List<CourseInfo> = emptyList(),
     val krsEntries: List<KrsEntry> = emptyList(),

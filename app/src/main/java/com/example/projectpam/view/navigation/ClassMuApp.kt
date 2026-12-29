@@ -60,7 +60,10 @@ fun ClassMuApp(
         }
     }
 
-    ProjectPAMTheme(activeRole = uiState.currentUser?.role) {
+    ProjectPAMTheme(
+        activeRole = uiState.currentUser?.role,
+        themeMode = uiState.themeMode
+    ) {
         if (!uiState.isReady) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -154,6 +157,8 @@ fun HostNavigasi(
         composable(DestinasiLogin.route) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LoginScreen(
+                    themeMode = uiState.themeMode,
+                    onThemeModeChange = { viewModel.setThemeMode(it) },
                     onLogin = { identifier, password ->
                         val result = viewModel.login(identifier, password)
                         if (result is AuthResult.Success) {
@@ -194,6 +199,8 @@ fun HostNavigasi(
                 onMarkAllRead = { viewModel.markAllBroadcastsRead() },
                 notificationsEnabled = uiState.notificationsEnabled,
                 onToggleNotifications = { viewModel.setNotificationsEnabled(it) },
+                themeMode = uiState.themeMode,
+                onThemeModeChange = { viewModel.setThemeMode(it) },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)
@@ -230,6 +237,8 @@ fun HostNavigasi(
                 },
                 notificationsEnabled = uiState.notificationsEnabled,
                 onToggleNotifications = { viewModel.setNotificationsEnabled(it) },
+                themeMode = uiState.themeMode,
+                onThemeModeChange = { viewModel.setThemeMode(it) },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)
@@ -268,6 +277,8 @@ fun HostNavigasi(
                 },
                 notificationsEnabled = uiState.notificationsEnabled,
                 onToggleNotifications = { viewModel.setNotificationsEnabled(it) },
+                themeMode = uiState.themeMode,
+                onThemeModeChange = { viewModel.setThemeMode(it) },
                 onReplayOnboarding = {
                     viewModel.reopenOnboarding()
                     navController.navigate(DestinasiOnboarding.route)

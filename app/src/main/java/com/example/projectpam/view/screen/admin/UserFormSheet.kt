@@ -1,5 +1,6 @@
 package com.example.projectpam.view.screen.admin
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import com.example.projectpam.model.domain.UserSaveResult
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
+import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.utils.ClassMuUtils
 
 /**
@@ -444,7 +446,8 @@ fun UserFormSheet(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                     ) {
                         Column(
                             modifier = Modifier

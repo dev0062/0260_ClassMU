@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,7 @@ import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.AttachmentImagePreview
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
+import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 import com.example.projectpam.view.theme.ProjectPAMTheme
 import com.example.projectpam.utils.ClassMuUtils
@@ -221,9 +223,9 @@ fun CreateBroadcastScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+            Surface(color = MaterialTheme.colorScheme.background) {
                 Row(
                     modifier = Modifier
                         .statusBarsPadding()
@@ -238,11 +240,12 @@ fun CreateBroadcastScreen(
                     ) {
                         Surface(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(38.dp)
                                 .clip(CircleShape)
                                 .clickable(onClick = onBack),
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -303,7 +306,8 @@ fun CreateBroadcastScreen(
                                 courseDropdownExpanded = true
                             },
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                     ) {
                         Row(
                             modifier = Modifier
@@ -401,7 +405,7 @@ fun CreateBroadcastScreen(
                                 targetValue = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
+                                    MaterialTheme.colorScheme.surface
                                 },
                                 animationSpec = tween(durationMillis = 160),
                                 label = "kelasPillBg"
@@ -417,13 +421,14 @@ fun CreateBroadcastScreen(
                             )
                             Surface(
                                 modifier = Modifier
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable {
                                         selectedKelas = kelasOption
                                         formErrorRes = null
                                     },
-                                shape = CircleShape,
-                                color = bgColor
+                                shape = RoundedCornerShape(12.dp),
+                                color = bgColor,
+                                border = if (isSelected) null else BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                             ) {
                                 Text(
                                     text = stringResource(R.string.broadcast_class_badge, kelasOption),
@@ -454,7 +459,7 @@ fun CreateBroadcastScreen(
                             targetValue = if (isSelected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant
+                                MaterialTheme.colorScheme.surface
                             },
                             animationSpec = tween(durationMillis = 160),
                             label = "catPillBg"
@@ -471,10 +476,11 @@ fun CreateBroadcastScreen(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable { selectedCategory = category },
-                            shape = CircleShape,
-                            color = bgColor
+                            shape = RoundedCornerShape(12.dp),
+                            color = bgColor,
+                            border = if (isSelected) null else BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                         ) {
                             Text(
                                 text = stringResource(category.labelRes),
@@ -608,7 +614,8 @@ fun CreateBroadcastScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                     ) {
                         Row(
                             modifier = Modifier

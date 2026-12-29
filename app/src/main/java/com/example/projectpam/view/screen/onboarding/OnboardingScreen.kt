@@ -3,6 +3,7 @@ package com.example.projectpam.view.screen.onboarding
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.view.components.ClassMuLogoMark
+import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.ProjectPAMTheme
 import kotlinx.coroutines.launch
 
@@ -133,31 +136,38 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
-                    modifier = Modifier.size(104.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    modifier = Modifier.size(96.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = page.icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(46.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-                Text(
-                    text = stringResource(
-                        R.string.onboarding_page_indicator,
-                        index + 1,
-                        onboardingPages.size
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.onboarding_page_indicator,
+                            index + 1,
+                            onboardingPages.size
+                        ),
+                        style = MonoLabelTextStyle,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 

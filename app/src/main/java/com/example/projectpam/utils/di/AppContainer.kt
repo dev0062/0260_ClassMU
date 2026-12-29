@@ -29,6 +29,7 @@ import com.example.projectpam.model.usecase.auth.LogoutUseCase
 import com.example.projectpam.model.usecase.auth.ManageOnboardingUseCase
 import com.example.projectpam.model.usecase.auth.ObserveSessionUseCase
 import com.example.projectpam.model.usecase.auth.UpdatePushNotificationsUseCase
+import com.example.projectpam.model.usecase.auth.UpdateThemeModeUseCase
 import kotlinx.coroutines.flow.first
 import com.example.projectpam.model.usecase.dosen.CreateBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.DeleteBroadcastUseCase
@@ -120,6 +121,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             manageOnboarding = ManageOnboardingUseCase(sessionRepository),
             observeSession = ObserveSessionUseCase(sessionRepository),
             updatePushNotifications = UpdatePushNotificationsUseCase(sessionRepository, classMuRepository),
+            updateThemeMode = UpdateThemeModeUseCase(sessionRepository),
             // Shared Reactive Data
             observeData = ObserveClassMuDataUseCase(classMuRepository),
             // Admin (REQ-ADM-1..5)

@@ -23,6 +23,13 @@
     <string name="label_photo">Foto</string>
     <string name="label_reactions_count">%1$d reaksi</string>
     <string name="label_reactions_dot">• %1$d reaksi</string>
+    <string name="label_new_unread">Baru</string>
+    <string name="action_reset_filter">Reset Filter</string>
+    <string name="status_synced_live">Tersinkron</string>
+    <string name="status_syncing">Menyinkronkan…</string>
+    <string name="status_offline_pill">Offline</string>
+    <string name="filter_results_summary">Menampilkan %1$d dari %2$d</string>
+    <string name="card_tap_detail_hint">Lihat detail</string>
 
     <!-- Bottom Navigation (SRS 4.1 & Stitch) -->
     <string name="nav_home">Beranda</string>
@@ -67,7 +74,12 @@
     <string name="login_error_inactive">Akun Anda dinonaktifkan, hubungi Admin.</string>
     <string name="login_error_server_unreachable">Tidak dapat terhubung ke server API. Pastikan server berjalan dan alamat URL sesuai.</string>
     <string name="login_open_onboarding">Lihat panduan singkat aplikasi</string>
-    <string name="login_footer">ClassMU • Terhubung ke Server Akademik</string>
+    <string name="login_footer">ClassMU • Portal Informasi Akademik UMY</string>
+    <string name="login_email_helper">Gunakan domain @mail.umy.ac.id atau @umy.ac.id</string>
+    <string name="login_email_valid_helper">Format email kampus UMY valid</string>
+    <string name="login_submitting">Memverifikasi akun…</string>
+    <string name="login_portal_notice">Satu portal untuk akun Mahasiswa, Dosen, dan Admin TU UMY.</string>
+    <string name="action_toggle_theme">Ganti tema tampilan</string>
 
     <!-- Profile Screen (REQ-AUTH-5 & Stitch) -->
     <string name="profile_title">Profil Akun</string>
@@ -83,6 +95,15 @@
     <string name="profile_field_cache">Cache Offline Lokal</string>
     <string name="profile_cache_synced">Room DB • Tersinkron</string>
     <string name="profile_cache_offline">Room DB • Mode Offline</string>
+    <string name="profile_section_preferences">Tampilan &amp; Preferensi</string>
+    <string name="profile_theme_title">Tema Aplikasi</string>
+    <string name="profile_theme_system">Sistem</string>
+    <string name="profile_theme_light">Terang</string>
+    <string name="profile_theme_dark">Gelap</string>
+    <string name="profile_theme_desc_system">Mengikuti pengaturan gelap/terang perangkat</string>
+    <string name="profile_theme_desc_light">Tampilan kertas terang minimalis (Warm Alabaster)</string>
+    <string name="profile_theme_desc_dark">Tampilan gelap elegan nyaman di mata (Obsidian)</string>
+    <string name="profile_courses_count_pill">%1$d MK</string>
     <string name="profile_section_courses_mahasiswa">Mata Kuliah Diambil (KRS)</string>
     <string name="profile_section_courses_dosen">Mata Kuliah Diampu</string>
     <string name="profile_section_guide">Bantuan Aplikasi</string>
@@ -113,9 +134,12 @@
     <string name="detail_edited_at">Terakhir diedit %1$s</string>
     <string name="detail_attachment_caption">Lampiran: %1$s</string>
     <string name="detail_attachment_tap_zoom">Ketuk foto untuk memperbesar</string>
+    <string name="detail_attachment_zoom_hint">Cubit atau ketuk 2× untuk zoom</string>
     <string name="detail_attachment_close">Tutup gambar</string>
     <string name="detail_reactions_title">Reaksi Mahasiswa (pilih 1)</string>
     <string name="detail_reactions_dosen_title">Reaksi Mahasiswa</string>
+    <string name="detail_reactions_hint_pick">Ketuk salah satu emoji untuk memberi tanggapan singkat.</string>
+    <string name="detail_reactions_hint_selected">Reaksi Anda: %1$s · Ketuk ulang untuk membatalkan.</string>
     <string name="detail_reactions_empty">Belum ada reaksi dari mahasiswa.</string>
     <string name="detail_sender_label">Dosen Pengirim</string>
     <string name="detail_not_found_title">Pengumuman tidak ditemukan</string>
@@ -190,6 +214,7 @@
     <string name="admin_stat_total">Total User</string>
     <string name="admin_stat_mahasiswa">Mahasiswa</string>
     <string name="admin_stat_dosen">Dosen</string>
+    <string name="admin_stat_hint">Ketuk angka untuk menyaring cepat berdasarkan role</string>
     <string name="admin_search_placeholder">Cari nama atau NIM / NIDN…</string>
     <string name="admin_empty_title">Pengguna tidak ditemukan</string>
     <string name="admin_empty_subtitle">Ubah kata kunci pencarian atau filter role untuk menampilkan akun pengguna.</string>

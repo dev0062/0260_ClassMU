@@ -2,6 +2,7 @@ package com.example.projectpam.view.screen.mahasiswa
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -61,16 +62,13 @@ import com.example.projectpam.view.components.AttachmentImagePreview
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.InitialsAvatar
+import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
-import com.example.projectpam.view.theme.RoleDosenBg
-import com.example.projectpam.view.theme.RoleDosenFg
-import com.example.projectpam.view.theme.SuccessGreenBg
-import com.example.projectpam.view.theme.SuccessGreenOnBg
 
 /**
- * Detail Pengumuman bergaya Stitch (REQ-MHS-4 & SRS v0.2):
- * Kategori + Mata Kuliah + Sudah Dibaca badge, kartu artikel elevated,
- * lampiran foto opsional, 6-emoji 1-pilihan reaksi mahasiswa, serta kartu dosen pengirim.
+ * Detail Pengumuman Editorial Minimalis (REQ-MHS-4 & SRS v0.2):
+ * Warna badge adaptif terang/gelap, lampiran foto dengan zoom layar penuh,
+ * serta umpan balik reaksi emoji 1-pilihan yang jelas.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,72 +79,76 @@ fun BroadcastDetailScreen(
     onToggleReaction: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
+    val ext = ClassMuTheme.colors
     var showFullscreenAttachment by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Row(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column(modifier = Modifier.statusBarsPadding()) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onBack),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                    contentDescription = stringResource(R.string.action_back),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.detail_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    if (message.isReadBy(currentUserId)) {
-                        Surface(
-                            shape = CircleShape,
-                            color = SuccessGreenBg
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            Surface(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onBack),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, ext.cardBorder)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.DoneAll,
-                                    contentDescription = null,
-                                    tint = SuccessGreenOnBg,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.detail_read_badge),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = SuccessGreenOnBg
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = stringResource(R.string.action_back),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.detail_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+
+                        if (message.isReadBy(currentUserId)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = ext.successBg
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DoneAll,
+                                        contentDescription = null,
+                                        tint = ext.successFg,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.detail_read_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ext.successFg
+                                    )
+                                }
                             }
                         }
                     }
+                    HorizontalDivider(thickness = 0.5.dp, color = ext.cardBorder)
                 }
             }
         }
@@ -157,156 +159,173 @@ fun BroadcastDetailScreen(
                 .padding(innerPadding)
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Eyebrow badges
-            Row(
+            // Main Editorial Article Card
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ext.cardBorder)
             ) {
-                CategoryTag(category = message.kategori)
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = when {
-                            message.kelas.isBlank() || message.kelas.equals("ALL", ignoreCase = true) ->
-                                "${message.namaMatkul} · ${stringResource(R.string.broadcast_all_classes)}"
-                            else ->
-                                "${message.namaMatkul} · ${stringResource(R.string.broadcast_class_badge, message.kelas.uppercase())}"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                if (message.isEdited) {
-                    EditedTag()
-                }
-            }
-
-            // Editorial Title
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = message.judul,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (message.updatedAt != null) {
-                    Text(
-                        text = stringResource(R.string.detail_edited_at, message.updatedAt),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Inline Author Byline
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                InitialsAvatar(
-                    name = message.namaDosen,
-                    containerColor = RoleDosenBg,
-                    contentColor = RoleDosenFg,
-                    size = 40.dp
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = message.namaDosen,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${message.kodeMatkul} · ${message.createdAt}",
-                        style = MonoSmallTextStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-            )
-
-            // Full Message Body
-            Text(
-                text = message.isi,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            // Optional Image Attachment (klik untuk lihat layar penuh & zoom)
-            if (!message.attachmentUri.isNullOrBlank()) {
-                Surface(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { showFullscreenAttachment = true },
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column {
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            AttachmentImagePreview(
-                                uriString = message.attachmentUri,
-                                contentDescription = message.attachmentName,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(210.dp)
+                    // Eyebrow badges
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CategoryTag(category = message.kategori)
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(0.5.dp, ext.cardBorder)
+                        ) {
+                            Text(
+                                text = when {
+                                    message.kelas.isBlank() || message.kelas.equals("ALL", ignoreCase = true) ->
+                                        "${message.namaMatkul} · ${stringResource(R.string.broadcast_all_classes)}"
+                                    else ->
+                                        "${message.namaMatkul} · ${stringResource(R.string.broadcast_class_badge, message.kelas.uppercase())}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp)
                             )
-                            Surface(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(10.dp),
-                                shape = CircleShape,
-                                color = Color.Black.copy(alpha = 0.62f)
-                            ) {
+                        }
+                        if (message.isEdited) {
+                            EditedTag()
+                        }
+                    }
+
+                    // Editorial Title
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = message.judul,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (message.updatedAt != null) {
+                            Text(
+                                text = stringResource(R.string.detail_edited_at, message.updatedAt),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+
+                    // Inline Author Byline
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        InitialsAvatar(
+                            name = message.namaDosen,
+                            containerColor = ext.roleDosenBg,
+                            contentColor = ext.roleDosenFg,
+                            size = 40.dp
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = message.namaDosen,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${message.kodeMatkul} · ${message.createdAt}",
+                                style = MonoSmallTextStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = ext.cardBorder
+                    )
+
+                    // Full Message Body
+                    Text(
+                        text = message.isi,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    // Optional Image Attachment (klik untuk lihat layar penuh & zoom)
+                    if (!message.attachmentUri.isNullOrBlank()) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { showFullscreenAttachment = true },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, ext.cardBorder)
+                        ) {
+                            Column {
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    AttachmentImagePreview(
+                                        uriString = message.attachmentUri,
+                                        contentDescription = message.attachmentName,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(210.dp)
+                                    )
+                                    Surface(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(10.dp),
+                                        shape = CircleShape,
+                                        color = Color.Black.copy(alpha = 0.68f)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ZoomIn,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.detail_attachment_tap_zoom),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White
+                                            )
+                                        }
+                                    }
+                                }
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.ZoomIn,
+                                        imageVector = Icons.Outlined.Image,
                                         contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = stringResource(R.string.detail_attachment_tap_zoom),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White
+                                        text = stringResource(
+                                            R.string.detail_attachment_caption,
+                                            message.attachmentName ?: stringResource(R.string.label_photo)
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Image,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.detail_attachment_caption,
-                                    message.attachmentName ?: stringResource(R.string.label_photo)
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
@@ -317,13 +336,14 @@ fun BroadcastDetailScreen(
             val counts = message.reactionCounts
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ext.cardBorder)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
@@ -335,7 +355,7 @@ fun BroadcastDetailScreen(
                             text = stringResource(
                                 if (canReact) R.string.detail_reactions_title else R.string.detail_reactions_dosen_title
                             ),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (message.totalReactions > 0) {
@@ -348,6 +368,16 @@ fun BroadcastDetailScreen(
                     }
 
                     if (canReact) {
+                        Text(
+                            text = if (myReaction != null) {
+                                stringResource(R.string.detail_reactions_hint_selected, myReaction)
+                            } else {
+                                stringResource(R.string.detail_reactions_hint_pick)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -360,7 +390,7 @@ fun BroadcastDetailScreen(
                                     targetValue = if (isSelected) {
                                         MaterialTheme.colorScheme.primaryContainer
                                     } else {
-                                        MaterialTheme.colorScheme.surface
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                                     },
                                     animationSpec = tween(durationMillis = 150),
                                     label = "reactionBg"
@@ -379,12 +409,20 @@ fun BroadcastDetailScreen(
                                         .clip(CircleShape)
                                         .clickable { onToggleReaction(emoji) },
                                     shape = CircleShape,
-                                    color = bgColor
+                                    color = bgColor,
+                                    border = BorderStroke(
+                                        width = if (isSelected) 1.dp else 0.5.dp,
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            ext.cardBorder
+                                        }
+                                    )
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Text(
                                             text = emoji,
@@ -412,12 +450,13 @@ fun BroadcastDetailScreen(
                                 if (count > 0) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surface
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        border = BorderStroke(0.5.dp, ext.cardBorder)
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
                                             Text(text = emoji, style = MaterialTheme.typography.bodyMedium)
                                             Text(
@@ -440,7 +479,7 @@ fun BroadcastDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 
@@ -541,6 +580,22 @@ private fun FullscreenAttachmentViewerDialog(
                         )
                     }
                 }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 18.dp),
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.14f)
+            ) {
+                Text(
+                    text = stringResource(R.string.detail_attachment_zoom_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                )
             }
         }
     }

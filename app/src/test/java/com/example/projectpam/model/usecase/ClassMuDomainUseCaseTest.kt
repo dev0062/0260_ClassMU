@@ -1,5 +1,6 @@
 package com.example.projectpam.model.usecase
 
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
@@ -20,6 +21,7 @@ import com.example.projectpam.model.usecase.admin.ToggleUserStatusUseCase
 import com.example.projectpam.model.usecase.auth.LoginUseCase
 import com.example.projectpam.model.usecase.auth.LogoutUseCase
 import com.example.projectpam.model.usecase.auth.UpdatePushNotificationsUseCase
+import com.example.projectpam.model.usecase.auth.UpdateThemeModeUseCase
 import com.example.projectpam.model.usecase.dosen.CreateBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.DeleteBroadcastUseCase
 import com.example.projectpam.model.usecase.dosen.GetTaughtCoursesUseCase
@@ -159,6 +161,13 @@ class ClassMuDomainUseCaseTest {
         assertFalse(fakeSession.state.value.notificationsEnabled)
         updatePush(true, mahasiswaUser, listOf(coursePam), "tok")
         assertTrue(fakeSession.state.value.notificationsEnabled)
+
+        val updateTheme = UpdateThemeModeUseCase(fakeSession)
+        assertEquals(AppThemeMode.SYSTEM, fakeSession.state.value.themeMode)
+        updateTheme(AppThemeMode.DARK)
+        assertEquals(AppThemeMode.DARK, fakeSession.state.value.themeMode)
+        updateTheme(AppThemeMode.LIGHT)
+        assertEquals(AppThemeMode.LIGHT, fakeSession.state.value.themeMode)
     }
 
     @Test
@@ -311,6 +320,10 @@ private class FakeSessionRepository : SessionRepository {
 
     override suspend fun setNotificationsEnabled(enabled: Boolean) {
         state.value = state.value.copy(notificationsEnabled = enabled)
+    }
+
+    override suspend fun setThemeMode(mode: AppThemeMode) {
+        state.value = state.value.copy(themeMode = mode)
     }
 
     override suspend fun saveUserSession(userId: String, token: String) {

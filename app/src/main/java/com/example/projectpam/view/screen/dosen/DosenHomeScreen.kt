@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CoPresent
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
@@ -41,6 +42,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,13 +66,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
+import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.ConnectionStatusPill
 import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
@@ -79,12 +84,13 @@ import com.example.projectpam.view.components.ReactionSummaryPill
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.TargetClassBadge
 import com.example.projectpam.view.screen.profile.ProfileScreen
+import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 
 /**
- * Dashboard Dosen bergaya Stitch (REQ-DSN-1..5 & SRS v0.2):
- * Aksen Teal (#0F766E), filter mata kuliah diampu, kartu riwayat aksi Edit/Hapus + ringkasan reaksi,
- * pill FAB "+ Buat Broadcast", dan pill Bottom Navigation Bar.
+ * Dashboard Dosen Editorial Minimalis (REQ-DSN-1..5 & SRS v0.2):
+ * Aksen Oxford Navy, indikator sinkronisasi langsung, filter MK + reset 1-ketuk,
+ * kartu riwayat hairline dengan ringkasan reaksi & menu Edit/Hapus.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,6 +108,8 @@ fun DosenHomeScreen(
     onDeleteBroadcast: (String) -> Unit,
     notificationsEnabled: Boolean = true,
     onToggleNotifications: (Boolean) -> Unit = {},
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onThemeModeChange: (AppThemeMode) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -110,16 +118,25 @@ fun DosenHomeScreen(
     var selectedCourseId by remember { mutableStateOf<String?>(null) }
     var pendingDeleteMessage by remember { mutableStateOf<BroadcastMessage?>(null) }
 
-    val dosenBroadcasts = remember(broadcasts, currentUser.id, searchQuery, selectedCourseId) {
-        broadcasts.filter { msg ->
-            val isOwn = msg.dosenId == currentUser.id
+    val ownBroadcasts = remember(broadcasts, currentUser.id) {
+        broadcasts.filter { it.dosenId == currentUser.id }
+    }
+    val hasActiveFilter = searchQuery.isNotBlank() || selectedCourseId != null
+
+    val dosenBroadcasts = remember(ownBroadcasts, searchQuery, selectedCourseId) {
+        ownBroadcasts.filter { msg ->
             val matchesCourse = selectedCourseId == null || msg.idMk == selectedCourseId
             val matchesQuery = searchQuery.isBlank() ||
                 msg.judul.contains(searchQuery, ignoreCase = true) ||
                 msg.isi.contains(searchQuery, ignoreCase = true) ||
                 msg.namaMatkul.contains(searchQuery, ignoreCase = true)
-            isOwn && matchesCourse && matchesQuery
+            matchesCourse && matchesQuery
         }
+    }
+
+    fun resetFilters() {
+        searchQuery = ""
+        selectedCourseId = null
     }
 
     val navItems = listOf(
@@ -145,7 +162,7 @@ fun DosenHomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -156,7 +173,7 @@ fun DosenHomeScreen(
                             ) {
                                 ClassMuLogoMark(
                                     size = 38.dp,
-                                    cornerRadius = 12.dp,
+                                    cornerRadius = 11.dp,
                                     icon = Icons.Filled.CoPresent
                                 )
                                 Column {
@@ -166,7 +183,7 @@ fun DosenHomeScreen(
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                     Text(
-                                        text = "${currentUser.nama} · ${currentUser.nomorInduk}",
+                                        text = "${currentUser.nama} · ${stringResource(R.string.dosen_courses_pill, taughtCourses.size)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -177,23 +194,16 @@ fun DosenHomeScreen(
 
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.dosen_courses_pill, taughtCourses.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
-                            }
+                            ConnectionStatusPill(
+                                isOffline = isOffline,
+                                isRefreshing = isRefreshing
+                            )
                         }
                     } else {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -203,14 +213,14 @@ fun DosenHomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Surface(
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
                                     text = stringResource(R.string.role_dosen),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -267,6 +277,8 @@ fun DosenHomeScreen(
                     isOffline = isOffline,
                     notificationsEnabled = notificationsEnabled,
                     onToggleNotifications = onToggleNotifications,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                     onReplayOnboarding = onReplayOnboarding,
                     onLogout = onLogout
                 )
@@ -307,6 +319,17 @@ fun DosenHomeScreen(
                             )
                         }
 
+                        if (hasActiveFilter) {
+                            item {
+                                ActiveFilterBanner(
+                                    shownCount = dosenBroadcasts.size,
+                                    totalCount = ownBroadcasts.size,
+                                    onReset = ::resetFilters,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                        }
+
                         // History section header
                         item {
                             Row(
@@ -334,6 +357,12 @@ fun DosenHomeScreen(
                                 EmptyStateView(
                                     title = stringResource(R.string.dosen_empty_title),
                                     subtitle = stringResource(R.string.dosen_empty_subtitle),
+                                    actionLabel = if (hasActiveFilter) {
+                                        stringResource(R.string.action_reset_filter)
+                                    } else {
+                                        null
+                                    },
+                                    onAction = if (hasActiveFilter) ::resetFilters else null,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
                             }
@@ -419,20 +448,22 @@ private fun DosenHistoryCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ext = ClassMuTheme.colors
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ext.cardBorder)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -442,7 +473,7 @@ private fun DosenHistoryCard(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -532,10 +563,13 @@ private fun DosenHistoryCard(
                 overflow = TextOverflow.Ellipsis
             )
 
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = ext.cardBorder.copy(alpha = 0.75f)
+            )
+
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -547,17 +581,39 @@ private fun DosenHistoryCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     ReactionSummaryPill(message = message)
                     if (message.hasAttachment) {
-                        Icon(
-                            imageVector = Icons.Outlined.Image,
-                            contentDescription = stringResource(R.string.label_photo),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Image,
+                                    contentDescription = stringResource(R.string.label_photo),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_photo),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
                     }
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = stringResource(R.string.card_tap_detail_hint),
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }

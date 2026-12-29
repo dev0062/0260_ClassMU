@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.projectpam.R
 import com.example.projectpam.api.UnauthorizedSseException
 import com.example.projectpam.model.domain.AccountInactiveException
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
@@ -68,6 +69,7 @@ class ClassMuViewModel(
                     currentUser = activeUser,
                     authToken = session.authToken,
                     notificationsEnabled = session.notificationsEnabled,
+                    themeMode = session.themeMode,
                     users = users,
                     courses = courses,
                     krsEntries = krs,
@@ -178,6 +180,12 @@ class ClassMuViewModel(
                     }
                 )
             }
+        }
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch {
+            useCases.updateThemeMode(mode)
         }
     }
 

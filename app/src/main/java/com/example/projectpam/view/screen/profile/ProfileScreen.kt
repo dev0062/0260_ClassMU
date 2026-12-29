@@ -5,8 +5,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,8 +27,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,32 +50,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.view.components.InitialsAvatar
+import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
-import com.example.projectpam.view.theme.RoleAdminBg
-import com.example.projectpam.view.theme.RoleAdminFg
-import com.example.projectpam.view.theme.RoleDosenBg
-import com.example.projectpam.view.theme.RoleDosenFg
-import com.example.projectpam.view.theme.RoleMahasiswaBg
-import com.example.projectpam.view.theme.RoleMahasiswaFg
-import com.example.projectpam.view.theme.SuccessGreenBg
-import com.example.projectpam.view.theme.SuccessGreenOnBg
-import com.example.projectpam.view.theme.WarningAmberBg
-import com.example.projectpam.view.theme.WarningAmberOnBg
 
 /**
- * Halaman Profil & Logout bergaya Stitch (REQ-AUTH-5):
- * Identity Card (avatar bulat 64dp + nama + monospace NIM/NIDN/ID + email),
- * Account Info Details Card (Status Akun, FCM, Cache Room DB), daftar MK terkait,
- * bantuan onboarding, dan tombol Logout merah penuh dengan dialog konfirmasi.
+ * Halaman Profil & Pengaturan Minimalis (REQ-AUTH-5):
+ * Identity Card, Pemilih Tema Aplikasi (Sistem / Terang / Gelap), Pengaturan Notifikasi Push,
+ * Status Akun & Cache Lokal, daftar MK terkait, panduan, serta tombol Keluar.
  */
 @Composable
 fun ProfileScreen(
@@ -76,11 +78,14 @@ fun ProfileScreen(
     isOffline: Boolean = false,
     notificationsEnabled: Boolean = true,
     onToggleNotifications: (Boolean) -> Unit = {},
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onThemeModeChange: (AppThemeMode) -> Unit = {},
     onReplayOnboarding: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val ext = ClassMuTheme.colors
     var showLogoutDialog by remember { mutableStateOf(false) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -91,9 +96,9 @@ fun ProfileScreen(
     }
 
     val (avatarBg, avatarFg) = when (user.role) {
-        UserRole.MAHASISWA -> RoleMahasiswaBg to RoleMahasiswaFg
-        UserRole.DOSEN -> RoleDosenBg to RoleDosenFg
-        UserRole.ADMIN -> RoleAdminBg to RoleAdminFg
+        UserRole.MAHASISWA -> ext.roleMahasiswaBg to ext.roleMahasiswaFg
+        UserRole.DOSEN -> ext.roleDosenBg to ext.roleDosenFg
+        UserRole.ADMIN -> ext.roleAdminBg to ext.roleAdminFg
     }
 
     val idPrefix = when (user.role) {
@@ -109,24 +114,25 @@ fun ProfileScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Minimalist Identity Card
+        // Minimalist Editorial Identity Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(15.dp)
             ) {
                 InitialsAvatar(
                     name = user.nama,
                     containerColor = avatarBg,
                     contentColor = avatarFg,
-                    size = 60.dp
+                    size = 58.dp
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
@@ -135,7 +141,7 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "$idPrefix: ${user.nomorInduk}",
+                        text = "$idPrefix · ${user.nomorInduk}",
                         style = MonoSmallTextStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -148,58 +154,55 @@ fun ProfileScreen(
             }
         }
 
-        // Grouped Account Details Card
+        // Theme & Preferences Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Status Akun
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_field_status),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Surface(
-                        shape = CircleShape,
-                        color = if (user.isActive) SuccessGreenBg else WarningAmberBg
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = if (user.isActive) SuccessGreenOnBg else WarningAmberOnBg,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (user.isActive) R.string.admin_status_active else R.string.admin_status_inactive
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (user.isActive) SuccessGreenOnBg else WarningAmberOnBg
-                            )
-                        }
+                Text(
+                    text = stringResource(R.string.profile_section_preferences),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                // Segmented 3-way Theme Mode Selector
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.profile_theme_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(
+                                when (themeMode) {
+                                    AppThemeMode.SYSTEM -> R.string.profile_theme_desc_system
+                                    AppThemeMode.LIGHT -> R.string.profile_theme_desc_light
+                                    AppThemeMode.DARK -> R.string.profile_theme_desc_dark
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
+
+                    ThemeModeSegmentedControl(
+                        selectedMode = themeMode,
+                        onSelect = onThemeModeChange
+                    )
                 }
 
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    color = ext.cardBorder
                 )
 
                 // Notifikasi Push (FCM)
@@ -217,7 +220,7 @@ fun ProfileScreen(
                         Text(
                             text = stringResource(R.string.profile_field_fcm),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(
@@ -253,7 +256,49 @@ fun ProfileScreen(
 
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    color = ext.cardBorder
+                )
+
+                // Status Akun
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_field_status),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = if (user.isActive) ext.successBg else ext.warningBg
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = if (user.isActive) ext.successFg else ext.warningFg,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (user.isActive) R.string.admin_status_active else R.string.admin_status_inactive
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (user.isActive) ext.successFg else ext.warningFg
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = ext.cardBorder
                 )
 
                 // Cache Offline Lokal
@@ -267,13 +312,24 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = stringResource(
-                            if (isOffline) R.string.profile_cache_offline else R.string.profile_cache_synced
-                        ),
-                        style = MonoSmallTextStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (isOffline) ext.warningDot else ext.successDot)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isOffline) R.string.profile_cache_offline else R.string.profile_cache_synced
+                            ),
+                            style = MonoSmallTextStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -283,7 +339,8 @@ fun ProfileScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ext.cardBorder)
             ) {
                 Column(
                     modifier = Modifier
@@ -291,22 +348,39 @@ fun ProfileScreen(
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = stringResource(
-                            if (user.role == UserRole.DOSEN) {
-                                R.string.profile_section_courses_dosen
-                            } else {
-                                R.string.profile_section_courses_mahasiswa
-                            }
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (user.role == UserRole.DOSEN) {
+                                    R.string.profile_section_courses_dosen
+                                } else {
+                                    R.string.profile_section_courses_mahasiswa
+                                }
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.profile_courses_count_pill, relatedCourses.size),
+                                style = MonoLabelTextStyle,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                     relatedCourses.forEachIndexed { idx, course ->
                         if (idx > 0) {
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = ext.cardBorder
                             )
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -335,15 +409,16 @@ fun ProfileScreen(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .clickable(onClick = onReplayOnboarding),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .padding(horizontal = 18.dp, vertical = 15.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -389,7 +464,7 @@ fun ProfileScreen(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.Logout,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
@@ -442,5 +517,87 @@ fun ProfileScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun ThemeModeSegmentedControl(
+    selectedMode: AppThemeMode,
+    onSelect: (AppThemeMode) -> Unit
+) {
+    val options: List<Triple<AppThemeMode, Int, ImageVector>> = listOf(
+        Triple(AppThemeMode.SYSTEM, R.string.profile_theme_system, Icons.Outlined.BrightnessAuto),
+        Triple(AppThemeMode.LIGHT, R.string.profile_theme_light, Icons.Outlined.LightMode),
+        Triple(AppThemeMode.DARK, R.string.profile_theme_dark, Icons.Outlined.DarkMode)
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(0.5.dp, ClassMuTheme.colors.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            options.forEach { (mode, labelRes, icon) ->
+                val isSelected = selectedMode == mode
+                val bgColor by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.surface
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    animationSpec = tween(durationMillis = 160),
+                    label = "themeSegmentBg"
+                )
+                val fgColor by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(durationMillis = 160),
+                    label = "themeSegmentFg"
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onSelect(mode) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = bgColor,
+                    border = if (isSelected) {
+                        BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                    } else {
+                        null
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 9.dp, horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = fgColor,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.size(5.dp))
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = fgColor
+                        )
+                    }
+                }
+            }
+        }
     }
 }
