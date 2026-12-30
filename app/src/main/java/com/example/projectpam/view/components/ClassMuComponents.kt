@@ -149,21 +149,72 @@ fun ClassMuLogoMark(
     }
 }
 
-// --- Tema/Header V2 sebelumnya (dinonaktifkan untuk Opsi 4 Reimagined) ---
-// @Composable
-// fun EditorialPanelHeader(
-//     eyebrowText: String,
-//     title: String,
-//     subtitle: String? = null,
-//     eyebrowColor: Color = MaterialTheme.colorScheme.primary,
-//     trailingContent: (@Composable () -> Unit)? = null,
-//     modifier: Modifier = Modifier
-// ) { ... }
+/**
+ * Header Panel Editorial V2:
+ * Eyebrow mini logo + konteks di atas, judul besar sejajar presisi dengan grid kartu (16.dp).
+ */
+@Composable
+fun EditorialPanelHeader(
+    eyebrowText: String,
+    title: String,
+    subtitle: String? = null,
+    eyebrowColor: Color = MaterialTheme.colorScheme.primary,
+    trailingContent: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                ClassMuLogoMark(size = 20.dp, framed = false)
+                Text(
+                    text = eyebrowText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = eyebrowColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (trailingContent != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                trailingContent()
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
 
 /**
- * Top Bar Editorial Opsi 4 (Reimagined):
- * Logo tile 36.dp + micro-label periode di kiri, tombol aksi/search ringkas di kanan,
- * diikuti judul besar Outfit presisi & subjudul tanpa kotak search besar yang memenuhi layar.
+ * Top Bar Editorial Opsi 4 (dipertahankan sebagai referensi):
+ * Logo tile + micro-label periode di kiri, tombol aksi/search ringkas di kanan.
  */
 @Composable
 fun EditorialTopBarV4(

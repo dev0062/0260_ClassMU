@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -84,10 +85,10 @@ interface ClassMuDao {
     @Query("SELECT * FROM info_pengumuman WHERE id_pengumuman = :id LIMIT 1")
     suspend fun getBroadcastById(id: String): InfoPengumumanEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertBroadcast(broadcast: InfoPengumumanEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertBroadcasts(broadcasts: List<InfoPengumumanEntity>)
 
     @Update

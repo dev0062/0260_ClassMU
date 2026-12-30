@@ -93,9 +93,11 @@ import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EditorialSectionHeader
-import com.example.projectpam.view.components.EditorialTopBarV4
+// import com.example.projectpam.view.components.EditorialTopBarV4
 import com.example.projectpam.view.components.EmptyStateView
+import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.FloatingCenterAction
 // import com.example.projectpam.view.components.GroupedSurfaceContainer
 import com.example.projectpam.view.components.HeaderSearchIconButton
@@ -222,26 +224,44 @@ fun AdminHomeScreen(
                     ) { tab ->
                         if (tab == 0) {
                             Column {
-                                EditorialTopBarV4(
-                                    microLabel = "${stringResource(R.string.brand_eyebrow_admin)} · ${ClassMuUtils.activePeriodLabel()}",
-                                    microLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                EditorialPanelHeader(
+                                    eyebrowText = stringResource(R.string.brand_eyebrow_admin),
+                                    eyebrowColor = MaterialTheme.colorScheme.onBackground,
                                     title = stringResource(R.string.nav_users),
                                     subtitle = stringResource(R.string.admin_panel_subtitle),
-                                    topTrailing = {
-                                        HeaderSearchIconButton(
-                                            isExpanded = searchExpanded || searchQuery.isNotBlank(),
-                                            onClick = {
-                                                if (searchExpanded) {
-                                                    searchQuery = ""
-                                                    searchExpanded = false
-                                                } else {
-                                                    searchExpanded = true
-                                                }
+                                    trailingContent = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.primaryContainer
+                                            ) {
+                                                Text(
+                                                    text = ClassMuUtils.activePeriodLabel(),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp)
+                                                )
                                             }
-                                        )
+                                            // Search button expandable gaya V4
+                                            HeaderSearchIconButton(
+                                                isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                                onClick = {
+                                                    if (searchExpanded) {
+                                                        searchQuery = ""
+                                                        searchExpanded = false
+                                                    } else {
+                                                        searchExpanded = true
+                                                    }
+                                                }
+                                            )
+                                        }
                                     }
                                 )
 
+                                // Expandable Search Bar gaya V4
                                 AnimatedVisibility(
                                     visible = searchExpanded || searchQuery.isNotBlank(),
                                     enter = expandVertically(tween(220)) + fadeIn(tween(180)),
@@ -251,16 +271,19 @@ fun AdminHomeScreen(
                                         query = searchQuery,
                                         onQueryChange = { searchQuery = it },
                                         placeholder = stringResource(R.string.admin_search_placeholder),
-                                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp)
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
                                     )
                                 }
+
+                                // --- Header V4 sebelumnya (dinonaktifkan dengan //) ---
+                                // EditorialTopBarV4(...)
                             }
                         } else {
-                            EditorialTopBarV4(
-                                microLabel = stringResource(R.string.brand_eyebrow_profile),
-                                microLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            EditorialPanelHeader(
+                                eyebrowText = stringResource(R.string.brand_eyebrow_profile),
+                                eyebrowColor = MaterialTheme.colorScheme.onBackground,
                                 title = stringResource(R.string.profile_title),
-                                topTrailing = {
+                                trailingContent = {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = MaterialTheme.colorScheme.primaryContainer
@@ -381,6 +404,23 @@ fun AdminHomeScreen(
                                         )
                                     }
                                 }
+                            }
+
+                            // Filter Chip Role (V2)
+                            item {
+                                val roles: List<UserRole?> = listOf(null, UserRole.MAHASISWA, UserRole.DOSEN, UserRole.ADMIN)
+                                FilterChipRow(
+                                    items = roles,
+                                    selectedItem = selectedRole,
+                                    itemLabel = { role ->
+                                        if (role == null) {
+                                            stringResource(R.string.filter_all)
+                                        } else {
+                                            stringResource(role.labelRes)
+                                        }
+                                    },
+                                    onItemSelected = { selectedRole = it }
+                                )
                             }
 
                             if (hasActiveFilter) {

@@ -81,10 +81,12 @@ import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.ClassMuSearchField
 import com.example.projectpam.view.components.EditedTag
+import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EditorialSectionHeader
-import com.example.projectpam.view.components.EditorialTopBarV4
-import com.example.projectpam.view.components.EditorialUnderlineTabRow
+// import com.example.projectpam.view.components.EditorialTopBarV4
+// import com.example.projectpam.view.components.EditorialUnderlineTabRow
 import com.example.projectpam.view.components.EmptyStateView
+import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.FloatingCenterAction
 // import com.example.projectpam.view.components.GroupedSurfaceContainer
 import com.example.projectpam.view.components.HeaderSearchIconButton
@@ -186,26 +188,44 @@ fun DosenHomeScreen(
                     ) { tab ->
                         if (tab == 0) {
                             Column {
-                                EditorialTopBarV4(
-                                    microLabel = "${stringResource(R.string.brand_eyebrow_dosen)} · ${ClassMuUtils.activePeriodLabel()}",
-                                    microLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                EditorialPanelHeader(
+                                    eyebrowText = stringResource(R.string.brand_eyebrow_dosen),
+                                    eyebrowColor = MaterialTheme.colorScheme.onBackground,
                                     title = stringResource(R.string.dosen_panel_title),
                                     subtitle = "${currentUser.nama} · ${stringResource(R.string.dosen_courses_pill, taughtCourses.size)}",
-                                    topTrailing = {
-                                        HeaderSearchIconButton(
-                                            isExpanded = searchExpanded || searchQuery.isNotBlank(),
-                                            onClick = {
-                                                if (searchExpanded) {
-                                                    searchQuery = ""
-                                                    searchExpanded = false
-                                                } else {
-                                                    searchExpanded = true
-                                                }
+                                    trailingContent = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.primaryContainer
+                                            ) {
+                                                Text(
+                                                    text = ClassMuUtils.activePeriodLabel(),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp)
+                                                )
                                             }
-                                        )
+                                            // Search button expandable gaya V4
+                                            HeaderSearchIconButton(
+                                                isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                                onClick = {
+                                                    if (searchExpanded) {
+                                                        searchQuery = ""
+                                                        searchExpanded = false
+                                                    } else {
+                                                        searchExpanded = true
+                                                    }
+                                                }
+                                            )
+                                        }
                                     }
                                 )
 
+                                // Expandable Search Bar gaya V4
                                 AnimatedVisibility(
                                     visible = searchExpanded || searchQuery.isNotBlank(),
                                     enter = expandVertically(tween(220)) + fadeIn(tween(180)),
@@ -215,31 +235,20 @@ fun DosenHomeScreen(
                                         query = searchQuery,
                                         onQueryChange = { searchQuery = it },
                                         placeholder = stringResource(R.string.dosen_search_placeholder),
-                                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp)
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
                                     )
                                 }
 
-                                val courseOptions: List<String?> = listOf(null) + taughtCourses.map { it.idMk }
-                                EditorialUnderlineTabRow(
-                                    items = courseOptions,
-                                    selectedItem = selectedCourseId,
-                                    itemLabel = { id ->
-                                        if (id == null) {
-                                            stringResource(R.string.dosen_all_mk)
-                                        } else {
-                                            taughtCourses.firstOrNull { it.idMk == id }?.nama ?: id
-                                        }
-                                    },
-                                    onItemSelected = { selectedCourseId = it },
-                                    indicatorColor = MaterialTheme.colorScheme.primary
-                                )
+                                // --- Header V4 sebelumnya (dinonaktifkan dengan //) ---
+                                // EditorialTopBarV4(...)
+                                // EditorialUnderlineTabRow(...)
                             }
                         } else {
-                            EditorialTopBarV4(
-                                microLabel = stringResource(R.string.brand_eyebrow_profile),
-                                microLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            EditorialPanelHeader(
+                                eyebrowText = stringResource(R.string.brand_eyebrow_profile),
+                                eyebrowColor = MaterialTheme.colorScheme.onBackground,
                                 title = stringResource(R.string.profile_title),
-                                topTrailing = {
+                                trailingContent = {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = MaterialTheme.colorScheme.primaryContainer
@@ -299,9 +308,26 @@ fun DosenHomeScreen(
                     ) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 10.dp, bottom = 96.dp),
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            // Filter Chip Mata Kuliah (V2)
+                            item {
+                                val courseOptions: List<String?> = listOf(null) + taughtCourses.map { it.idMk }
+                                FilterChipRow(
+                                    items = courseOptions,
+                                    selectedItem = selectedCourseId,
+                                    itemLabel = { id ->
+                                        if (id == null) {
+                                            stringResource(R.string.dosen_all_mk)
+                                        } else {
+                                            taughtCourses.firstOrNull { it.idMk == id }?.nama ?: id
+                                        }
+                                    },
+                                    onItemSelected = { selectedCourseId = it }
+                                )
+                            }
+
                             if (hasActiveFilter) {
                                 item {
                                     ActiveFilterBanner(
