@@ -178,8 +178,8 @@ fun EditorialTopBarV4(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 16.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -189,11 +189,11 @@ fun EditorialTopBarV4(
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ClassMuLogoMark(
-                    size = 36.dp,
-                    cornerRadius = 12.dp,
+                    size = 30.dp,
+                    cornerRadius = 10.dp,
                     framed = true,
                     shadowElevation = 2.dp
                 )
@@ -258,7 +258,7 @@ fun HeaderSearchIconButton(
 ) {
     Surface(
         modifier = modifier
-            .size(36.dp)
+            .size(32.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
@@ -280,7 +280,7 @@ fun HeaderSearchIconButton(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
     }
@@ -301,8 +301,8 @@ fun <T> EditorialUnderlineTabRow(
     Column(modifier = modifier.fillMaxWidth()) {
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(items) { item ->
                 val isSelected = item == selectedItem
@@ -322,7 +322,7 @@ fun <T> EditorialUnderlineTabRow(
                             indication = null,
                             onClick = { onItemSelected(item) }
                         )
-                        .padding(top = 4.dp),
+                        .padding(top = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -332,11 +332,11 @@ fun <T> EditorialUnderlineTabRow(
                         color = textColor,
                         maxLines = 1
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Box(
                         modifier = Modifier
-                            .width(if (isSelected) 28.dp else 0.dp)
-                            .height(2.5.dp)
+                            .width(if (isSelected) 22.dp else 0.dp)
+                            .height(2.dp)
                             .clip(CircleShape)
                             .background(if (isSelected) indicatorColor else Color.Transparent)
                     )
@@ -396,7 +396,7 @@ fun GroupedSurfaceContainer(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,
         border = BorderStroke(0.75.dp, ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f))
@@ -433,18 +433,18 @@ fun SpotlightBroadcastCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 4.dp,
+        shadowElevation = 3.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 17.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -570,8 +570,8 @@ fun GroupedBroadcastRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 17.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(3.5.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -918,8 +918,8 @@ fun ClassMuSearchField(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp),
-        shape = RoundedCornerShape(14.dp),
+            .height(40.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
     ) {
@@ -1335,9 +1335,9 @@ fun StitchBottomNavBar(
     val scope = rememberCoroutineScope()
 
     val hasCenter = centerAction != null && items.size == 2
-    val slotWidth = if (hasCenter) 122.dp else 132.dp
-    val centerSize = 44.dp
-    val gap = if (hasCenter) 8.dp else 6.dp
+    val slotWidth = if (hasCenter) 106.dp else 114.dp
+    val centerSize = 38.dp
+    val gap = if (hasCenter) 6.dp else 5.dp
     val trackWidth = if (hasCenter) {
         (slotWidth * 2) + centerSize + (gap * 2)
     } else {
@@ -1418,7 +1418,7 @@ fun StitchBottomNavBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(106.dp)
+                .height(88.dp)
                 .background(
                     Brush.verticalGradient(
                         0.0f to Color.Transparent,
@@ -1431,7 +1431,7 @@ fun StitchBottomNavBar(
         Surface(
             modifier = Modifier
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
                 .graphicsLayer {
                     translationX = dockNudgePx.value
                 }
@@ -1533,9 +1533,9 @@ fun StitchBottomNavBar(
         ) {
             Box(
                 modifier = Modifier
-                    .padding(6.dp)
+                    .padding(5.dp)
                     .width(trackWidth)
-                    .height(46.dp)
+                    .height(40.dp)
             ) {
                 // Interactive live-draggable sliding active pill with rubber-band wall squash & bounce
                 val pillClampedVisualPx = pillOffsetPx.value.coerceIn(
@@ -1608,7 +1608,7 @@ fun StitchBottomNavBar(
                                     contentDescription = item.label,
                                     tint = contentColor,
                                     modifier = Modifier
-                                        .size(18.dp)
+                                        .size(16.dp)
                                         .graphicsLayer {
                                             scaleX = iconScale
                                             scaleY = iconScale
@@ -1653,7 +1653,7 @@ fun StitchBottomNavBar(
                                         imageVector = centerAction.icon,
                                         contentDescription = centerAction.contentDescription,
                                         tint = Color.White,
-                                        modifier = Modifier.size(22.dp)
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                             }

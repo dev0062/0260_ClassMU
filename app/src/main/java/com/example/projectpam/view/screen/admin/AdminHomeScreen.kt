@@ -316,8 +316,8 @@ fun AdminHomeScreen(
                     ) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 6.dp, bottom = 116.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Inline 3-column editorial metric strip (tap to quick-filter)
                             item {
@@ -327,15 +327,15 @@ fun AdminHomeScreen(
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 18.dp),
-                                    shape = RoundedCornerShape(20.dp),
+                                        .padding(horizontal = 16.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                                     border = BorderStroke(0.75.dp, ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f))
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 13.dp, horizontal = 6.dp),
+                                            .padding(vertical = 10.dp, horizontal = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         InlineMetricColumn(
@@ -414,7 +414,7 @@ fun AdminHomeScreen(
                             } else {
                                 item(key = "admin_directory_surface") {
                                     GroupedSurfaceContainer(
-                                        modifier = Modifier.padding(horizontal = 18.dp)
+                                        modifier = Modifier.padding(horizontal = 16.dp)
                                     ) {
                                         filteredUsers.forEachIndexed { idx, user ->
                                             if (idx > 0) {
@@ -701,15 +701,15 @@ private fun GroupedAdminUserRow(
             .fillMaxWidth()
             .alpha(if (user.isActive) 1f else 0.68f)
             .clickable(onClick = onEdit)
-            .padding(start = 15.dp, end = 6.dp, top = 13.dp, bottom = 13.dp),
+            .padding(start = 13.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         InitialsAvatar(
             name = user.nama,
             containerColor = avatarBg,
             contentColor = avatarFg,
-            size = 40.dp
+            size = 36.dp
         )
 
         Column(

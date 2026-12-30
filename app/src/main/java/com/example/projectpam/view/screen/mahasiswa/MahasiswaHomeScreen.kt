@@ -201,7 +201,7 @@ fun MahasiswaHomeScreen(
                                             Box {
                                                 Surface(
                                                     modifier = Modifier
-                                                        .height(36.dp)
+                                                        .height(32.dp)
                                                         .clip(CircleShape)
                                                         .clickable { courseDropdownExpanded = true },
                                                     shape = CircleShape,
@@ -403,8 +403,8 @@ fun MahasiswaHomeScreen(
                     ) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 14.dp, bottom = 116.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            contentPadding = PaddingValues(top = 10.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             if (hasActiveFilter) {
                                 item {
@@ -439,7 +439,7 @@ fun MahasiswaHomeScreen(
                                         onClick = { onBroadcastClick(message) },
                                         modifier = Modifier
                                             .animateItem()
-                                            .padding(horizontal = 18.dp)
+                                            .padding(horizontal = 16.dp)
                                     )
                                 }
 
@@ -453,7 +453,7 @@ fun MahasiswaHomeScreen(
                                     }
                                     item(key = "grouped_read_surface") {
                                         GroupedSurfaceContainer(
-                                            modifier = Modifier.padding(horizontal = 18.dp)
+                                            modifier = Modifier.padding(horizontal = 16.dp)
                                         ) {
                                             readFiltered.forEachIndexed { idx, message ->
                                                 if (idx > 0) {
