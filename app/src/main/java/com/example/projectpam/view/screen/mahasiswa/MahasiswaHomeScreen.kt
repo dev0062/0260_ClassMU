@@ -71,16 +71,17 @@ import com.example.projectpam.utils.ClassMuUtils
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
+import com.example.projectpam.view.components.BroadcastCard
 import com.example.projectpam.view.components.ClassMuSearchField
-import com.example.projectpam.view.components.EditorialSectionHeader
+// import com.example.projectpam.view.components.EditorialSectionHeader
 import com.example.projectpam.view.components.EditorialTopBarV4
 import com.example.projectpam.view.components.EditorialUnderlineTabRow
 import com.example.projectpam.view.components.EmptyStateView
-import com.example.projectpam.view.components.GroupedBroadcastRow
-import com.example.projectpam.view.components.GroupedSurfaceContainer
+// import com.example.projectpam.view.components.GroupedBroadcastRow
+// import com.example.projectpam.view.components.GroupedSurfaceContainer
 import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.OfflineStatusBanner
-import com.example.projectpam.view.components.SpotlightBroadcastCard
+// import com.example.projectpam.view.components.SpotlightBroadcastCard
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
@@ -432,10 +433,11 @@ fun MahasiswaHomeScreen(
                                     )
                                 }
                             } else {
-                                // Asymmetric Featured Spotlight Cards for Unread Messages
-                                items(unreadFiltered, key = { "unread_${it.id}" }) { message ->
-                                    SpotlightBroadcastCard(
+                                // Hybrid: Header & Tab Underline V4 + Card Satuan V2
+                                items(filteredBroadcasts, key = { it.id }) { message ->
+                                    BroadcastCard(
                                         message = message,
+                                        isUnread = !message.isReadBy(currentUser.id),
                                         onClick = { onBroadcastClick(message) },
                                         modifier = Modifier
                                             .animateItem()
@@ -443,33 +445,42 @@ fun MahasiswaHomeScreen(
                                     )
                                 }
 
-                                // Unified Grouped Surface for Read Messages (Apple Journal / Things 3 style)
-                                if (readFiltered.isNotEmpty()) {
-                                    item(key = "section_read_header") {
-                                        EditorialSectionHeader(
-                                            leftLabel = "Sebelumnya",
-                                            rightLabel = "Sudah Dibaca"
-                                        )
-                                    }
-                                    item(key = "grouped_read_surface") {
-                                        GroupedSurfaceContainer(
-                                            modifier = Modifier.padding(horizontal = 16.dp)
-                                        ) {
-                                            readFiltered.forEachIndexed { idx, message ->
-                                                if (idx > 0) {
-                                                    HorizontalDivider(
-                                                        thickness = 0.75.dp,
-                                                        color = ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f)
-                                                    )
-                                                }
-                                                GroupedBroadcastRow(
-                                                    message = message,
-                                                    onClick = { onBroadcastClick(message) }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                // --- Layout V4 Spotlight & Grouped Surface sebelumnya (dinonaktifkan sesuai permintaan) ---
+                                // items(unreadFiltered, key = { "unread_${it.id}" }) { message ->
+                                //     SpotlightBroadcastCard(
+                                //         message = message,
+                                //         onClick = { onBroadcastClick(message) },
+                                //         modifier = Modifier
+                                //             .animateItem()
+                                //             .padding(horizontal = 16.dp)
+                                //     )
+                                // }
+                                // if (readFiltered.isNotEmpty()) {
+                                //     item(key = "section_read_header") {
+                                //         EditorialSectionHeader(
+                                //             leftLabel = "Sebelumnya",
+                                //             rightLabel = "Sudah Dibaca"
+                                //         )
+                                //     }
+                                //     item(key = "grouped_read_surface") {
+                                //         GroupedSurfaceContainer(
+                                //             modifier = Modifier.padding(horizontal = 16.dp)
+                                //         ) {
+                                //             readFiltered.forEachIndexed { idx, message ->
+                                //                 if (idx > 0) {
+                                //                     HorizontalDivider(
+                                //                         thickness = 0.75.dp,
+                                //                         color = ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f)
+                                //                     )
+                                //                 }
+                                //                 GroupedBroadcastRow(
+                                //                     message = message,
+                                //                     onClick = { onBroadcastClick(message) }
+                                //                 )
+                                //             }
+                                //         }
+                                //     }
+                                // }
                             }
                         }
                     }

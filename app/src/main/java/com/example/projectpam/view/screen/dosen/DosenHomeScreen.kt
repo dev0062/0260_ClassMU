@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,14 +24,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -59,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,17 +78,20 @@ import com.example.projectpam.utils.ClassMuUtils
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
+import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.EditorialSectionHeader
 import com.example.projectpam.view.components.EditorialTopBarV4
 import com.example.projectpam.view.components.EditorialUnderlineTabRow
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FloatingCenterAction
-import com.example.projectpam.view.components.GroupedSurfaceContainer
+// import com.example.projectpam.view.components.GroupedSurfaceContainer
 import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.OfflineStatusBanner
 import com.example.projectpam.view.components.ReactionSummaryPill
 import com.example.projectpam.view.components.StitchBottomNavBar
+import com.example.projectpam.view.components.TargetClassBadge
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
@@ -327,26 +335,40 @@ fun DosenHomeScreen(
                                     )
                                 }
                             } else {
-                                item(key = "dosen_grouped_history") {
-                                    GroupedSurfaceContainer(
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    ) {
-                                        dosenBroadcasts.forEachIndexed { idx, message ->
-                                            if (idx > 0) {
-                                                HorizontalDivider(
-                                                    thickness = 0.75.dp,
-                                                    color = ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f)
-                                                )
-                                            }
-                                            GroupedDosenBroadcastRow(
-                                                message = message,
-                                                onClick = { onBroadcastClick(message) },
-                                                onEdit = { onEditBroadcastClick(message) },
-                                                onDelete = { pendingDeleteMessage = message }
-                                            )
-                                        }
-                                    }
+                                // Hybrid: Header & Tab Underline V4 + Card Satuan V2 (DosenHistoryCard)
+                                items(dosenBroadcasts, key = { it.id }) { message ->
+                                    DosenHistoryCard(
+                                        message = message,
+                                        onClick = { onBroadcastClick(message) },
+                                        onEdit = { onEditBroadcastClick(message) },
+                                        onDelete = { pendingDeleteMessage = message },
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 16.dp)
+                                    )
                                 }
+
+                                // --- Layout V4 Grouped Surface sebelumnya (dinonaktifkan sesuai permintaan) ---
+                                // item(key = "dosen_grouped_history") {
+                                //     GroupedSurfaceContainer(
+                                //         modifier = Modifier.padding(horizontal = 16.dp)
+                                //     ) {
+                                //         dosenBroadcasts.forEachIndexed { idx, message ->
+                                //             if (idx > 0) {
+                                //                 HorizontalDivider(
+                                //                     thickness = 0.75.dp,
+                                //                     color = ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f)
+                                //                 )
+                                //             }
+                                //             GroupedDosenBroadcastRow(
+                                //                 message = message,
+                                //                 onClick = { onBroadcastClick(message) },
+                                //                 onEdit = { onEditBroadcastClick(message) },
+                                //                 onDelete = { pendingDeleteMessage = message }
+                                //             )
+                                //         }
+                                //     }
+                                // }
                             }
                         }
                     }
@@ -424,6 +446,186 @@ fun DosenHomeScreen(
     }
 }
 
+@Composable
+private fun DosenHistoryCard(
+    message: BroadcastMessage,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = ClassMuTheme.colors
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ext.cardBorder)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    CategoryTag(category = message.kategori)
+                    TargetClassBadge(kelas = message.kelas)
+                    if (message.isEdited) {
+                        EditedTag()
+                    }
+                }
+
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = stringResource(R.string.dosen_menu_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.dosen_menu_edit)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onEdit()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.dosen_menu_delete),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDelete()
+                            }
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = message.namaMatkul,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = message.judul,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = message.isi,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = ext.cardBorder.copy(alpha = 0.75f)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = message.createdAt,
+                    style = MonoSmallTextStyle,
+                    color = MaterialTheme.colorScheme.outline
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    ReactionSummaryPill(message = message)
+                    if (message.hasAttachment) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Image,
+                                    contentDescription = stringResource(R.string.label_photo),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_photo),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = stringResource(R.string.card_tap_detail_hint),
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Row Grouped V4 sebelumnya (dipertahankan sebagai referensi //) ---
 @Composable
 private fun GroupedDosenBroadcastRow(
     message: BroadcastMessage,

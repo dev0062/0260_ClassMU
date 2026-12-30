@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -96,15 +97,18 @@ import com.example.projectpam.view.components.EditorialSectionHeader
 import com.example.projectpam.view.components.EditorialTopBarV4
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FloatingCenterAction
-import com.example.projectpam.view.components.GroupedSurfaceContainer
+// import com.example.projectpam.view.components.GroupedSurfaceContainer
 import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.InitialsAvatar
 import com.example.projectpam.view.components.OfflineStatusBanner
+import com.example.projectpam.view.components.RoleBadge
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MaroonPrimary
+import com.example.projectpam.view.theme.MonoLabelTextStyle
+import com.example.projectpam.view.theme.MonoSmallTextStyle
 
 // --- Tema/Layout V2 Admin sebelumnya (dinonaktifkan untuk Opsi 4 Reimagined) ---
 // Sebelumnya memakai: EditorialPanelHeader + ClassMuSearchField permanen + AdminStatCell kotak + FilterChipRow + AdminUserCard terpisah.
@@ -412,35 +416,58 @@ fun AdminHomeScreen(
                                     )
                                 }
                             } else {
-                                item(key = "admin_directory_surface") {
-                                    GroupedSurfaceContainer(
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    ) {
-                                        filteredUsers.forEachIndexed { idx, user ->
-                                            if (idx > 0) {
-                                                HorizontalDivider(
-                                                    thickness = 0.75.dp,
-                                                    color = ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f)
-                                                )
-                                            }
-                                            val compactCourses = remember(user, courses, krsEntries) {
-                                                buildCompactCourseTags(user, courses, krsEntries)
-                                            }
-                                            GroupedAdminUserRow(
-                                                user = user,
-                                                isCurrentUser = user.id == currentUser.id,
-                                                courseTags = compactCourses,
-                                                onEdit = {
-                                                    editingUser = user
-                                                    showFormSheet = true
-                                                },
-                                                onResetPassword = { pendingResetUser = user },
-                                                onToggleActive = { onToggleUserActive(user.id) },
-                                                onDelete = { pendingDeleteUser = user }
-                                            )
-                                        }
+                                // Hybrid: Header & Strip Metrik V4 + Card Satuan V2 (AdminUserCard)
+                                items(filteredUsers, key = { it.id }) { user ->
+                                    val compactCourses = remember(user, courses, krsEntries) {
+                                        buildCompactCourseTags(user, courses, krsEntries)
                                     }
+                                    AdminUserCard(
+                                        user = user,
+                                        isCurrentUser = user.id == currentUser.id,
+                                        courseTags = compactCourses,
+                                        onEdit = {
+                                            editingUser = user
+                                            showFormSheet = true
+                                        },
+                                        onResetPassword = { pendingResetUser = user },
+                                        onToggleActive = { onToggleUserActive(user.id) },
+                                        onDelete = { pendingDeleteUser = user },
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 16.dp)
+                                    )
                                 }
+
+                                // --- Layout V4 Grouped Surface sebelumnya (dinonaktifkan sesuai permintaan) ---
+                                // item(key = "admin_directory_surface") {
+                                //     GroupedSurfaceContainer(
+                                //         modifier = Modifier.padding(horizontal = 16.dp)
+                                //     ) {
+                                //         filteredUsers.forEachIndexed { idx, user ->
+                                //             if (idx > 0) {
+                                //                 HorizontalDivider(
+                                //                     thickness = 0.75.dp,
+                                //                     color = ClassMuTheme.colors.cardBorder.copy(alpha = 0.7f)
+                                //                 )
+                                //             }
+                                //             val compactCourses = remember(user, courses, krsEntries) {
+                                //                 buildCompactCourseTags(user, courses, krsEntries)
+                                //             }
+                                //             GroupedAdminUserRow(
+                                //                 user = user,
+                                //                 isCurrentUser = user.id == currentUser.id,
+                                //                 courseTags = compactCourses,
+                                //                 onEdit = {
+                                //                     editingUser = user
+                                //                     showFormSheet = true
+                                //                 },
+                                //                 onResetPassword = { pendingResetUser = user },
+                                //                 onToggleActive = { onToggleUserActive(user.id) },
+                                //                 onDelete = { pendingDeleteUser = user }
+                                //             )
+                                //         }
+                                //     }
+                                // }
                             }
                         }
                     }
@@ -671,6 +698,244 @@ private fun InlineMetricColumn(
     }
 }
 
+@Composable
+private fun AdminUserCard(
+    user: UserModel,
+    isCurrentUser: Boolean,
+    courseTags: List<String>,
+    onEdit: () -> Unit,
+    onResetPassword: () -> Unit,
+    onToggleActive: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = ClassMuTheme.colors
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val idPrefix = when (user.role) {
+        UserRole.MAHASISWA -> stringResource(R.string.user_form_id_nim)
+        UserRole.DOSEN -> stringResource(R.string.user_form_id_nidn)
+        UserRole.ADMIN -> stringResource(R.string.user_form_id_admin)
+    }
+
+    val (avatarBg, avatarFg) = when (user.role) {
+        UserRole.MAHASISWA -> ext.roleMahasiswaBg to ext.roleMahasiswaFg
+        UserRole.DOSEN -> ext.roleDosenBg to ext.roleDosenFg
+        UserRole.ADMIN -> ext.roleAdminBg to ext.roleAdminFg
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(if (user.isActive) 1f else 0.72f)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onEdit),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ext.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 13.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            InitialsAvatar(
+                name = user.nama,
+                containerColor = avatarBg,
+                contentColor = avatarFg,
+                size = 38.dp
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = if (isCurrentUser) {
+                        "${user.nama} (${stringResource(R.string.admin_self_tag)})"
+                    } else {
+                        user.nama
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$idPrefix: ${user.nomorInduk}",
+                    style = MonoSmallTextStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = user.email,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    modifier = Modifier.padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RoleBadge(role = user.role)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.5.dp)
+                                .clip(CircleShape)
+                                .background(if (user.isActive) ext.successDot else ext.warningDot)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (user.isActive) R.string.admin_status_active else R.string.admin_status_inactive
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (user.role == UserRole.DOSEN || user.role == UserRole.MAHASISWA) {
+                    val summaryText = if (courseTags.isEmpty()) {
+                        stringResource(
+                            if (user.role == UserRole.DOSEN) {
+                                R.string.admin_mk_dosen_empty
+                            } else {
+                                R.string.admin_mk_mhs_empty
+                            }
+                        )
+                    } else {
+                        val preview = courseTags.take(2).joinToString(" · ")
+                        val extra = courseTags.size - 2
+                        val prefix = if (user.role == UserRole.DOSEN) {
+                            "${courseTags.size} MK"
+                        } else {
+                            "${courseTags.size} KRS"
+                        }
+                        if (extra > 0) {
+                            "$prefix · $preview ${stringResource(R.string.admin_mk_more_suffix, extra)}"
+                        } else {
+                            "$prefix · $preview"
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.padding(top = 3.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(0.5.dp, ext.cardBorder)
+                    ) {
+                        Text(
+                            text = summaryText,
+                            style = MonoLabelTextStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(R.string.admin_user_actions),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.admin_menu_edit)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onEdit()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.admin_menu_reset_password)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.LockReset,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onResetPassword()
+                        }
+                    )
+                    if (!isCurrentUser) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (user.isActive) R.string.admin_menu_deactivate else R.string.admin_menu_activate
+                                    )
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (user.isActive) Icons.Outlined.ToggleOff else Icons.Outlined.ToggleOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onToggleActive()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.admin_menu_delete),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDelete()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// --- Row Grouped V4 sebelumnya (dipertahankan sebagai referensi //) ---
 @Composable
 private fun GroupedAdminUserRow(
     user: UserModel,
