@@ -86,6 +86,7 @@ import com.example.projectpam.utils.ClassMuUtils
 @Composable
 fun UserFormSheet(
     initialUser: UserModel?,
+    isEditingSelf: Boolean = false,
     availableCourses: List<CourseInfo> = emptyList(),
     assignedCoursesSummary: List<String> = emptyList(),
     onDismiss: () -> Unit,
@@ -176,12 +177,15 @@ fun UserFormSheet(
             nomorInduk.isBlank() -> context.getString(R.string.user_form_error_id_empty)
             !nomorInduk.trim().all { it.isDigit() } ->
                 context.getString(R.string.user_form_error_id_digits, idLabel)
-            !ClassMuUtils.isValidNomorInduk(role, nomorInduk) ->
+            nomorInduk.trim().length != expectedIdLength ->
                 context.getString(R.string.user_form_error_id_length, idLabel, expectedIdLength)
+            nomorInduk.trim().all { it == '0' } ->
+                context.getString(R.string.user_form_error_id_zeros, idLabel)
             else -> null
         }
         emailErrorRes = when {
             email.isBlank() -> R.string.user_form_error_email_empty
+            email.trim().length > ClassMuUtils.MAX_EMAIL_LENGTH -> R.string.user_form_error_email_length
             !ClassMuUtils.isValidUmyEmail(role, email) -> R.string.user_form_error_email_invalid
             else -> null
         }
@@ -209,6 +213,10 @@ fun UserFormSheet(
                     else -> null
                 }
                 UserRole.DOSEN -> when {
+                    resolvedExistingCourse == null && courseQuery.trim().isEmpty() ->
+                        R.string.user_form_course_error_name_empty
+                    resolvedExistingCourse == null && courseQuery.trim().length > ClassMuUtils.MAX_COURSE_NAME_LENGTH ->
+                        R.string.user_form_course_error_name_max
                     resolvedExistingCourse == null && newCourseCode.trim().isEmpty() ->
                         R.string.user_form_course_error_code_empty
                     resolvedExistingCourse == null && (newCourseSemester.trim().toIntOrNull() !in 1..14) ->
@@ -443,7 +451,7 @@ fun UserFormSheet(
                     value = nama,
                     onValueChange = { incoming ->
                         val cleanLetters = incoming
-                            .filter { ch -> !ch.isDigit() }
+                            .filter { ch -> !ch.isDigit() && ch != '\n' && ch != '\r' && ch != '\t' }
                             .take(ClassMuUtils.MAX_FULL_NAME_LENGTH)
                         nama = cleanLetters
                         nameErrorRes = when {
@@ -480,7 +488,7 @@ fun UserFormSheet(
                     label = stringResource(R.string.user_form_email_label),
                     value = email,
                     onValueChange = {
-                        email = it
+                        email = it.take(ClassMuUtils.MAX_EMAIL_LENGTH)
                         emailErrorRes = null
                     },
                     placeholder = stringResource(R.string.user_form_email_placeholder),
@@ -536,8 +544,11 @@ fun UserFormSheet(
                                 label = stringResource(R.string.user_form_course_search_label),
                                 value = courseQuery,
                                 onValueChange = {
-                                    courseQuery = it
+                                    courseQuery = it.take(ClassMuUtils.MAX_COURSE_NAME_LENGTH)
                                     selectedCourse = null
+                                    if (it.isBlank()) {
+                                        newCourseCode = ""
+                                    }
                                     courseErrorRes = null
                                 },
                                 placeholder = stringResource(R.string.user_form_course_search_placeholder)
@@ -785,13 +796,20 @@ fun UserFormSheet(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.user_form_status_subtitle),
+                            text = stringResource(
+                                if (isEditingSelf) {
+                                    R.string.user_form_status_self_locked
+                                } else {
+                                    R.string.user_form_status_subtitle
+                                }
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = isActive,
+                        enabled = !isEditingSelf,
                         onCheckedChange = { isActive = it }
                     )
                 }

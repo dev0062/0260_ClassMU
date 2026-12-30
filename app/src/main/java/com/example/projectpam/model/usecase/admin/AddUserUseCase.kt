@@ -33,11 +33,15 @@ class AddUserUseCase(
 
         if (!ClassMuUtils.isValidFullName(cleanName) ||
             !ClassMuUtils.isValidNomorInduk(role, cleanId) ||
-            !ClassMuUtils.isValidEmail(cleanEmail)
+            !ClassMuUtils.isValidUmyEmail(role, cleanEmail)
         ) {
             return UserSaveResult.InvalidInput
         }
         if (!ClassMuUtils.isStrongPassword(cleanPass)) {
+            return UserSaveResult.InvalidInput
+        }
+        val cleanNamaMk = namaMk?.trim()?.ifBlank { null }
+        if (cleanNamaMk != null && cleanNamaMk.length > ClassMuUtils.MAX_COURSE_NAME_LENGTH) {
             return UserSaveResult.InvalidInput
         }
         val cleanSemester = semester?.trim()?.ifBlank { null }

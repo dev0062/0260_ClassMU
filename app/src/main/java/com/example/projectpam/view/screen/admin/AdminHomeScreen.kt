@@ -460,6 +460,7 @@ fun AdminHomeScreen(
         }
         UserFormSheet(
             initialUser = editingUser,
+            isEditingSelf = editingUser?.id == currentUser.id,
             availableCourses = courses,
             assignedCoursesSummary = editingCourseDetails,
             onDismiss = { showFormSheet = false },

@@ -209,8 +209,8 @@ fun CreateBroadcastScreen(
             formErrorRes = R.string.broadcast_form_error_class
             return
         }
-        val cleanTitle = judul.trim()
-        val cleanBody = isi.trim()
+        val cleanTitle = ClassMuUtils.sanitizeBroadcastText(judul).replace(Regex("[\\r\\n]+"), " ")
+        val cleanBody = ClassMuUtils.sanitizeBroadcastText(isi)
         when {
             cleanTitle.isEmpty() -> {
                 formErrorRes = R.string.broadcast_form_error_title_empty

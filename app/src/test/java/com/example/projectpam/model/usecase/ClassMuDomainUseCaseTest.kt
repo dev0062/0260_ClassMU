@@ -64,7 +64,7 @@ class ClassMuDomainUseCaseTest {
         id = "u-dsn-1",
         nomorInduk = "0512038901",
         nama = "Dr. Budi Santoso",
-        email = "budi@umy.ac.id",
+        email = "budi@mail.umy.ac.id",
         password = "dosen123",
         role = UserRole.DOSEN,
         prodi = "Teknologi Informasi",
@@ -77,7 +77,7 @@ class ClassMuDomainUseCaseTest {
         id = "u-mhs-1",
         nomorInduk = "20240140260",
         nama = "Dev Alldino Zain",
-        email = "zain@student.umy.ac.id",
+        email = "zain.ft24@mail.umy.ac.id",
         password = "mahasiswa123",
         role = UserRole.MAHASISWA,
         prodi = "Teknologi Informasi",
@@ -89,7 +89,7 @@ class ClassMuDomainUseCaseTest {
     private val inactiveUser = mahasiswaUser.copy(
         id = "u-mhs-off",
         nomorInduk = "20240140999",
-        email = "nonaktif@student.umy.ac.id",
+        email = "nonaktif.ft24@mail.umy.ac.id",
         isActive = false
     )
 
@@ -193,6 +193,23 @@ class ClassMuDomainUseCaseTest {
         assertEquals(
             UserSaveResult.DuplicateEmail,
             addUser("Duplikat", "20240140777", mahasiswaUser.email, "Rahasia123", UserRole.MAHASISWA, "TI", true)
+        )
+        // QA negative hardening: all-zeros NIM, space in password, double-dot email, newline in name
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser("Budi\nSantoso", "20240140779", "budi.ft24@mail.umy.ac.id", "Rahasia123", UserRole.MAHASISWA, "TI", true)
+        )
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser("Budi Santoso", "00000000000", "budi.ft24@mail.umy.ac.id", "Rahasia123", UserRole.MAHASISWA, "TI", true)
+        )
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser("Budi Santoso", "20240140779", "budi..s.ft24@mail.umy.ac.id", "Rahasia123", UserRole.MAHASISWA, "TI", true)
+        )
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser("Budi Santoso", "20240140779", "budi.ft24@mail.umy.ac.id", "Ab1     c", UserRole.MAHASISWA, "TI", true)
         )
     }
 

@@ -27,7 +27,7 @@ class UpdateUserUseCase(
 
         if (!ClassMuUtils.isValidFullName(cleanName) ||
             !ClassMuUtils.isValidNomorInduk(role, cleanId) ||
-            !ClassMuUtils.isValidEmail(cleanEmail)
+            !ClassMuUtils.isValidUmyEmail(role, cleanEmail)
         ) {
             return UserSaveResult.InvalidInput
         }

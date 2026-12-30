@@ -13,7 +13,10 @@ object ClassMuUtils {
     const val MAX_BROADCAST_TITLE_LENGTH = 100
     const val MAX_BROADCAST_BODY_LENGTH = 1000
     const val MIN_PASSWORD_LENGTH = 8
+    const val MAX_PASSWORD_LENGTH = 72
     const val MAX_FULL_NAME_LENGTH = 50
+    const val MAX_EMAIL_LENGTH = 50
+    const val MAX_COURSE_NAME_LENGTH = 50
     const val MAX_NIK_LENGTH = 16
     const val MAX_NIDN_LENGTH = 10
     const val MAX_NIM_LENGTH = 11
@@ -48,10 +51,24 @@ object ClassMuUtils {
         return if (term == "GANJIL") number % 2 == 1 else number % 2 == 0
     }
 
-    private val fullNameRegex = Regex("^[\\p{L}][\\p{L}\\s.,'’-]{1,49}$")
+    private val fullNameRegex = Regex("^[\\p{L}][\\p{L} .,'’-]{1,49}$")
+    private val repeatedNamePunctRegex = Regex("(\\.\\.|,,|--|''|’’|[.,'’-]{3,})")
+    private val multiSpaceRegex = Regex(" {2,}")
+    private val invisibleCharRegex = Regex("[\\u200B-\\u200D\\uFEFF\\u00AD]")
     private val adminEmailRegex = Regex("^[A-Za-z0-9._%+-]+@(mail\\.)?umy\\.ac\\.id$", RegexOption.IGNORE_CASE)
     private val dosenEmailRegex = Regex("^[A-Za-z0-9._%+-]+@mail\\.umy\\.ac\\.id$", RegexOption.IGNORE_CASE)
     private val mhsEmailRegex = Regex("^[A-Za-z0-9._%+-]+\\.[A-Za-z]+\\d{2}@mail\\.umy\\.ac\\.id$", RegexOption.IGNORE_CASE)
+
+    private fun hasValidEmailLocalPart(cleanEmail: String): Boolean {
+        val atIdx = cleanEmail.indexOf('@')
+        if (atIdx <= 0) return false
+        val local = cleanEmail.substring(0, atIdx)
+        return !local.startsWith('.') && !local.endsWith('.') && !local.contains("..")
+    }
+
+    fun sanitizeBroadcastText(raw: String): String {
+        return raw.replace(invisibleCharRegex, "").trim()
+    }
 
     private val wibZone: ZoneId = ZoneId.of("Asia/Jakarta")
     private val wibFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern(
@@ -81,8 +98,10 @@ object ClassMuUtils {
     fun isValidFullName(name: String): Boolean {
         val clean = name.trim()
         return clean.length in 2..MAX_FULL_NAME_LENGTH &&
-            clean.none { it.isDigit() } &&
+            clean.none { it.isDigit() || it == '\n' || it == '\r' || it == '\t' } &&
             fullNameRegex.matches(clean) &&
+            !repeatedNamePunctRegex.containsMatchIn(clean) &&
+            !multiSpaceRegex.containsMatchIn(clean) &&
             clean.count { it.isLetter() } >= 2
     }
 
@@ -94,28 +113,38 @@ object ClassMuUtils {
 
     fun isValidNomorInduk(role: UserRole, nomorInduk: String): Boolean {
         val clean = nomorInduk.trim()
-        return clean.length == expectedNomorIndukLength(role) && clean.all { it.isDigit() }
+        return clean.length == expectedNomorIndukLength(role) &&
+            clean.all { it.isDigit() } &&
+            !clean.all { it == '0' }
     }
 
     fun isValidEmail(email: String): Boolean {
         val trimmed = email.trim()
-        return trimmed.contains("@") && trimmed.substringAfter("@").contains(".")
+        return trimmed.length <= MAX_EMAIL_LENGTH &&
+            trimmed.contains("@") &&
+            trimmed.substringAfter("@").contains(".") &&
+            hasValidEmailLocalPart(trimmed)
     }
 
     fun isStrongPassword(password: String): Boolean {
         val trimmed = password.trim()
-        return trimmed.length >= MIN_PASSWORD_LENGTH &&
+        return trimmed.length in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH &&
+            trimmed.none { it.isWhitespace() } &&
             trimmed.any { it.isLowerCase() } &&
             trimmed.any { it.isUpperCase() } &&
             trimmed.any { it.isDigit() }
     }
 
     fun isValidAnyUmyEmail(email: String): Boolean {
-        return adminEmailRegex.matches(email.trim())
+        val trimmed = email.trim()
+        return trimmed.length <= MAX_EMAIL_LENGTH &&
+            adminEmailRegex.matches(trimmed) &&
+            hasValidEmailLocalPart(trimmed)
     }
 
     fun isValidUmyEmail(role: UserRole, email: String): Boolean {
         val trimmed = email.trim()
+        if (trimmed.length > MAX_EMAIL_LENGTH || !hasValidEmailLocalPart(trimmed)) return false
         return when (role) {
             UserRole.ADMIN -> adminEmailRegex.matches(trimmed)
             UserRole.DOSEN -> dosenEmailRegex.matches(trimmed)
