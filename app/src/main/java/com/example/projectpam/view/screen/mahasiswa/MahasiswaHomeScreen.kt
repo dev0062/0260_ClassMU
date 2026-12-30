@@ -151,7 +151,12 @@ fun MahasiswaHomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 84.dp)
+            )
+        },
         topBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Column(modifier = Modifier.statusBarsPadding()) {
@@ -229,27 +234,25 @@ fun MahasiswaHomeScreen(
                     }
                 }
             }
-        },
-        bottomBar = {
-            StitchBottomNavBar(
-                items = navItems,
-                selectedIndex = selectedTab,
-                onSelect = { selectedTab = it }
-            )
         }
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { width -> direction * (width / 10) } +
-                    fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { width -> -direction * (width / 12) } +
-                        fadeOut(tween(150)))
-            },
-            label = "mahasiswaTabTransition",
-            modifier = Modifier.padding(innerPadding)
-        ) { tab ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { width -> direction * (width / 8) } +
+                        fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { width -> -direction * (width / 10) } +
+                            fadeOut(tween(150)))
+                },
+                label = "mahasiswaTabTransition",
+                modifier = Modifier.fillMaxSize()
+            ) { tab ->
             if (tab == 1) {
                 ProfileScreen(
                     user = currentUser,
@@ -274,7 +277,7 @@ fun MahasiswaHomeScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -433,6 +436,14 @@ fun MahasiswaHomeScreen(
                     }
                 }
             }
+        }
+
+            StitchBottomNavBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }

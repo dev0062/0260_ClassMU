@@ -5,21 +5,27 @@ import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,6 +38,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
@@ -50,15 +57,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -68,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.example.projectpam.R
 import com.example.projectpam.api.RetrofitApiClient
 import com.example.projectpam.model.domain.BroadcastCategory
@@ -75,6 +89,7 @@ import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MaroonPrimary
 import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 import kotlinx.coroutines.Dispatchers
@@ -835,90 +850,211 @@ data class BottomNavItem(
     val badgeCount: Int = 0
 )
 
+data class FloatingCenterAction(
+    val contentDescription: String,
+    val icon: ImageVector = Icons.Outlined.Add,
+    val onClick: () -> Unit
+)
+
 /**
- * Bottom Navigation Bar minimalis dengan hairline pembatas halus dan indikator kapsul aktif.
+ * Floating Capsule Bottom Navigation Bar (Pilihan 2 + Sliding Pill Spring):
+ * - Melayang rapi di bawah dengan bayangan halus & gradasi lembut di belakangnya
+ * - Indikator kapsul aktif meluncur fisik (spring LowBouncy) antar tab
+ * - Mendukung ketuk tab maupun geser (swipe) kiri-kanan pada kapsul
+ * - Mendukung tombol aksi (+) bundar crimson di tengah (3-slot simetris untuk Dosen & Admin)
  */
 @Composable
 fun StitchBottomNavBar(
     items: List<BottomNavItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    centerAction: FloatingCenterAction? = null,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = ClassMuTheme.colors.cardBorder
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (items.size >= 3) 12.dp else 24.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items.forEachIndexed { index, item ->
-                    val selected = index == selectedIndex
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = tween(durationMillis = 180),
-                        label = "navPillBg"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(durationMillis = 180),
-                        label = "navPillFg"
-                    )
+    val bgFadeColor = MaterialTheme.colorScheme.background
+    val hasCenter = centerAction != null && items.size == 2
+    val slotWidth = if (hasCenter) 122.dp else 132.dp
+    val centerSize = 44.dp
+    val gap = if (hasCenter) 8.dp else 6.dp
+    val trackWidth = if (hasCenter) {
+        (slotWidth * 2) + centerSize + (gap * 2)
+    } else {
+        (slotWidth * items.size) + (gap * (items.size - 1).coerceAtLeast(0))
+    }
 
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { onSelect(index) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = pillColor
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = if (items.size >= 3) 14.dp else 20.dp,
-                                vertical = 9.dp
+    val targetOffset = if (hasCenter) {
+        if (selectedIndex == 0) 0.dp else slotWidth + gap + centerSize + gap
+    } else {
+        (slotWidth + gap) * selectedIndex
+    }
+
+    val indicatorOffset by animateDpAsState(
+        targetValue = targetOffset,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "floatingNavSlideOffset"
+    )
+
+    var accumulatedDrag by remember { mutableFloatStateOf(0f) }
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        // Subtle gradient scrim so scrolling cards fade gracefully under the floating dock
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(106.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.55f to bgFadeColor.copy(alpha = 0.88f),
+                        1.0f to bgFadeColor
+                    )
+                )
+        )
+
+        Surface(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .pointerInput(selectedIndex, items.size) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { accumulatedDrag = 0f },
+                        onHorizontalDrag = { _, dragAmount ->
+                            accumulatedDrag += dragAmount
+                        },
+                        onDragEnd = {
+                            if (accumulatedDrag > 36f && selectedIndex < items.lastIndex) {
+                                onSelect(selectedIndex + 1)
+                            } else if (accumulatedDrag < -36f && selectedIndex > 0) {
+                                onSelect(selectedIndex - 1)
+                            }
+                            accumulatedDrag = 0f
+                        }
+                    )
+                },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+            border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder),
+            shadowElevation = 10.dp
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(6.dp)
+                    .width(trackWidth)
+                    .height(46.dp)
+            ) {
+                // Sliding active pill indicator (glides physically with spring physics)
+                Surface(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .zIndex(0f),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {}
+
+                // Tab slots + optional center circular (+) button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .zIndex(1f),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEachIndexed { index, item ->
+                        val selected = index == selectedIndex
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 200),
+                            label = "floatingNavFg"
+                        )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.08f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
                             ),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            label = "floatingNavIconScale"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .width(slotWidth)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { onSelect(index) }
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                contentDescription = item.label,
-                                tint = contentColor,
-                                modifier = Modifier.size(19.dp)
-                            )
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = contentColor
-                            )
-                            if (item.badgeCount > 0) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Text(
-                                        text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
-                                        style = MonoLabelTextStyle,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                    contentDescription = item.label,
+                                    tint = contentColor,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                )
+                                Text(
+                                    text = item.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = contentColor,
+                                    maxLines = 1
+                                )
+                                if (item.badgeCount > 0) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primary
+                                    ) {
+                                        Text(
+                                            text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                                            style = MonoLabelTextStyle,
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.padding(horizontal = 5.5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (hasCenter && index == 0) {
+                            Surface(
+                                modifier = Modifier
+                                    .size(centerSize)
+                                    .zIndex(2f)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = centerAction!!.onClick),
+                                shape = CircleShape,
+                                color = MaroonPrimary,
+                                shadowElevation = 4.dp
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = centerAction.icon,
+                                        contentDescription = centerAction.contentDescription,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }

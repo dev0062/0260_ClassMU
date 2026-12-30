@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
@@ -96,6 +97,7 @@ import com.example.projectpam.view.components.ClassMuSearchField
 import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
+import com.example.projectpam.view.components.FloatingCenterAction
 import com.example.projectpam.view.components.InitialsAvatar
 import com.example.projectpam.view.components.OfflineStatusBanner
 import com.example.projectpam.view.components.RoleBadge
@@ -195,7 +197,12 @@ fun AdminHomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 84.dp)
+            )
+        },
         topBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Column(modifier = Modifier.statusBarsPadding()) {
@@ -252,57 +259,25 @@ fun AdminHomeScreen(
                     }
                 }
             }
-        },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = selectedTab == 0,
-                enter = scaleIn(tween(200)) + fadeIn(tween(200)),
-                exit = scaleOut(tween(150)) + fadeOut(tween(150))
-            ) {
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        editingUser = null
-                        showFormSheet = true
-                    },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(16.dp),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.PersonAdd,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.admin_fab_add_user),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                )
-            }
-        },
-        bottomBar = {
-            StitchBottomNavBar(
-                items = navItems,
-                selectedIndex = selectedTab,
-                onSelect = { selectedTab = it }
-            )
         }
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { width -> direction * (width / 10) } +
-                    fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { width -> -direction * (width / 12) } +
-                        fadeOut(tween(150)))
-            },
-            label = "adminTabTransition",
-            modifier = Modifier.padding(innerPadding)
-        ) { tab ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { width -> direction * (width / 8) } +
+                        fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { width -> -direction * (width / 10) } +
+                            fadeOut(tween(150)))
+                },
+                label = "adminTabTransition",
+                modifier = Modifier.fillMaxSize()
+            ) { tab ->
             if (tab == 1) {
                 ProfileScreen(
                     user = currentUser,
@@ -323,7 +298,7 @@ fun AdminHomeScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -460,6 +435,22 @@ fun AdminHomeScreen(
                     }
                 }
             }
+        }
+
+            StitchBottomNavBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                centerAction = FloatingCenterAction(
+                    contentDescription = stringResource(R.string.admin_fab_add_user),
+                    icon = Icons.Outlined.Add,
+                    onClick = {
+                        editingUser = null
+                        showFormSheet = true
+                    }
+                ),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 

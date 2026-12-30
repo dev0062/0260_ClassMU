@@ -86,6 +86,7 @@ import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
+import com.example.projectpam.view.components.FloatingCenterAction
 import com.example.projectpam.view.components.OfflineStatusBanner
 import com.example.projectpam.view.components.ReactionSummaryPill
 import com.example.projectpam.view.components.StitchBottomNavBar
@@ -161,7 +162,12 @@ fun DosenHomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 84.dp)
+            )
+        },
         topBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Column(modifier = Modifier.statusBarsPadding()) {
@@ -218,54 +224,25 @@ fun DosenHomeScreen(
                     }
                 }
             }
-        },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = selectedTab == 0,
-                enter = scaleIn(tween(200)) + fadeIn(tween(200)),
-                exit = scaleOut(tween(150)) + fadeOut(tween(150))
-            ) {
-                ExtendedFloatingActionButton(
-                    onClick = onCreateBroadcastClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(16.dp),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.dosen_fab_create),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                )
-            }
-        },
-        bottomBar = {
-            StitchBottomNavBar(
-                items = navItems,
-                selectedIndex = selectedTab,
-                onSelect = { selectedTab = it }
-            )
         }
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { width -> direction * (width / 10) } +
-                    fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { width -> -direction * (width / 12) } +
-                        fadeOut(tween(150)))
-            },
-            label = "dosenTabTransition",
-            modifier = Modifier.padding(innerPadding)
-        ) { tab ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { width -> direction * (width / 8) } +
+                        fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { width -> -direction * (width / 10) } +
+                            fadeOut(tween(150)))
+                },
+                label = "dosenTabTransition",
+                modifier = Modifier.fillMaxSize()
+            ) { tab ->
             if (tab == 1) {
                 ProfileScreen(
                     user = currentUser,
@@ -286,7 +263,7 @@ fun DosenHomeScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -378,6 +355,19 @@ fun DosenHomeScreen(
                     }
                 }
             }
+        }
+
+            StitchBottomNavBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                centerAction = FloatingCenterAction(
+                    contentDescription = stringResource(R.string.dosen_fab_create),
+                    icon = Icons.Outlined.Add,
+                    onClick = onCreateBroadcastClick
+                ),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 
