@@ -106,6 +106,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -903,6 +904,7 @@ fun StitchBottomNavBar(
         (slotWidth + gap) * (items.size - 1).coerceAtLeast(0)
     }
     val maxOffsetPx = with(density) { maxOffsetDp.toPx() }
+    val maxOverscrollPx = with(density) { 15.dp.toPx() }
     val targetOffsetPx = if (hasCenter) {
         if (selectedIndex == 0) 0f else maxOffsetPx
     } else {
@@ -910,20 +912,38 @@ fun StitchBottomNavBar(
     }
 
     val pillOffsetPx = remember { Animatable(targetOffsetPx) }
+    val dockNudgePx = remember { Animatable(0f) }
     var isDragging by remember { mutableStateOf(false) }
     var dragDeltaTotal by remember { mutableFloatStateOf(0f) }
     var lastHapticSlot by remember { mutableIntStateOf(selectedIndex) }
+    var hitWallHapticSent by remember { mutableStateOf(false) }
+
+    val bounceSpring = remember {
+        spring<Float>(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
 
     LaunchedEffect(selectedIndex, targetOffsetPx) {
         if (!isDragging) {
             pillOffsetPx.animateTo(
                 targetValue = targetOffsetPx,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
+                animationSpec = bounceSpring
             )
+            dockNudgePx.animateTo(0f, animationSpec = bounceSpring)
         }
+    }
+
+    val overscrollAmount = when {
+        pillOffsetPx.value < 0f -> pillOffsetPx.value
+        pillOffsetPx.value > maxOffsetPx -> pillOffsetPx.value - maxOffsetPx
+        else -> 0f
+    }
+    val overscrollFraction = if (maxOverscrollPx > 0f) {
+        (abs(overscrollAmount) / maxOverscrollPx).coerceIn(0f, 1f)
+    } else {
+        0f
     }
 
     val dragPillScale by animateFloatAsState(
@@ -966,19 +986,46 @@ fun StitchBottomNavBar(
             modifier = Modifier
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
+                .graphicsLayer {
+                    translationX = dockNudgePx.value
+                }
                 .pointerInput(selectedIndex, maxOffsetPx, items.size) {
                     detectHorizontalDragGestures(
                         onDragStart = {
                             isDragging = true
                             dragDeltaTotal = 0f
                             lastHapticSlot = selectedIndex
+                            hitWallHapticSent = false
                         },
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
                             dragDeltaTotal += dragAmount
-                            val nextPx = (pillOffsetPx.value + dragAmount).coerceIn(0f, maxOffsetPx)
+                            val current = pillOffsetPx.value
+                            val pushingPastLeft = current <= 0f && dragAmount < 0f
+                            val pushingPastRight = current >= maxOffsetPx && dragAmount > 0f
+                            val dampedDelta = if (pushingPastLeft || pushingPastRight) {
+                                dragAmount * 0.28f
+                            } else {
+                                dragAmount
+                            }
+                            val nextPx = (current + dampedDelta).coerceIn(
+                                -maxOverscrollPx,
+                                maxOffsetPx + maxOverscrollPx
+                            )
+                            val over = when {
+                                nextPx < 0f -> nextPx
+                                nextPx > maxOffsetPx -> nextPx - maxOffsetPx
+                                else -> 0f
+                            }
                             scope.launch {
                                 pillOffsetPx.snapTo(nextPx)
+                                dockNudgePx.snapTo(over * 0.55f)
+                            }
+                            if (abs(over) > maxOverscrollPx * 0.35f && !hitWallHapticSent) {
+                                hitWallHapticSent = true
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            } else if (over == 0f) {
+                                hitWallHapticSent = false
                             }
                             val hoveredSlot = if (nextPx >= maxOffsetPx * 0.5f) items.lastIndex else 0
                             if (hoveredSlot != lastHapticSlot) {
@@ -1000,25 +1047,35 @@ fun StitchBottomNavBar(
                             }
                             val snapPx = if (nextSlot == 0) 0f else maxOffsetPx
                             scope.launch {
-                                pillOffsetPx.animateTo(
-                                    targetValue = snapPx,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
+                                launch {
+                                    pillOffsetPx.animateTo(
+                                        targetValue = snapPx,
+                                        animationSpec = bounceSpring
                                     )
-                                )
+                                }
+                                launch {
+                                    dockNudgePx.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = bounceSpring
+                                    )
+                                }
                             }
                         },
                         onDragCancel = {
                             isDragging = false
                             scope.launch {
-                                pillOffsetPx.animateTo(
-                                    targetValue = targetOffsetPx,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
+                                launch {
+                                    pillOffsetPx.animateTo(
+                                        targetValue = targetOffsetPx,
+                                        animationSpec = bounceSpring
                                     )
-                                )
+                                }
+                                launch {
+                                    dockNudgePx.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = bounceSpring
+                                    )
+                                }
                             }
                         }
                     )
@@ -1034,21 +1091,31 @@ fun StitchBottomNavBar(
                     .width(trackWidth)
                     .height(46.dp)
             ) {
-                // Interactive live-draggable sliding active pill indicator
+                // Interactive live-draggable sliding active pill with rubber-band wall squash & bounce
+                val pillClampedVisualPx = pillOffsetPx.value.coerceIn(
+                    -with(density) { 4.dp.toPx() },
+                    maxOffsetPx + with(density) { 4.dp.toPx() }
+                )
                 Surface(
                     modifier = Modifier
-                        .offset { IntOffset(pillOffsetPx.value.roundToInt(), 0) }
+                        .offset { IntOffset(pillClampedVisualPx.roundToInt(), 0) }
                         .width(slotWidth)
                         .fillMaxHeight()
                         .graphicsLayer {
-                            scaleX = dragPillScale
-                            scaleY = dragPillScale
+                            // Subtle rubber-band squash when hitting left/right edge
+                            scaleX = dragPillScale * (1f - overscrollFraction * 0.08f)
+                            scaleY = dragPillScale * (1f + overscrollFraction * 0.05f)
                         }
                         .zIndex(0f),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    border = if (isDragging) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                    border = if (isDragging || overscrollFraction > 0.05f) {
+                        BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(
+                                alpha = (0.24f + overscrollFraction * 0.28f).coerceAtMost(0.52f)
+                            )
+                        )
                     } else {
                         null
                     }
