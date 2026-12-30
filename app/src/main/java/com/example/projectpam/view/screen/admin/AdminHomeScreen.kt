@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -86,7 +87,6 @@ import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
-import com.example.projectpam.view.components.ConnectionStatusPill
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.InitialsAvatar
@@ -96,6 +96,7 @@ import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 
 /**
@@ -109,6 +110,7 @@ fun AdminHomeScreen(
     currentUser: UserModel,
     users: List<UserModel>,
     courses: List<CourseInfo> = emptyList(),
+    krsEntries: List<KrsEntry> = emptyList(),
     isOffline: Boolean = false,
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -226,10 +228,17 @@ fun AdminHomeScreen(
 
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            ConnectionStatusPill(
-                                isOffline = isOffline,
-                                isRefreshing = isRefreshing
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = ClassMuUtils.activePeriodLabel(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
                         }
                     } else {
                         Row(
@@ -439,9 +448,13 @@ fun AdminHomeScreen(
                             }
                         } else {
                             items(filteredUsers, key = { it.id }) { user ->
+                                val compactCourses = remember(user, courses, krsEntries) {
+                                    buildCompactCourseTags(user, courses, krsEntries)
+                                }
                                 AdminUserCard(
                                     user = user,
                                     isCurrentUser = user.id == currentUser.id,
+                                    courseTags = compactCourses,
                                     onEdit = {
                                         editingUser = user
                                         showFormSheet = true
@@ -460,9 +473,13 @@ fun AdminHomeScreen(
     }
 
     if (showFormSheet) {
+        val editingCourseDetails = remember(editingUser, courses, krsEntries) {
+            editingUser?.let { buildDetailedCourseLines(it, courses, krsEntries) } ?: emptyList()
+        }
         UserFormSheet(
             initialUser = editingUser,
             availableCourses = courses,
+            assignedCoursesSummary = editingCourseDetails,
             onDismiss = { showFormSheet = false },
             onSubmitAdd = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas ->
                 val result = onAddUser(nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas)
@@ -680,6 +697,7 @@ private fun AdminStatCell(
 private fun AdminUserCard(
     user: UserModel,
     isCurrentUser: Boolean,
+    courseTags: List<String>,
     onEdit: () -> Unit,
     onResetPassword: () -> Unit,
     onToggleActive: () -> Unit,
@@ -777,6 +795,45 @@ private fun AdminUserCard(
                         )
                     }
                 }
+                if (user.role == UserRole.DOSEN || user.role == UserRole.MAHASISWA) {
+                    val summaryText = if (courseTags.isEmpty()) {
+                        stringResource(
+                            if (user.role == UserRole.DOSEN) {
+                                R.string.admin_mk_dosen_empty
+                            } else {
+                                R.string.admin_mk_mhs_empty
+                            }
+                        )
+                    } else {
+                        val preview = courseTags.take(2).joinToString(" · ")
+                        val extra = courseTags.size - 2
+                        val prefix = if (user.role == UserRole.DOSEN) {
+                            "${courseTags.size} MK"
+                        } else {
+                            "${courseTags.size} KRS"
+                        }
+                        if (extra > 0) {
+                            "$prefix · $preview ${stringResource(R.string.admin_mk_more_suffix, extra)}"
+                        } else {
+                            "$prefix · $preview"
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.padding(top = 4.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(0.5.dp, ext.cardBorder)
+                    ) {
+                        Text(
+                            text = summaryText,
+                            style = MonoLabelTextStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
 
             Box {
@@ -865,4 +922,81 @@ private fun AdminUserCard(
             }
         }
     }
+}
+
+private fun buildCompactCourseTags(
+    user: UserModel,
+    courses: List<CourseInfo>,
+    krsEntries: List<KrsEntry>
+): List<String> = when (user.role) {
+    UserRole.DOSEN -> courses
+        .filter {
+            (it.idDosen == user.id || it.idDosen == user.nomorInduk) &&
+                ClassMuUtils.isSemesterInActiveTerm(it.semester)
+        }
+        .map { c ->
+            val cls = c.kelas.trim()
+            if (cls.isNotBlank()) "${c.kode} ($cls)" else c.kode
+        }
+        .distinct()
+
+    UserRole.MAHASISWA -> {
+        val courseById = courses.associateBy { it.idMk }
+        krsEntries
+            .filter { k ->
+                val matchesStudent = k.idMahasiswa == user.id || k.idMahasiswa == user.nomorInduk
+                val sem = k.semester.ifBlank { courseById[k.idMk]?.semester.orEmpty() }
+                matchesStudent && ClassMuUtils.isSemesterInActiveTerm(sem)
+            }
+            .map { k ->
+                val code = courseById[k.idMk]?.kode?.ifBlank { k.idMk } ?: k.idMk
+                val cls = k.kelas.trim()
+                if (cls.isNotBlank()) "$code ($cls)" else code
+            }
+            .distinct()
+    }
+
+    UserRole.ADMIN -> emptyList()
+}
+
+private fun buildDetailedCourseLines(
+    user: UserModel,
+    courses: List<CourseInfo>,
+    krsEntries: List<KrsEntry>
+): List<String> = when (user.role) {
+    UserRole.DOSEN -> courses
+        .filter {
+            (it.idDosen == user.id || it.idDosen == user.nomorInduk) &&
+                ClassMuUtils.isSemesterInActiveTerm(it.semester)
+        }
+        .map { c ->
+            buildString {
+                append("${c.kode} · ${c.nama}")
+                if (c.semester.isNotBlank()) append(" · Sem ${c.semester}")
+                if (c.kelas.isNotBlank()) append(" · Kelas ${c.kelas}")
+            }
+        }
+
+    UserRole.MAHASISWA -> {
+        val courseById = courses.associateBy { it.idMk }
+        krsEntries
+            .filter { k ->
+                val matchesStudent = k.idMahasiswa == user.id || k.idMahasiswa == user.nomorInduk
+                val sem = k.semester.ifBlank { courseById[k.idMk]?.semester.orEmpty() }
+                matchesStudent && ClassMuUtils.isSemesterInActiveTerm(sem)
+            }
+            .map { k ->
+                val course = courseById[k.idMk]
+                val code = course?.kode?.ifBlank { k.idMk } ?: k.idMk
+                val name = k.namaMk.ifBlank { course?.nama.orEmpty() }
+                val sem = k.semester.ifBlank { course?.semester.orEmpty() }
+                buildString {
+                    append(if (name.isNotBlank()) "$code · $name" else code)
+                    if (sem.isNotBlank()) append(" · Sem $sem")
+                    if (k.kelas.isNotBlank()) append(" · Kelas ${k.kelas}")
+                }
+            }
+    }
+
+    UserRole.ADMIN -> emptyList()
 }

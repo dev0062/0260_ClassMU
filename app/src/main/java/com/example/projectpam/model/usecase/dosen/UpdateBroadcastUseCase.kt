@@ -37,6 +37,9 @@ class UpdateBroadcastUseCase(
         if (course.idDosen != dosen.id) {
             return BroadcastActionResult.CourseNotTaughtByDosen
         }
+        if (!ClassMuUtils.isSemesterInActiveTerm(course.semester)) {
+            return BroadcastActionResult.InactiveSemesterTerm
+        }
 
         val allowedClasses = course.kelas
             .split(",")

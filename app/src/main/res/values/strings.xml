@@ -172,6 +172,7 @@
     <string name="snackbar_broadcast_updated">Pesan broadcast berhasil diperbarui</string>
     <string name="snackbar_broadcast_deleted">Pesan broadcast berhasil dihapus</string>
     <string name="snackbar_broadcast_invalid_class">Anda tidak mengampu kelas tersebut pada mata kuliah ini.</string>
+    <string name="snackbar_broadcast_inactive_semester">Mata kuliah ini tidak aktif pada periode semester berjalan.</string>
 
     <!-- Create / Edit Broadcast Screen (REQ-DSN-2, REQ-DSN-5 & Stitch SRS v0.2) -->
     <string name="broadcast_form_create_title">Buat Broadcast Baru</string>
@@ -215,6 +216,9 @@
     <string name="admin_stat_mahasiswa">Mahasiswa</string>
     <string name="admin_stat_dosen">Dosen</string>
     <string name="admin_stat_hint">Ketuk angka untuk menyaring cepat berdasarkan role</string>
+    <string name="admin_mk_dosen_empty">Belum ada MK diampu periode ini</string>
+    <string name="admin_mk_mhs_empty">Belum ada KRS aktif periode ini</string>
+    <string name="admin_mk_more_suffix">+%1$d lainnya</string>
     <string name="admin_search_placeholder">Cari nama atau NIM / NIDN…</string>
     <string name="admin_empty_title">Pengguna tidak ditemukan</string>
     <string name="admin_empty_subtitle">Ubah kata kunci pencarian atau filter role untuk menampilkan akun pengguna.</string>
@@ -293,5 +297,9 @@
     <string name="user_form_course_error_not_found_mhs">Pilih mata kuliah yang sudah terdaftar dari hasil pencarian.</string>
     <string name="user_form_course_error_code_empty">Kode MK wajib diisi untuk membuat mata kuliah baru.</string>
     <string name="user_form_course_error_semester">Semester harus angka 1 sampai 14.</string>
+    <string name="user_form_course_error_inactive_semester">Semester mata kuliah di luar periode berjalan (%1$s).</string>
     <string name="user_form_course_error_class">Format kelas wajib 1–2 huruf kapital (contoh: A atau A,B).</string>
+    <string name="user_form_readonly_courses_title_dosen">Mata Kuliah Diampu (%1$s)</string>
+    <string name="user_form_readonly_courses_title_mhs">Mata Kuliah KRS (%1$s)</string>
+    <string name="user_form_readonly_courses_note">Tampilan baca saja (read-only) — relasi mata kuliah mengikuti data akademik semester berjalan.</string>
 </resources>

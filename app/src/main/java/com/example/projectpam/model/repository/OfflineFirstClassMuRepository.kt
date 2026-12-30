@@ -191,6 +191,13 @@ class OfflineFirstClassMuRepository(
                             dao.insertCourses(remoteCourses.map { it.toEntity() })
                         }
                     }
+                    runCatching {
+                        val remoteKrs = apiService.getKrs(authHeader)
+                        dao.deleteAllKrs()
+                        if (remoteKrs.isNotEmpty()) {
+                            dao.insertKrsEntries(remoteKrs.map { it.toEntity() })
+                        }
+                    }
                 }
                 UserRole.DOSEN, UserRole.MAHASISWA -> {
                     val remoteCourses = apiService.getCourses(authHeader)
@@ -318,6 +325,13 @@ class OfflineFirstClassMuRepository(
                         dao.deleteAllCourses()
                         if (remoteCourses.isNotEmpty()) {
                             dao.insertCourses(remoteCourses.map { it.toEntity() })
+                        }
+                    }
+                    runCatching {
+                        val remoteKrs = apiService.getKrs("Bearer $bearerToken")
+                        dao.deleteAllKrs()
+                        if (remoteKrs.isNotEmpty()) {
+                            dao.insertKrsEntries(remoteKrs.map { it.toEntity() })
                         }
                     }
                 }

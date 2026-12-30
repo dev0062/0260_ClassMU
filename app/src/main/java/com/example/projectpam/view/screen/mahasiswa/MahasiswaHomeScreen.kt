@@ -65,7 +65,6 @@ import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.BroadcastCard
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
-import com.example.projectpam.view.components.ConnectionStatusPill
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.OfflineStatusBanner
@@ -179,33 +178,23 @@ fun MahasiswaHomeScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                ConnectionStatusPill(
-                                    isOffline = isOffline,
-                                    isRefreshing = isRefreshing
-                                )
-                                if (unreadCount > 0) {
-                                    Surface(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .clickable(onClick = onMarkAllRead),
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primaryContainer
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.DoneAll,
-                                                contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
+                            if (unreadCount > 0) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Surface(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .clickable(onClick = onMarkAllRead),
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DoneAll,
+                                            contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                 }
                             }

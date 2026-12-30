@@ -256,6 +256,7 @@ fun HostNavigasi(
                 currentUser = user,
                 users = uiState.users,
                 courses = uiState.courses,
+                krsEntries = uiState.krsEntries,
                 isOffline = uiState.isOffline,
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = { viewModel.refreshFeed() },

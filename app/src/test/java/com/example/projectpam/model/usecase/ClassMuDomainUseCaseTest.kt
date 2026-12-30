@@ -254,6 +254,12 @@ class ClassMuDomainUseCaseTest {
             BroadcastActionResult.InvalidClass,
             createBroadcast(dosenUser, coursePam, BroadcastCategory.JADWAL, "Judul", "Isi", targetKelas = "C")
         )
+        val genapCourse = coursePam.copy(idMk = "mk-genap", kode = "TI402", semester = "4")
+        assertEquals(listOf(coursePam), getTaught(dosenUser, listOf(coursePam, genapCourse, courseOther)))
+        assertEquals(
+            BroadcastActionResult.InactiveSemesterTerm,
+            createBroadcast(dosenUser, genapCourse, BroadcastCategory.JADWAL, "Judul", "Isi", targetKelas = "A")
+        )
     }
 
     @Test

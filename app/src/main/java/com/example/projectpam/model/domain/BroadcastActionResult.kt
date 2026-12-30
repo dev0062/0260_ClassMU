@@ -8,6 +8,7 @@ sealed interface BroadcastActionResult {
     data object AccountInactive : BroadcastActionResult
     data object UnauthorizedRole : BroadcastActionResult
     data object CourseNotTaughtByDosen : BroadcastActionResult
+    data object InactiveSemesterTerm : BroadcastActionResult
     data object InvalidClass : BroadcastActionResult
     data object EmptyTitleOrBody : BroadcastActionResult
     data object TitleTooLong : BroadcastActionResult

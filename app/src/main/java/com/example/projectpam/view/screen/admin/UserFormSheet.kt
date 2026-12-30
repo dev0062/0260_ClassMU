@@ -75,6 +75,7 @@ import com.example.projectpam.utils.ClassMuUtils
 fun UserFormSheet(
     initialUser: UserModel?,
     availableCourses: List<CourseInfo> = emptyList(),
+    assignedCoursesSummary: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSubmitAdd: suspend (
         nama: String,
@@ -124,18 +125,21 @@ fun UserFormSheet(
     var courseErrorRes by remember { mutableStateOf<Int?>(null) }
     var submitErrorRes by remember { mutableStateOf<Int?>(null) }
 
-    val matchingCourses = remember(courseQuery, availableCourses) {
+    val activeAvailableCourses = remember(availableCourses) {
+        availableCourses.filter { ClassMuUtils.isSemesterInActiveTerm(it.semester) }
+    }
+    val matchingCourses = remember(courseQuery, activeAvailableCourses) {
         val q = courseQuery.trim()
         if (q.isEmpty()) {
             emptyList()
         } else {
-            availableCourses
+            activeAvailableCourses
                 .filter { it.kode.contains(q, ignoreCase = true) || it.nama.contains(q, ignoreCase = true) }
                 .take(4)
         }
     }
-    val resolvedExistingCourse = remember(selectedCourse, courseQuery, availableCourses) {
-        selectedCourse ?: availableCourses.firstOrNull {
+    val resolvedExistingCourse = remember(selectedCourse, courseQuery, activeAvailableCourses) {
+        selectedCourse ?: activeAvailableCourses.firstOrNull {
             val q = courseQuery.trim()
             q.isNotEmpty() && (it.kode.equals(q, ignoreCase = true) || it.nama.equals(q, ignoreCase = true))
         }
@@ -197,6 +201,8 @@ fun UserFormSheet(
                         R.string.user_form_course_error_code_empty
                     resolvedExistingCourse == null && (newCourseSemester.trim().toIntOrNull() !in 1..14) ->
                         R.string.user_form_course_error_semester
+                    resolvedExistingCourse == null && !ClassMuUtils.isSemesterInActiveTerm(newCourseSemester) ->
+                        R.string.user_form_course_error_inactive_semester
                     kelasInput.isNotBlank() && (cleanClasses.isEmpty() || cleanClasses.any { !singleClassRegex.matches(it) }) ->
                         R.string.user_form_course_error_class
                     else -> null
@@ -630,12 +636,76 @@ fun UserFormSheet(
                             }
 
                             courseErrorRes?.let { errRes ->
+                                val errMsg = if (errRes == R.string.user_form_course_error_inactive_semester) {
+                                    stringResource(errRes, ClassMuUtils.activePeriodLabel())
+                                } else {
+                                    stringResource(errRes)
+                                }
                                 Text(
-                                    text = stringResource(errRes),
+                                    text = errMsg,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
+                        }
+                    }
+                } else if (!isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (role == UserRole.DOSEN) {
+                                        R.string.user_form_readonly_courses_title_dosen
+                                    } else {
+                                        R.string.user_form_readonly_courses_title_mhs
+                                    },
+                                    ClassMuUtils.activePeriodLabel()
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (assignedCoursesSummary.isEmpty()) {
+                                Text(
+                                    text = stringResource(
+                                        if (role == UserRole.DOSEN) {
+                                            R.string.admin_mk_dosen_empty
+                                        } else {
+                                            R.string.admin_mk_mhs_empty
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                assignedCoursesSummary.forEachIndexed { idx, line ->
+                                    if (idx > 0) {
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = ClassMuTheme.colors.cardBorder
+                                        )
+                                    }
+                                    Text(
+                                        text = line,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.user_form_readonly_courses_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
                         }
                     }
                 }

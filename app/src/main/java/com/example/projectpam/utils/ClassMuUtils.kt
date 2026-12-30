@@ -17,6 +17,36 @@ object ClassMuUtils {
     const val MAX_NIK_LENGTH = 16
     const val MAX_NIDN_LENGTH = 10
     const val MAX_NIM_LENGTH = 11
+    const val ACTIVE_ACADEMIC_YEAR = "2026/2027"
+    const val ACTIVE_SEMESTER_TERM = "GANJIL"
+
+    fun activePeriodLabel(
+        academicYear: String = ACTIVE_ACADEMIC_YEAR,
+        activeTerm: String = ACTIVE_SEMESTER_TERM
+    ): String = when (activeTerm.trim().uppercase()) {
+        "GANJIL" -> "$academicYear Ganjil"
+        "GENAP" -> "$academicYear Genap"
+        else -> "$academicYear"
+    }
+
+    /**
+     * Validasi ringan periode semester berjalan (SRS Kamus Data):
+     * GANJIL -> semester 1, 3, 5, 7, ... ; GENAP -> semester 2, 4, 6, 8, ...
+     */
+    fun isSemesterInActiveTerm(
+        semester: String,
+        activeTerm: String = ACTIVE_SEMESTER_TERM
+    ): Boolean {
+        val term = activeTerm.trim().uppercase()
+        if (term == "ALL") return true
+        val clean = semester.trim().lowercase()
+        if (clean.isEmpty()) return true
+        if (clean.contains("ganjil")) return term == "GANJIL"
+        if (clean.contains("genap")) return term == "GENAP"
+        val number = Regex("\\d+").find(clean)?.value?.toIntOrNull() ?: return true
+        if (number <= 0) return true
+        return if (term == "GANJIL") number % 2 == 1 else number % 2 == 0
+    }
 
     private val fullNameRegex = Regex("^[\\p{L}][\\p{L}\\s.,'’-]{1,49}$")
     private val adminEmailRegex = Regex("^[A-Za-z0-9._%+-]+@(mail\\.)?umy\\.ac\\.id$", RegexOption.IGNORE_CASE)

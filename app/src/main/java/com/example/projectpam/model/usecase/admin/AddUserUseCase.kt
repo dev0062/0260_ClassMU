@@ -40,6 +40,10 @@ class AddUserUseCase(
         if (!ClassMuUtils.isStrongPassword(cleanPass)) {
             return UserSaveResult.InvalidInput
         }
+        val cleanSemester = semester?.trim()?.ifBlank { null }
+        if (cleanSemester != null && !ClassMuUtils.isSemesterInActiveTerm(cleanSemester)) {
+            return UserSaveResult.InvalidInput
+        }
 
         return repository.addUser(
             nama = cleanName,

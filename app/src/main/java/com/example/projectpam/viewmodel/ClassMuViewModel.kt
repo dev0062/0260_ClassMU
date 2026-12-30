@@ -310,6 +310,9 @@ class ClassMuViewModel(
                     _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
                     useCases.logout(current.authToken, current.courses)
                 }
+                BroadcastActionResult.InactiveSemesterTerm -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_inactive_semester) }
+                }
                 BroadcastActionResult.InvalidClass,
                 BroadcastActionResult.CourseNotTaughtByDosen -> {
                     _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_invalid_class) }
@@ -355,6 +358,9 @@ class ClassMuViewModel(
                     val current = _uiState.value
                     _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
                     useCases.logout(current.authToken, current.courses)
+                }
+                BroadcastActionResult.InactiveSemesterTerm -> {
+                    _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_broadcast_inactive_semester) }
                 }
                 BroadcastActionResult.InvalidClass,
                 BroadcastActionResult.CourseNotTaughtByDosen -> {

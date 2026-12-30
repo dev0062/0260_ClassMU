@@ -77,6 +77,19 @@ data class CourseDto(
 )
 
 @Serializable
+data class KrsDto(
+    @SerialName("id_krs") val idKrs: String,
+    @SerialName("id_mahasiswa") val idMahasiswa: String = "",
+    val nim: String = "",
+    @SerialName("nama_mahasiswa") val namaMahasiswa: String = "",
+    @SerialName("id_mk") val idMk: String,
+    @SerialName("kode_mk") val kodeMk: String = "",
+    @SerialName("nama_mk") val namaMk: String = "",
+    val kelas: String = "",
+    val semester: String = ""
+)
+
+@Serializable
 data class BroadcastDto(
     @SerialName("id_pengumuman") val idPengumuman: String,
     @SerialName("id_mk") val idMk: String,

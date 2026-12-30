@@ -233,62 +233,6 @@ fun RoleBadge(
 }
 
 /**
- * Pil indikator koneksi & sinkronisasi real-time agar pengguna selalu tahu status data terkini.
- */
-@Composable
-fun ConnectionStatusPill(
-    isOffline: Boolean,
-    isRefreshing: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val ext = ClassMuTheme.colors
-    val bgColor = when {
-        isOffline -> ext.warningBg
-        isRefreshing -> MaterialTheme.colorScheme.primaryContainer
-        else -> ext.successBg
-    }
-    val fgColor = when {
-        isOffline -> ext.warningFg
-        isRefreshing -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> ext.successFg
-    }
-    val dotColor = when {
-        isOffline -> ext.warningDot
-        isRefreshing -> MaterialTheme.colorScheme.primary
-        else -> ext.successDot
-    }
-    val labelRes = when {
-        isOffline -> R.string.status_offline_pill
-        isRefreshing -> R.string.status_syncing
-        else -> R.string.status_synced_live
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = bgColor
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
-            )
-            Text(
-                text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelSmall,
-                color = fgColor
-            )
-        }
-    }
-}
-
-/**
  * Bar ringkas penanda filter aktif + tombol Reset 1-ketuk agar pengguna selalu sadar daftar sedang disaring.
  */
 @Composable

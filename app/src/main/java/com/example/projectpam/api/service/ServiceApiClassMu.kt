@@ -5,6 +5,7 @@ import com.example.projectpam.api.dto.BroadcastPayloadRequest
 import com.example.projectpam.api.dto.CourseDto
 import com.example.projectpam.api.dto.CreateUserRequest
 import com.example.projectpam.api.dto.FcmTokenRequest
+import com.example.projectpam.api.dto.KrsDto
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.LoginResponse
 import com.example.projectpam.api.dto.ReactionRequest
@@ -85,9 +86,12 @@ interface ServiceApiClassMu {
         @Path("id") userId: String
     ): Response<Unit>
 
-    // Mata Kuliah (REQ-DSN-1 & REQ-MHS-1)
+    // Mata Kuliah & KRS (REQ-DSN-1, REQ-MHS-1, ringkasan read-only Admin)
     @GET("courses")
     suspend fun getCourses(@Header("Authorization") bearerToken: String): List<CourseDto>
+
+    @GET("krs")
+    suspend fun getKrs(@Header("Authorization") bearerToken: String): List<KrsDto>
 
     // Broadcast Pengumuman (REQ-DSN-1..5 & REQ-MHS-1..5)
     @GET("broadcasts")

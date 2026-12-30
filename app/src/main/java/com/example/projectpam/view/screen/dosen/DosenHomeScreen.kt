@@ -70,12 +70,12 @@ import com.example.projectpam.model.domain.AppThemeMode
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
+import com.example.projectpam.utils.ClassMuUtils
 import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
-import com.example.projectpam.view.components.ConnectionStatusPill
 import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
@@ -194,10 +194,17 @@ fun DosenHomeScreen(
 
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            ConnectionStatusPill(
-                                isOffline = isOffline,
-                                isRefreshing = isRefreshing
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = ClassMuUtils.activePeriodLabel(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
                         }
                     } else {
                         Row(
