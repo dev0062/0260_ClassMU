@@ -4,8 +4,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -56,10 +56,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,16 +74,21 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.projectpam.R
@@ -93,9 +102,11 @@ import com.example.projectpam.view.theme.MaroonPrimary
 import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.roundToInt
 
 @Composable
 fun ClassMuLogoMark(
@@ -872,6 +883,10 @@ fun StitchBottomNavBar(
     modifier: Modifier = Modifier
 ) {
     val bgFadeColor = MaterialTheme.colorScheme.background
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
     val hasCenter = centerAction != null && items.size == 2
     val slotWidth = if (hasCenter) 122.dp else 132.dp
     val centerSize = 44.dp
@@ -882,22 +897,52 @@ fun StitchBottomNavBar(
         (slotWidth * items.size) + (gap * (items.size - 1).coerceAtLeast(0))
     }
 
-    val targetOffset = if (hasCenter) {
-        if (selectedIndex == 0) 0.dp else slotWidth + gap + centerSize + gap
+    val maxOffsetDp = if (hasCenter) {
+        slotWidth + gap + centerSize + gap
     } else {
-        (slotWidth + gap) * selectedIndex
+        (slotWidth + gap) * (items.size - 1).coerceAtLeast(0)
+    }
+    val maxOffsetPx = with(density) { maxOffsetDp.toPx() }
+    val targetOffsetPx = if (hasCenter) {
+        if (selectedIndex == 0) 0f else maxOffsetPx
+    } else {
+        with(density) { ((slotWidth + gap) * selectedIndex).toPx() }
     }
 
-    val indicatorOffset by animateDpAsState(
-        targetValue = targetOffset,
+    val pillOffsetPx = remember { Animatable(targetOffsetPx) }
+    var isDragging by remember { mutableStateOf(false) }
+    var dragDeltaTotal by remember { mutableFloatStateOf(0f) }
+    var lastHapticSlot by remember { mutableIntStateOf(selectedIndex) }
+
+    LaunchedEffect(selectedIndex, targetOffsetPx) {
+        if (!isDragging) {
+            pillOffsetPx.animateTo(
+                targetValue = targetOffsetPx,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+        }
+    }
+
+    val dragPillScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.04f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
         ),
-        label = "floatingNavSlideOffset"
+        label = "floatingNavDragScale"
     )
 
-    var accumulatedDrag by remember { mutableFloatStateOf(0f) }
+    val slideProgress = if (maxOffsetPx > 0f) {
+        (pillOffsetPx.value / maxOffsetPx).coerceIn(0f, 1f)
+    } else {
+        selectedIndex.toFloat()
+    }
+
+    val activeColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -921,19 +966,60 @@ fun StitchBottomNavBar(
             modifier = Modifier
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
-                .pointerInput(selectedIndex, items.size) {
+                .pointerInput(selectedIndex, maxOffsetPx, items.size) {
                     detectHorizontalDragGestures(
-                        onDragStart = { accumulatedDrag = 0f },
-                        onHorizontalDrag = { _, dragAmount ->
-                            accumulatedDrag += dragAmount
+                        onDragStart = {
+                            isDragging = true
+                            dragDeltaTotal = 0f
+                            lastHapticSlot = selectedIndex
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            dragDeltaTotal += dragAmount
+                            val nextPx = (pillOffsetPx.value + dragAmount).coerceIn(0f, maxOffsetPx)
+                            scope.launch {
+                                pillOffsetPx.snapTo(nextPx)
+                            }
+                            val hoveredSlot = if (nextPx >= maxOffsetPx * 0.5f) items.lastIndex else 0
+                            if (hoveredSlot != lastHapticSlot) {
+                                lastHapticSlot = hoveredSlot
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                         },
                         onDragEnd = {
-                            if (accumulatedDrag > 36f && selectedIndex < items.lastIndex) {
-                                onSelect(selectedIndex + 1)
-                            } else if (accumulatedDrag < -36f && selectedIndex > 0) {
-                                onSelect(selectedIndex - 1)
+                            isDragging = false
+                            val flickThreshold = 28f
+                            val nextSlot = when {
+                                dragDeltaTotal > flickThreshold && selectedIndex < items.lastIndex -> selectedIndex + 1
+                                dragDeltaTotal < -flickThreshold && selectedIndex > 0 -> selectedIndex - 1
+                                pillOffsetPx.value >= maxOffsetPx * 0.5f -> items.lastIndex
+                                else -> 0
                             }
-                            accumulatedDrag = 0f
+                            if (nextSlot != selectedIndex) {
+                                onSelect(nextSlot)
+                            }
+                            val snapPx = if (nextSlot == 0) 0f else maxOffsetPx
+                            scope.launch {
+                                pillOffsetPx.animateTo(
+                                    targetValue = snapPx,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            }
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            scope.launch {
+                                pillOffsetPx.animateTo(
+                                    targetValue = targetOffsetPx,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            }
                         }
                     )
                 },
@@ -948,15 +1034,24 @@ fun StitchBottomNavBar(
                     .width(trackWidth)
                     .height(46.dp)
             ) {
-                // Sliding active pill indicator (glides physically with spring physics)
+                // Interactive live-draggable sliding active pill indicator
                 Surface(
                     modifier = Modifier
-                        .offset(x = indicatorOffset)
+                        .offset { IntOffset(pillOffsetPx.value.roundToInt(), 0) }
                         .width(slotWidth)
                         .fillMaxHeight()
+                        .graphicsLayer {
+                            scaleX = dragPillScale
+                            scaleY = dragPillScale
+                        }
                         .zIndex(0f),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    border = if (isDragging) {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                    } else {
+                        null
+                    }
                 ) {}
 
                 // Tab slots + optional center circular (+) button
@@ -969,24 +1064,10 @@ fun StitchBottomNavBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items.forEachIndexed { index, item ->
-                        val selected = index == selectedIndex
-                        val contentColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(durationMillis = 200),
-                            label = "floatingNavFg"
-                        )
-                        val iconScale by animateFloatAsState(
-                            targetValue = if (selected) 1.08f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            ),
-                            label = "floatingNavIconScale"
-                        )
+                        val tabFraction = if (index == 0) 1f - slideProgress else slideProgress
+                        val visuallyActive = tabFraction >= 0.5f
+                        val contentColor = lerp(inactiveColor, activeColor, tabFraction)
+                        val iconScale = 1f + (0.09f * tabFraction)
 
                         Box(
                             modifier = Modifier
@@ -996,7 +1077,12 @@ fun StitchBottomNavBar(
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                    onClick = { onSelect(index) }
+                                    onClick = {
+                                        if (index != selectedIndex) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelect(index)
+                                        }
+                                    }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1005,7 +1091,7 @@ fun StitchBottomNavBar(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                    imageVector = if (visuallyActive) item.selectedIcon else item.unselectedIcon,
                                     contentDescription = item.label,
                                     tint = contentColor,
                                     modifier = Modifier
@@ -1018,7 +1104,7 @@ fun StitchBottomNavBar(
                                 Text(
                                     text = item.label,
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (visuallyActive) FontWeight.Bold else FontWeight.Medium,
                                     color = contentColor,
                                     maxLines = 1
                                 )
