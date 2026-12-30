@@ -101,7 +101,7 @@
     <string name="profile_theme_light">Terang</string>
     <string name="profile_theme_dark">Gelap</string>
     <string name="profile_theme_desc_system">Mengikuti pengaturan gelap/terang perangkat</string>
-    <string name="profile_theme_desc_light">Tampilan kertas terang minimalis (Warm Alabaster)</string>
+    <string name="profile_theme_desc_light">Tampilan putih bersih minimalis (UMY Editorial Maroon)</string>
     <string name="profile_theme_desc_dark">Tampilan gelap elegan nyaman di mata (Obsidian)</string>
     <string name="profile_courses_count_pill">%1$d MK</string>
     <string name="profile_section_courses_mahasiswa">Mata Kuliah Diambil (KRS)</string>

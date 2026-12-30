@@ -357,7 +357,7 @@ fun ClassMuSearchField(
             .fillMaxWidth()
             .height(46.dp),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Row(
@@ -481,14 +481,14 @@ fun BroadcastCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = if (isUnread) 1.2.dp else 1.dp,
+            width = if (isUnread) 1.3.dp else 1.dp,
             color = if (isUnread) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
             } else {
                 ext.cardBorder
             }

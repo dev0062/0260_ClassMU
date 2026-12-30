@@ -2,99 +2,108 @@ package com.example.projectpam.view.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Editorial Minimalist Palette — Warm Alabaster (Light) & True Obsidian (Dark)
+// Opsi 2 — UMY Editorial Maroon di atas Background Putih Murni (#FFFFFF)
 
-// Mahasiswa & Portal Utama — UMY Heritage Forest Pine
-val PinePrimary = Color(0xFF14533C)
-val PineSoft = Color(0xFFE6F2EC)
-val PineOnSoft = Color(0xFF0C3B2A)
+// Mahasiswa & Portal Utama — UMY Signature Maroon
+val MaroonPrimary = Color(0xFF881337)
+val MaroonSoft = Color(0xFFFFF1F2)
+val MaroonOnSoft = Color(0xFF881337)
 
-// Dosen — Oxford Academic Navy
-val OxfordPrimary = Color(0xFF1E3A5F)
-val OxfordSoft = Color(0xFFE9F0F8)
-val OxfordOnSoft = Color(0xFF122640)
+// Dosen — Midnight Slate
+val DosenSlatePrimary = Color(0xFF1E293B)
+val DosenSlateSoft = Color(0xFFF1F5F9)
+val DosenSlateOnSoft = Color(0xFF0F172A)
 
-// Admin — Architectural Obsidian Slate
-val SlateAdminPrimary = Color(0xFF1C1B18)
-val SlateAdminSoft = Color(0xFFEBE9E2)
-val SlateAdminOnSoft = Color(0xFF1C1B18)
+// Admin — Pure Obsidian Ink
+val SlateAdminPrimary = Color(0xFF111827)
+val SlateAdminSoft = Color(0xFFF3F4F6)
+val SlateAdminOnSoft = Color(0xFF111827)
 
-// Light Mode Neutrals (Warm Paper & Crisp Hairlines)
-val PaperBackground = Color(0xFFF7F6F2)
+// Light Mode Neutrals (Pure Crisp White Canvas & Structured Hairlines)
+val PaperBackground = Color(0xFFFFFFFF)
 val CardSurface = Color(0xFFFFFFFF)
-val SurfaceSubtle = Color(0xFFF0EEE8)
-val BorderHairline = Color(0xFFE5E2D9)
-val BorderStrong = Color(0xFF8B8880)
+val SurfaceSubtle = Color(0xFFF8F8FA)
+val BorderHairline = Color(0xFFE5E7EB)
+val BorderStrong = Color(0xFF9CA3AF)
 
 // Light Mode Ink
-val InkPrimary = Color(0xFF171715)
-val InkSecondary = Color(0xFF5C5A54)
-val InkMuted = Color(0xFF88857D)
+val InkPrimary = Color(0xFF111827)
+val InkSecondary = Color(0xFF4B5563)
+val InkMuted = Color(0xFF9CA3AF)
 
-// Semantic Status Colors (Light)
-val ErrorRed = Color(0xFFB42318)
-val ErrorRedBg = Color(0xFFFDF0EE)
-val ErrorRedOnBg = Color(0xFF8C1D18)
+// Semantic & Organized Category Colors (Light)
+val ErrorRed = Color(0xFFDC2626)
+val ErrorRedBg = Color(0xFFFEF2F2)
+val ErrorRedOnBg = Color(0xFF991B1B)
 
-val WarningAmber = Color(0xFFB45309)
-val WarningAmberBg = Color(0xFFFDF3E7)
-val WarningAmberOnBg = Color(0xFF8A420A)
+val WarningAmber = Color(0xFFD97706)
+val WarningAmberBg = Color(0xFFFFFBEB)
+val WarningAmberOnBg = Color(0xFFB45309)
 
-val SuccessGreen = Color(0xFF15803D)
-val SuccessGreenBg = Color(0xFFE8F5EE)
-val SuccessGreenOnBg = Color(0xFF0E5A3B)
+val SuccessGreen = Color(0xFF10B981)
+val SuccessGreenBg = Color(0xFFECFDF5)
+val SuccessGreenOnBg = Color(0xFF047857)
 
-// Dark Mode Neutrals (True Warm Obsidian — bebas bias biru generik)
-val DarkBackground = Color(0xFF0E0E10)
-val DarkSurface = Color(0xFF17171A)
-val DarkSurfaceSubtle = Color(0xFF222226)
-val DarkBorder = Color(0xFF2C2C31)
-val DarkInkPrimary = Color(0xFFF4F3EE)
-val DarkInkSecondary = Color(0xFFA5A39C)
-val DarkInkMuted = Color(0xFF73716A)
+val SkyRuanganBg = Color(0xFFF0F9FF)
+val SkyRuanganFg = Color(0xFF0369A1)
 
-val DarkPinePrimary = Color(0xFF78CFAF)
-val DarkPineContainer = Color(0xFF163328)
-val DarkPineOnContainer = Color(0xFFB4EBD5)
-val DarkPineOnPrimary = Color(0xFF09241A)
+val RoseJadwalBg = Color(0xFFFFF1F2)
+val RoseJadwalFg = Color(0xFF9F1239)
 
-val DarkOxfordPrimary = Color(0xFF92B8E6)
-val DarkOxfordContainer = Color(0xFF1A2D45)
-val DarkOxfordOnContainer = Color(0xFFC8DDF5)
-val DarkOxfordOnPrimary = Color(0xFF0B1B2E)
+// Dark Mode Neutrals (Clean True Neutral Obsidian)
+val DarkBackground = Color(0xFF0B0B0E)
+val DarkSurface = Color(0xFF141418)
+val DarkSurfaceSubtle = Color(0xFF1E1E24)
+val DarkBorder = Color(0xFF282830)
+val DarkInkPrimary = Color(0xFFF9FAFB)
+val DarkInkSecondary = Color(0xFFA1A1AA)
+val DarkInkMuted = Color(0xFF71717A)
 
-val DarkAdminPrimary = Color(0xFFEBE9E2)
-val DarkAdminContainer = Color(0xFF2C2B27)
-val DarkAdminOnContainer = Color(0xFFF4F3EE)
-val DarkAdminOnPrimary = Color(0xFF141412)
+val DarkMaroonPrimary = Color(0xFFFDA4AF)
+val DarkMaroonContainer = Color(0xFF4C0519)
+val DarkMaroonOnContainer = Color(0xFFFFE4E6)
+val DarkMaroonOnPrimary = Color(0xFF3B0413)
 
-// Semantic Status Colors (Dark)
-val DarkErrorRed = Color(0xFFF28B82)
-val DarkErrorOn = Color(0xFF3E0A07)
-val DarkErrorBg = Color(0xFF3B1513)
-val DarkErrorOnBg = Color(0xFFFCCDC8)
+val DarkDosenPrimary = Color(0xFFCBD5E1)
+val DarkDosenContainer = Color(0xFF1E293B)
+val DarkDosenOnContainer = Color(0xFFE2E8F0)
+val DarkDosenOnPrimary = Color(0xFF0F172A)
 
-val DarkSuccessBg = Color(0xFF132C21)
-val DarkSuccessOnBg = Color(0xFF78CFAF)
-val DarkSuccessDot = Color(0xFF4ADE80)
+val DarkAdminPrimary = Color(0xFFF3F4F6)
+val DarkAdminContainer = Color(0xFF27272A)
+val DarkAdminOnContainer = Color(0xFFF9FAFB)
+val DarkAdminOnPrimary = Color(0xFF09090B)
 
-val DarkWarningBg = Color(0xFF302112)
-val DarkWarningOnBg = Color(0xFFF6B97A)
+// Semantic & Category Colors (Dark)
+val DarkErrorRed = Color(0xFFF87171)
+val DarkErrorOn = Color(0xFF450A0A)
+val DarkErrorBg = Color(0xFF3F1315)
+val DarkErrorOnBg = Color(0xFFFECACA)
+
+val DarkSuccessBg = Color(0xFF0D2B22)
+val DarkSuccessOnBg = Color(0xFF6EE7B7)
+val DarkSuccessDot = Color(0xFF34D399)
+
+val DarkWarningBg = Color(0xFF2F200E)
+val DarkWarningOnBg = Color(0xFFFCD34D)
 val DarkWarningDot = Color(0xFFF59E0B)
 
-// Legacy Light-Token Aliases (dipertahankan untuk kompatibilitas referensi)
-val CategoryRuanganFg = OxfordOnSoft
-val CategoryRuanganBg = OxfordSoft
+val DarkSkyRuanganBg = Color(0xFF0C273D)
+val DarkSkyRuanganFg = Color(0xFF7DD3FC)
+
+// Legacy Light-Token Aliases
+val CategoryRuanganFg = SkyRuanganFg
+val CategoryRuanganBg = SkyRuanganBg
 val CategoryTugasFg = WarningAmberOnBg
 val CategoryTugasBg = WarningAmberBg
-val CategoryJadwalFg = PineOnSoft
-val CategoryJadwalBg = PineSoft
+val CategoryJadwalFg = RoseJadwalFg
+val CategoryJadwalBg = RoseJadwalBg
 val CategoryUmumFg = InkSecondary
-val CategoryUmumBg = SurfaceSubtle
+val CategoryUmumBg = SlateAdminSoft
 
-val RoleMahasiswaBg = PineSoft
-val RoleMahasiswaFg = PineOnSoft
-val RoleDosenBg = OxfordSoft
-val RoleDosenFg = OxfordOnSoft
+val RoleMahasiswaBg = MaroonSoft
+val RoleMahasiswaFg = MaroonOnSoft
+val RoleDosenBg = DosenSlateSoft
+val RoleDosenFg = DosenSlateOnSoft
 val RoleAdminBg = SlateAdminSoft
 val RoleAdminFg = SlateAdminOnSoft
