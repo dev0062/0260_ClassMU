@@ -1,6 +1,12 @@
 <resources>
     <string name="app_name">ClassMU</string>
     <string name="app_tagline">Sistem Broadcast Message Info Perkuliahan</string>
+    <string name="splash_subtitle">Portal Info Perkuliahan UMY</string>
+    <string name="brand_portal_eyebrow">UMY Academic Portal</string>
+    <string name="brand_eyebrow_mahasiswa">ClassMU · %1$s</string>
+    <string name="brand_eyebrow_dosen">ClassMU Dosen</string>
+    <string name="brand_eyebrow_admin">ClassMU Admin TU</string>
+    <string name="brand_eyebrow_profile">ClassMU · Akun Terverifikasi</string>
 
     <!-- Common -->
     <string name="action_back">Kembali</string>
@@ -101,7 +107,7 @@
     <string name="profile_theme_light">Terang</string>
     <string name="profile_theme_dark">Gelap</string>
     <string name="profile_theme_desc_system">Mengikuti pengaturan gelap/terang perangkat</string>
-    <string name="profile_theme_desc_light">Tampilan putih bersih minimalis (UMY Editorial Maroon)</string>
+    <string name="profile_theme_desc_light">Tampilan putih bersih minimalis (UMY Crimson)</string>
     <string name="profile_theme_desc_dark">Tampilan gelap elegan nyaman di mata (Obsidian)</string>
     <string name="profile_courses_count_pill">%1$d MK</string>
     <string name="profile_section_courses_mahasiswa">Mata Kuliah Diambil (KRS)</string>
@@ -129,7 +135,7 @@
 
     <!-- Broadcast Detail Screen (REQ-MHS-4 & Stitch SRS v0.2) -->
     <string name="detail_title">Detail Pengumuman</string>
-    <string name="detail_read_badge">Sudah Dibaca</string>
+    <string name="detail_read_badge">Dibaca</string>
     <string name="detail_sent_at">Dipublikasikan %1$s</string>
     <string name="detail_edited_at">Terakhir diedit %1$s</string>
     <string name="detail_attachment_caption">Lampiran: %1$s</string>
@@ -175,11 +181,11 @@
     <string name="snackbar_broadcast_inactive_semester">Mata kuliah ini tidak aktif pada periode semester berjalan.</string>
 
     <!-- Create / Edit Broadcast Screen (REQ-DSN-2, REQ-DSN-5 & Stitch SRS v0.2) -->
-    <string name="broadcast_form_create_title">Buat Broadcast Baru</string>
+    <string name="broadcast_form_create_title">Buat Broadcast</string>
     <string name="broadcast_form_edit_title">Edit Broadcast</string>
     <string name="broadcast_form_submit_create">Kirim Broadcast</string>
     <string name="broadcast_form_submit_edit">Simpan Perubahan</string>
-    <string name="broadcast_form_target_course">Mata Kuliah Tujuan</string>
+    <string name="broadcast_form_target_course">Mata Kuliah Tujuan (%1$s)</string>
     <string name="broadcast_form_target_class">Kelas Tujuan</string>
     <string name="broadcast_all_classes">Semua Kelas</string>
     <string name="broadcast_class_badge">Kelas %1$s</string>
@@ -251,7 +257,7 @@
     <string name="snackbar_user_delete_failed">Gagal menghapus akun pengguna. Coba lagi nanti</string>
 
     <!-- Admin User Form Sheet (REQ-ADM-3, REQ-ADM-4 & Stitch) -->
-    <string name="user_form_add_title">Tambah Pengguna Baru</string>
+    <string name="user_form_add_title">Tambah Pengguna</string>
     <string name="user_form_edit_title">Edit Data Pengguna</string>
     <string name="user_form_subtitle">Lengkapi identitas akun untuk akses sistem ClassMU.</string>
     <string name="user_form_role_label">Role</string>

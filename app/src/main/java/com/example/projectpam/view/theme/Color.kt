@@ -2,12 +2,12 @@ package com.example.projectpam.view.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Opsi 2 — UMY Editorial Maroon di atas Background Putih Murni (#FFFFFF)
+// Revisi V2 — UMY Crimson Editorial (diselaraskan dengan logo ClassMU) di atas Putih Murni (#FFFFFF)
 
-// Mahasiswa & Portal Utama — UMY Signature Maroon
-val MaroonPrimary = Color(0xFF881337)
+// Mahasiswa & Portal Utama — UMY Crimson
+val MaroonPrimary = Color(0xFFBE123C)
 val MaroonSoft = Color(0xFFFFF1F2)
-val MaroonOnSoft = Color(0xFF881337)
+val MaroonOnSoft = Color(0xFFBE123C)
 
 // Dosen — Midnight Slate
 val DosenSlatePrimary = Color(0xFF1E293B)
@@ -48,7 +48,7 @@ val SkyRuanganBg = Color(0xFFF0F9FF)
 val SkyRuanganFg = Color(0xFF0369A1)
 
 val RoseJadwalBg = Color(0xFFFFF1F2)
-val RoseJadwalFg = Color(0xFF9F1239)
+val RoseJadwalFg = Color(0xFFBE123C)
 
 // Dark Mode Neutrals (Clean True Neutral Obsidian)
 val DarkBackground = Color(0xFF0B0B0E)
@@ -59,7 +59,7 @@ val DarkInkPrimary = Color(0xFFF9FAFB)
 val DarkInkSecondary = Color(0xFFA1A1AA)
 val DarkInkMuted = Color(0xFF71717A)
 
-val DarkMaroonPrimary = Color(0xFFFDA4AF)
+val DarkMaroonPrimary = Color(0xFFFB7185)
 val DarkMaroonContainer = Color(0xFF4C0519)
 val DarkMaroonOnContainer = Color(0xFFFFE4E6)
 val DarkMaroonOnPrimary = Color(0xFF3B0413)

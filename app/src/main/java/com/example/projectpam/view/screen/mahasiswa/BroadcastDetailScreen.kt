@@ -1,6 +1,10 @@
 package com.example.projectpam.view.screen.mahasiswa
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -62,6 +66,8 @@ import com.example.projectpam.view.components.AttachmentImagePreview
 import com.example.projectpam.view.components.CategoryTag
 import com.example.projectpam.view.components.EditedTag
 import com.example.projectpam.view.components.InitialsAvatar
+import com.example.projectpam.view.components.SymmetricTopBar
+import com.example.projectpam.view.components.TargetClassBadge
 import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 
@@ -85,72 +91,38 @@ fun BroadcastDetailScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
-                Column(modifier = Modifier.statusBarsPadding()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            SymmetricTopBar(
+                title = stringResource(R.string.detail_title),
+                onBack = onBack,
+                trailingContent = if (message.isReadBy(currentUserId)) {
+                    {
+                        Surface(
+                            shape = CircleShape,
+                            color = ext.successBg
                         ) {
-                            Surface(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .clickable(onClick = onBack),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, ext.cardBorder)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                        contentDescription = stringResource(R.string.action_back),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = stringResource(R.string.detail_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-
-                        if (message.isReadBy(currentUserId)) {
-                            Surface(
-                                shape = CircleShape,
-                                color = ext.successBg
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DoneAll,
-                                        contentDescription = null,
-                                        tint = ext.successFg,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.detail_read_badge),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ext.successFg
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Outlined.DoneAll,
+                                    contentDescription = null,
+                                    tint = ext.successFg,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.detail_read_badge),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ext.successFg
+                                )
                             }
                         }
                     }
-                    HorizontalDivider(thickness = 0.5.dp, color = ext.cardBorder)
+                } else {
+                    null
                 }
-            }
+            )
         }
     ) { innerPadding ->
         Column(
@@ -175,27 +147,22 @@ fun BroadcastDetailScreen(
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Eyebrow badges
+                    // Eyebrow badges (V2: Category + Kelas + Tinted Course Pill)
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         CategoryTag(category = message.kategori)
+                        TargetClassBadge(kelas = message.kelas)
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(0.5.dp, ext.cardBorder)
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
                         ) {
                             Text(
-                                text = when {
-                                    message.kelas.isBlank() || message.kelas.equals("ALL", ignoreCase = true) ->
-                                        "${message.namaMatkul} · ${stringResource(R.string.broadcast_all_classes)}"
-                                    else ->
-                                        "${message.namaMatkul} · ${stringResource(R.string.broadcast_class_badge, message.kelas.uppercase())}"
-                                },
+                                text = "${message.kodeMatkul} · ${message.namaMatkul}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp)
                             )
                         }
@@ -404,8 +371,21 @@ fun BroadcastDetailScreen(
                                     animationSpec = tween(durationMillis = 150),
                                     label = "reactionFg"
                                 )
+                                val pillScale by animateFloatAsState(
+                                    targetValue = if (isSelected) 1.05f else 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMedium
+                                    ),
+                                    label = "reactionScale"
+                                )
                                 Surface(
                                     modifier = Modifier
+                                        .graphicsLayer {
+                                            scaleX = pillScale
+                                            scaleY = pillScale
+                                        }
+                                        .animateContentSize()
                                         .clip(CircleShape)
                                         .clickable { onToggleReaction(emoji) },
                                     shape = CircleShape,

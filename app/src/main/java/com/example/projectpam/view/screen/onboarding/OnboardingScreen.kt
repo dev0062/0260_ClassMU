@@ -1,8 +1,13 @@
 package com.example.projectpam.view.screen.onboarding
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -50,9 +56,11 @@ import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.ProjectPAMTheme
 import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 
 private data class OnboardingPage(
     val icon: ImageVector,
+    val useBrandLogo: Boolean,
     @param:StringRes val titleRes: Int,
     @param:StringRes val descRes: Int
 )
@@ -60,23 +68,28 @@ private data class OnboardingPage(
 private val onboardingPages = listOf(
     OnboardingPage(
         icon = Icons.Outlined.Campaign,
+        useBrandLogo = true,
         titleRes = R.string.onboarding_title_1,
         descRes = R.string.onboarding_desc_1
     ),
     OnboardingPage(
         icon = Icons.AutoMirrored.Outlined.Send,
+        useBrandLogo = false,
         titleRes = R.string.onboarding_title_2,
         descRes = R.string.onboarding_desc_2
     ),
     OnboardingPage(
         icon = Icons.Outlined.VerifiedUser,
+        useBrandLogo = false,
         titleRes = R.string.onboarding_title_3,
         descRes = R.string.onboarding_desc_3
     )
 )
 
 /**
- * In-App Onboarding 3 halaman sesuai SRS 2.6 User Documentation.
+ * In-App Onboarding 3 halaman (Revisi V2):
+ * Top bar simetris tengah dengan logo ClassMU, animasi parallax halus antar halaman,
+ * dan tombol aksi dengan transisi label yang lembut.
  */
 @Composable
 fun OnboardingScreen(
@@ -92,25 +105,33 @@ fun OnboardingScreen(
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 20.dp)
+            .padding(horizontal = 24.dp, vertical = 18.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        // Symmetric centered top bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
         ) {
             Row(
+                modifier = Modifier.align(Alignment.Center),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ClassMuLogoMark(size = 36.dp)
+                ClassMuLogoMark(size = 26.dp, framed = false)
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
-            if (!isLastPage) {
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !isLastPage,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(150)),
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) {
                 TextButton(onClick = onFinish) {
                     Text(
                         text = stringResource(R.string.action_skip),
@@ -128,26 +149,47 @@ fun OnboardingScreen(
                 .fillMaxWidth()
         ) { index ->
             val page = onboardingPages[index]
+            val pageOffset = ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
+                .absoluteValue
+                .coerceIn(0f, 1f)
+            val heroScale = 1f - (pageOffset * 0.08f)
+            val contentAlpha = 1f - (pageOffset * 0.45f)
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 8.dp)
+                    .graphicsLayer {
+                        alpha = contentAlpha
+                        scaleX = heroScale
+                        scaleY = heroScale
+                    },
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Surface(
-                    modifier = Modifier.size(96.dp),
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = page.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(42.dp)
-                        )
+                if (page.useBrandLogo) {
+                    ClassMuLogoMark(
+                        size = 104.dp,
+                        cornerRadius = 28.dp,
+                        framed = true,
+                        shadowElevation = 3.dp
+                    )
+                } else {
+                    Surface(
+                        modifier = Modifier.size(104.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 3.dp,
+                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = page.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(44.dp)
+                            )
+                        }
                     }
                 }
 
@@ -165,11 +207,11 @@ fun OnboardingScreen(
                         ),
                         style = MonoLabelTextStyle,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = stringResource(page.titleRes),
@@ -198,7 +240,7 @@ fun OnboardingScreen(
                 val selected = idx == pagerState.currentPage
                 val dotWidth by animateDpAsState(
                     targetValue = if (selected) 26.dp else 8.dp,
-                    animationSpec = tween(durationMillis = 200),
+                    animationSpec = tween(durationMillis = 220),
                     label = "onboardingDotWidth"
                 )
                 Box(
@@ -239,12 +281,20 @@ fun OnboardingScreen(
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text(
-                text = stringResource(
-                    if (isLastPage) R.string.action_start_login else R.string.action_next
-                ),
-                style = MaterialTheme.typography.labelLarge
-            )
+            AnimatedContent(
+                targetState = isLastPage,
+                transitionSpec = {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                },
+                label = "onboardingButtonLabel"
+            ) { last ->
+                Text(
+                    text = stringResource(
+                        if (last) R.string.action_start_login else R.string.action_next
+                    ),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
     }
 }

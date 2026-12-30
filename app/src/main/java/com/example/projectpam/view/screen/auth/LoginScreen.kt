@@ -1,6 +1,15 @@
 package com.example.projectpam.view.screen.auth
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -94,6 +105,14 @@ fun LoginScreen(
 
     val emailTrimmed = identifier.trim()
     val isEmailValidUmy = emailTrimmed.isNotEmpty() && ClassMuUtils.isValidAnyUmyEmail(emailTrimmed)
+
+    val entranceProgress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entranceProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+        )
+    }
 
     fun submitLogin() {
         if (isSubmitting) return
@@ -137,30 +156,17 @@ fun LoginScreen(
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Minimal top strip: Brand + quick theme switcher
+        // Minimal top strip: Portal Eyebrow + quick theme switcher
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ClassMuLogoMark(size = 38.dp, cornerRadius = 11.dp)
-                Column {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "UMY Academic Broadcast",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
+            Text(
+                text = stringResource(R.string.brand_portal_eyebrow),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
 
             Surface(
                 modifier = Modifier
@@ -198,20 +204,40 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+                .padding(vertical = 20.dp)
+                .graphicsLayer {
+                    val p = entranceProgress.value
+                    alpha = p
+                    translationY = (1f - p) * 28f
+                },
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Editorial Title Block
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Centered Brand Hero + Editorial Title Block (V2)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ClassMuLogoMark(
+                    size = 72.dp,
+                    cornerRadius = 20.dp,
+                    framed = true,
+                    shadowElevation = 3.dp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.login_title),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
                 )
                 Text(
                     text = stringResource(R.string.login_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
 
@@ -256,8 +282,12 @@ fun LoginScreen(
                                     modifier = Modifier.size(19.dp)
                                 )
                             },
-                            trailingIcon = if (isEmailValidUmy) {
-                                {
+                            trailingIcon = {
+                                AnimatedVisibility(
+                                    visible = isEmailValidUmy,
+                                    enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                                    exit = scaleOut(tween(140)) + fadeOut(tween(140))
+                                ) {
                                     Icon(
                                         imageVector = Icons.Outlined.CheckCircle,
                                         contentDescription = stringResource(R.string.login_email_valid_helper),
@@ -265,8 +295,6 @@ fun LoginScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                            } else {
-                                null
                             },
                             isError = (errorResId != null && identifier.isBlank()) ||
                                 errorResId == R.string.login_error_email_format,
@@ -360,7 +388,11 @@ fun LoginScreen(
                         )
                     }
 
-                    AnimatedVisibility(visible = errorResId != null) {
+                    AnimatedVisibility(
+                        visible = errorResId != null,
+                        enter = expandVertically(tween(220)) + fadeIn(tween(200)),
+                        exit = shrinkVertically(tween(180)) + fadeOut(tween(160))
+                    ) {
                         errorResId?.let { res ->
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),

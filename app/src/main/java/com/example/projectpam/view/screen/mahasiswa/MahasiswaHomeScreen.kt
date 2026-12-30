@@ -1,9 +1,15 @@
 package com.example.projectpam.view.screen.mahasiswa
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -59,12 +65,13 @@ import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
+import com.example.projectpam.utils.ClassMuUtils
 import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.BroadcastCard
-import com.example.projectpam.view.components.ClassMuLogoMark
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.OfflineStatusBanner
@@ -148,81 +155,73 @@ fun MahasiswaHomeScreen(
         topBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Column(modifier = Modifier.statusBarsPadding()) {
-                    if (selectedTab == 0) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                ClassMuLogoMark(size = 38.dp, cornerRadius = 11.dp)
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.mahasiswa_header_info),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Text(
-                                        text = "${currentUser.nama} · ${currentUser.nomorInduk}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                    AnimatedContent(
+                        targetState = selectedTab,
+                        transitionSpec = {
+                            fadeIn(tween(200)) togetherWith fadeOut(tween(140))
+                        },
+                        label = "mahasiswaHeaderTransition"
+                    ) { tab ->
+                        if (tab == 0) {
+                            EditorialPanelHeader(
+                                eyebrowText = stringResource(
+                                    R.string.brand_eyebrow_mahasiswa,
+                                    ClassMuUtils.activePeriodLabel()
+                                ),
+                                title = stringResource(R.string.mahasiswa_header_info),
+                                subtitle = "${currentUser.nama} · ${currentUser.nomorInduk}",
+                                trailingContent = {
+                                    AnimatedVisibility(
+                                        visible = unreadCount > 0,
+                                        enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                                        exit = scaleOut(tween(150)) + fadeOut(tween(150))
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .clickable(onClick = onMarkAllRead),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primaryContainer
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.DoneAll,
+                                                    contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
+                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.mahasiswa_mark_all_read),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
-                            }
-
-                            if (unreadCount > 0) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Surface(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .clickable(onClick = onMarkAllRead),
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DoneAll,
-                                            contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(18.dp)
+                            )
+                        } else {
+                            EditorialPanelHeader(
+                                eyebrowText = stringResource(R.string.brand_eyebrow_profile),
+                                title = stringResource(R.string.profile_title),
+                                trailingContent = {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.role_mahasiswa),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                         )
                                     }
                                 }
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.profile_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onBackground
                             )
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.role_mahasiswa),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
-                                )
-                            }
                         }
                     }
                     if (isOffline) {
@@ -242,7 +241,11 @@ fun MahasiswaHomeScreen(
         AnimatedContent(
             targetState = selectedTab,
             transitionSpec = {
-                fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(140))
+                val direction = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { width -> direction * (width / 10) } +
+                    fadeIn(tween(220))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { width -> -direction * (width / 12) } +
+                        fadeOut(tween(150)))
             },
             label = "mahasiswaTabTransition",
             modifier = Modifier.padding(innerPadding)
@@ -421,7 +424,9 @@ fun MahasiswaHomeScreen(
                                     message = message,
                                     isUnread = !message.isReadBy(currentUser.id),
                                     onClick = { onBroadcastClick(message) },
-                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 16.dp)
                                 )
                             }
                         }

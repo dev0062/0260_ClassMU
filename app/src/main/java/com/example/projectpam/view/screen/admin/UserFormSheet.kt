@@ -1,5 +1,15 @@
 package com.example.projectpam.view.screen.admin
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,9 +60,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.model.domain.CourseInfo
@@ -283,51 +295,55 @@ fun UserFormSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
+                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+            // Symmetric centered Modal Sheet Header (V2)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
                     Text(
                         text = stringResource(
                             if (isAddMode) R.string.user_form_add_title else R.string.user_form_edit_title
                         ),
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 44.dp)
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.user_form_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Surface(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onDismiss),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.action_cancel),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onDismiss),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(R.string.action_cancel),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = ClassMuTheme.colors.cardBorder,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.user_form_role_label),
                     style = MaterialTheme.typography.labelMedium,
@@ -335,25 +351,64 @@ fun UserFormSheet(
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
                 if (isAddMode) {
-                    FilterChipRow(
-                        items = UserRole.entries,
-                        selectedItem = role,
-                        itemLabel = { stringResource(it.labelRes) },
-                        onItemSelected = { selectedRole ->
-                            role = selectedRole
-                            nomorInduk = nomorInduk.take(ClassMuUtils.expectedNomorIndukLength(selectedRole))
-                            idErrorText = null
-                            emailErrorRes = null
-                            courseQuery = ""
-                            selectedCourse = null
-                            newCourseCode = ""
-                            newCourseSemester = "1"
-                            kelasInput = ""
-                            courseErrorRes = null
-                            submitErrorRes = null
-                        },
-                        contentPadding = PaddingValues(horizontal = 20.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UserRole.entries.forEach { roleOption ->
+                            val isSelected = role == roleOption
+                            val chipBg by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                                animationSpec = tween(170),
+                                label = "roleSelectorBg"
+                            )
+                            val chipFg by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                animationSpec = tween(170),
+                                label = "roleSelectorFg"
+                            )
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        role = roleOption
+                                        nomorInduk = nomorInduk.take(ClassMuUtils.expectedNomorIndukLength(roleOption))
+                                        idErrorText = null
+                                        emailErrorRes = null
+                                        courseQuery = ""
+                                        selectedCourse = null
+                                        newCourseCode = ""
+                                        newCourseSemester = "1"
+                                        kelasInput = ""
+                                        courseErrorRes = null
+                                        submitErrorRes = null
+                                    },
+                                shape = RoundedCornerShape(12.dp),
+                                color = chipBg,
+                                border = if (isSelected) null else BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                            ) {
+                                Text(
+                                    text = stringResource(roleOption.labelRes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = chipFg,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
                 } else {
                     Column(
                         modifier = Modifier.padding(horizontal = 20.dp),
@@ -448,7 +503,11 @@ fun UserFormSheet(
                     )
                 }
 
-                if (isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA)) {
+                AnimatedVisibility(
+                    visible = isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA),
+                    enter = expandVertically(tween(240)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
+                ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -458,6 +517,7 @@ fun UserFormSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -649,7 +709,8 @@ fun UserFormSheet(
                             }
                         }
                     }
-                } else if (!isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA)) {
+                }
+                if (!isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA)) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -735,18 +796,24 @@ fun UserFormSheet(
                     )
                 }
 
-                submitErrorRes?.let { errRes ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer
-                    ) {
-                        Text(
-                            text = stringResource(errRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                        )
+                AnimatedVisibility(
+                    visible = submitErrorRes != null,
+                    enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
+                ) {
+                    submitErrorRes?.let { errRes ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.errorContainer
+                        ) {
+                            Text(
+                                text = stringResource(errRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 }
 

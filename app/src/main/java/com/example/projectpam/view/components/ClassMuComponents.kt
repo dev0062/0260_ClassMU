@@ -3,6 +3,9 @@ package com.example.projectpam.view.components
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -26,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -56,6 +61,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,23 +86,163 @@ import java.net.URL
 fun ClassMuLogoMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    cornerRadius: Dp = 12.dp,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
-    icon: ImageVector = Icons.Filled.Campaign
+    cornerRadius: Dp = 14.dp,
+    framed: Boolean = true,
+    shadowElevation: Dp = 0.dp,
+    containerColor: Color = MaterialTheme.colorScheme.surface
 ) {
+    if (!framed) {
+        Image(
+            painter = painterResource(id = R.drawable.logo_classmu),
+            contentDescription = stringResource(R.string.app_name),
+            contentScale = ContentScale.Fit,
+            modifier = modifier.size(size)
+        )
+        return
+    }
     Surface(
         modifier = modifier.size(size),
         shape = RoundedCornerShape(cornerRadius),
-        color = containerColor
+        color = containerColor,
+        shadowElevation = shadowElevation,
+        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(size * 0.48f)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(size * 0.16f)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.logo_classmu),
+                contentDescription = stringResource(R.string.app_name),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size * 0.68f)
             )
+        }
+    }
+}
+
+/**
+ * Header Panel Editorial V2:
+ * Eyebrow mini logo + konteks di atas, judul besar sejajar presisi dengan grid kartu (16.dp).
+ */
+@Composable
+fun EditorialPanelHeader(
+    eyebrowText: String,
+    title: String,
+    subtitle: String? = null,
+    eyebrowColor: Color = MaterialTheme.colorScheme.primary,
+    trailingContent: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                ClassMuLogoMark(size = 22.dp, framed = false)
+                Text(
+                    text = eyebrowText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = eyebrowColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (trailingContent != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                trailingContent()
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Top Bar Simetris V2 untuk halaman detail & formulir:
+ * Tombol kembali kiri, judul presisi di tengah, aksi/badge opsional di kanan.
+ */
+@Composable
+fun SymmetricTopBar(
+    title: String,
+    onBack: () -> Unit,
+    trailingContent: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val ext = ClassMuTheme.colors
+    Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
+        Column(modifier = Modifier.statusBarsPadding()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onBack),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, ext.cardBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 56.dp)
+                )
+
+                if (trailingContent != null) {
+                    Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+                        trailingContent()
+                    }
+                }
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = ext.cardBorder)
         }
     }
 }
@@ -410,9 +556,9 @@ fun <T> FilterChipRow(
 }
 
 /**
- * Kartu Pengumuman Editorial Minimalis:
- * hairline border tipis, penanda status "Baru" yang tegas namun tenang,
- * serta affordance klik yang jelas menuju detail pengumuman.
+ * Kartu Pengumuman Editorial V2:
+ * Struktur 2-baris header lega (badge kategori + kelas terpisah dari nama MK),
+ * transisi batas halus saat dibaca, serta tipografi seragam Outfit + Manrope.
  */
 @Composable
 fun BroadcastCard(
@@ -422,81 +568,87 @@ fun BroadcastCard(
     modifier: Modifier = Modifier
 ) {
     val ext = ClassMuTheme.colors
+    val animatedBorderColor by animateColorAsState(
+        targetValue = if (isUnread) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+        } else {
+            ext.cardBorder
+        },
+        animationSpec = tween(durationMillis = 220),
+        label = "broadcastCardBorder"
+    )
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = if (isUnread) 1.3.dp else 1.dp,
-            color = if (isUnread) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
-            } else {
-                ext.cardBorder
-            }
+            width = if (isUnread) 1.25.dp else 1.dp,
+            color = animatedBorderColor
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 15.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Top metadata row: unread dot + MK + Kelas + Category
+            // Row 1: Category + Kelas + optional Edited | right: "Baru" badge or timestamp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (isUnread) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = stringResource(R.string.label_new_unread),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = message.namaMatkul,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isUnread) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
+                    CategoryTag(category = message.kategori)
                     TargetClassBadge(kelas = message.kelas)
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
                     if (message.isEdited) {
                         EditedTag()
                     }
-                    CategoryTag(category = message.kategori)
+                }
+
+                if (isUnread) {
+                    Surface(
+                        shape = RoundedCornerShape(7.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            text = stringResource(R.string.label_new_unread),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = message.createdAt,
+                        style = MonoSmallTextStyle,
+                        color = MaterialTheme.colorScheme.outline
+                    )
                 }
             }
 
-            // Title & snippet
+            // Row 2: Full-width spacious course name
+            Text(
+                text = message.namaMatkul,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isUnread) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // Row 3: Bold Outfit title & snippet
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = message.judul,
@@ -517,10 +669,11 @@ fun BroadcastCard(
 
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = ext.cardBorder.copy(alpha = 0.75f)
+                color = ext.cardBorder.copy(alpha = 0.8f),
+                modifier = Modifier.padding(top = 2.dp)
             )
 
-            // Footer: author + attachment + reactions + timestamp + chevron cue
+            // Footer: author + attachment + reactions + timestamp (when unread) + chevron
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -543,7 +696,7 @@ fun BroadcastCard(
                     if (message.hasAttachment) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
@@ -565,11 +718,13 @@ fun BroadcastCard(
                         }
                     }
 
-                    Text(
-                        text = message.createdAt,
-                        style = MonoSmallTextStyle,
-                        color = MaterialTheme.colorScheme.outline
-                    )
+                    if (isUnread) {
+                        Text(
+                            text = message.createdAt,
+                            style = MonoSmallTextStyle,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
 
                     Icon(
                         imageVector = Icons.Outlined.ChevronRight,

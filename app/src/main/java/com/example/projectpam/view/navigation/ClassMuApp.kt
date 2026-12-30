@@ -1,21 +1,29 @@
 package com.example.projectpam.view.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +46,7 @@ import com.example.projectpam.view.screen.dosen.DosenHomeScreen
 import com.example.projectpam.view.screen.mahasiswa.BroadcastDetailScreen
 import com.example.projectpam.view.screen.mahasiswa.MahasiswaHomeScreen
 import com.example.projectpam.view.screen.onboarding.OnboardingScreen
+import com.example.projectpam.view.screen.splash.ClassMuSplashOverlay
 import com.example.projectpam.view.theme.ProjectPAMTheme
 
 /**
@@ -64,30 +73,38 @@ fun ClassMuApp(
         activeRole = uiState.currentUser?.role,
         themeMode = uiState.themeMode
     ) {
-        if (!uiState.isReady) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+        var showSplash by rememberSaveable { mutableStateOf(true) }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (uiState.isReady) {
+                val startDestination = remember(uiState.isReady) {
+                    when {
+                        !uiState.hasCompletedOnboarding -> DestinasiOnboarding.route
+                        uiState.currentUser == null -> DestinasiLogin.route
+                        else -> routeForRole(uiState.currentUser!!.role)
+                    }
+                }
+
+                HostNavigasi(
+                    navController = navController,
+                    startDestination = startDestination,
+                    viewModel = viewModel,
+                    snackbarHostState = snackbarHostState
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showSplash || !uiState.isReady,
+                enter = fadeIn(tween(120)),
+                exit = fadeOut(tween(300, easing = FastOutSlowInEasing)) +
+                    scaleOut(targetScale = 1.05f, animationSpec = tween(300, easing = FastOutSlowInEasing))
             ) {
-                CircularProgressIndicator()
-            }
-            return@ProjectPAMTheme
-        }
-
-        val startDestination = remember(uiState.isReady) {
-            when {
-                !uiState.hasCompletedOnboarding -> DestinasiOnboarding.route
-                uiState.currentUser == null -> DestinasiLogin.route
-                else -> routeForRole(uiState.currentUser!!.role)
+                ClassMuSplashOverlay(
+                    isAppReady = uiState.isReady,
+                    onAnimationFinished = { showSplash = false }
+                )
             }
         }
-
-        HostNavigasi(
-            navController = navController,
-            startDestination = startDestination,
-            viewModel = viewModel,
-            snackbarHostState = snackbarHostState
-        )
     }
 }
 
@@ -128,19 +145,33 @@ fun HostNavigasi(
         startDestination = startDestination,
         modifier = modifier,
         enterTransition = {
-            fadeIn(animationSpec = tween(220)) + slideInHorizontally(animationSpec = tween(220)) { it / 12 }
+            fadeIn(animationSpec = tween(250, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(animationSpec = tween(280, easing = FastOutSlowInEasing)) { it / 5 }
         },
         exitTransition = {
-            fadeOut(animationSpec = tween(160))
+            fadeOut(animationSpec = tween(190, easing = FastOutSlowInEasing)) +
+                slideOutHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { -it / 9 }
         },
         popEnterTransition = {
-            fadeIn(animationSpec = tween(200))
+            fadeIn(animationSpec = tween(230, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { -it / 9 }
         },
         popExitTransition = {
-            fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(180)) { it / 12 }
+            fadeOut(animationSpec = tween(190, easing = FastOutSlowInEasing)) +
+                slideOutHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { it / 5 }
         }
     ) {
-        composable(DestinasiOnboarding.route) {
+        composable(
+            route = DestinasiOnboarding.route,
+            enterTransition = {
+                fadeIn(tween(280, easing = FastOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(280, easing = FastOutSlowInEasing))
+            },
+            exitTransition = {
+                fadeOut(tween(200, easing = FastOutSlowInEasing)) +
+                    scaleOut(targetScale = 0.98f, animationSpec = tween(200, easing = FastOutSlowInEasing))
+            }
+        ) {
             OnboardingScreen(
                 onFinish = {
                     viewModel.completeOnboarding()
@@ -154,7 +185,17 @@ fun HostNavigasi(
             )
         }
 
-        composable(DestinasiLogin.route) {
+        composable(
+            route = DestinasiLogin.route,
+            enterTransition = {
+                fadeIn(tween(280, easing = FastOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(280, easing = FastOutSlowInEasing))
+            },
+            exitTransition = {
+                fadeOut(tween(200, easing = FastOutSlowInEasing)) +
+                    scaleOut(targetScale = 0.98f, animationSpec = tween(200, easing = FastOutSlowInEasing))
+            }
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LoginScreen(
                     themeMode = uiState.themeMode,
@@ -325,7 +366,23 @@ fun HostNavigasi(
             }
         }
 
-        composable(DestinasiBroadcastEntry.route) {
+        composable(
+            route = DestinasiBroadcastEntry.route,
+            enterTransition = {
+                slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it / 5 } +
+                    fadeIn(tween(240, easing = FastOutSlowInEasing))
+            },
+            exitTransition = {
+                fadeOut(tween(180, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing))
+            },
+            popExitTransition = {
+                slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { it / 5 } +
+                    fadeOut(tween(190, easing = FastOutSlowInEasing))
+            }
+        ) {
             val taughtCourses = viewModel.getCoursesForCurrentDosen()
             CreateBroadcastScreen(
                 taughtCourses = taughtCourses,
@@ -344,7 +401,21 @@ fun HostNavigasi(
                 navArgument(DestinasiBroadcastEdit.broadcastIdArg) {
                     type = NavType.StringType
                 }
-            )
+            ),
+            enterTransition = {
+                slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it / 5 } +
+                    fadeIn(tween(240, easing = FastOutSlowInEasing))
+            },
+            exitTransition = {
+                fadeOut(tween(180, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing))
+            },
+            popExitTransition = {
+                slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { it / 5 } +
+                    fadeOut(tween(190, easing = FastOutSlowInEasing))
+            }
         ) { backStackEntry ->
             val broadcastId = backStackEntry.arguments?.getString(DestinasiBroadcastEdit.broadcastIdArg)
             val editingMessage = uiState.broadcasts.firstOrNull { it.id == broadcastId }
