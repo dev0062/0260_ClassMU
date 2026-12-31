@@ -4,10 +4,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -87,6 +89,7 @@ import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.FloatingCenterAction
+import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.OfflineStatusBanner
 import com.example.projectpam.view.components.ReactionSummaryPill
 import com.example.projectpam.view.components.StitchBottomNavBar
@@ -122,6 +125,7 @@ fun DosenHomeScreen(
     onLogout: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var searchExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCourseId by remember { mutableStateOf<String?>(null) }
     var pendingDeleteMessage by remember { mutableStateOf<BroadcastMessage?>(null) }
@@ -144,6 +148,7 @@ fun DosenHomeScreen(
 
     fun resetFilters() {
         searchQuery = ""
+        searchExpanded = false
         selectedCourseId = null
     }
 
@@ -179,25 +184,55 @@ fun DosenHomeScreen(
                         label = "dosenHeaderTransition"
                     ) { tab ->
                         if (tab == 0) {
-                            EditorialPanelHeader(
-                                eyebrowText = stringResource(R.string.brand_eyebrow_dosen),
-                                eyebrowColor = MaterialTheme.colorScheme.onBackground,
-                                title = stringResource(R.string.dosen_panel_title),
-                                subtitle = "${currentUser.nama} · ${stringResource(R.string.dosen_courses_pill, taughtCourses.size)}",
-                                trailingContent = {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer
-                                    ) {
-                                        Text(
-                                            text = ClassMuUtils.activePeriodLabel(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
+                            Column {
+                                EditorialPanelHeader(
+                                    eyebrowText = stringResource(R.string.brand_eyebrow_dosen),
+                                    eyebrowColor = MaterialTheme.colorScheme.onBackground,
+                                    title = stringResource(R.string.dosen_panel_title),
+                                    subtitle = "${currentUser.nama} · ${stringResource(R.string.dosen_courses_pill, taughtCourses.size)}",
+                                    trailingContent = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.primaryContainer
+                                            ) {
+                                                Text(
+                                                    text = ClassMuUtils.activePeriodLabel(),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                                )
+                                            }
+                                            HeaderSearchIconButton(
+                                                isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                                onClick = {
+                                                    if (searchExpanded) {
+                                                        searchQuery = ""
+                                                        searchExpanded = false
+                                                    } else {
+                                                        searchExpanded = true
+                                                    }
+                                                }
+                                            )
+                                        }
                                     }
+                                )
+                                AnimatedVisibility(
+                                    visible = searchExpanded || searchQuery.isNotBlank(),
+                                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                                ) {
+                                    ClassMuSearchField(
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it },
+                                        placeholder = stringResource(R.string.dosen_search_placeholder),
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                                    )
                                 }
-                            )
+                            }
                         } else {
                             EditorialPanelHeader(
                                 eyebrowText = stringResource(R.string.brand_eyebrow_profile),
@@ -266,14 +301,15 @@ fun DosenHomeScreen(
                         contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        item {
-                            ClassMuSearchField(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
-                                placeholder = stringResource(R.string.dosen_search_placeholder),
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
-                        }
+                        // Search bar dipindah jadi hideable di header
+                        // item {
+                        //     ClassMuSearchField(
+                        //         query = searchQuery,
+                        //         onQueryChange = { searchQuery = it },
+                        //         placeholder = stringResource(R.string.dosen_search_placeholder),
+                        //         modifier = Modifier.padding(horizontal = 16.dp)
+                        //     )
+                        // }
 
                         // Mata Kuliah Diampu Filter Chips
                         item {

@@ -212,6 +212,52 @@ fun EditorialPanelHeader(
 }
 
 /**
+ * Tombol ikon pencarian bulat di pojok kanan header untuk buka/sembunyikan search bar.
+ */
+@Composable
+fun HeaderSearchIconButton(
+    isExpanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (isExpanded) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isExpanded) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            } else {
+                ClassMuTheme.colors.cardBorder
+            }
+        )
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (isExpanded) Icons.Outlined.Close else Icons.Outlined.Search,
+                contentDescription = stringResource(
+                    if (isExpanded) R.string.action_clear_search else R.string.action_search
+                ),
+                tint = if (isExpanded) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+/**
  * Top Bar Simetris V2 untuk halaman detail & formulir:
  * Tombol kembali kiri, judul presisi di tengah, aksi/badge opsional di kanan.
  */
