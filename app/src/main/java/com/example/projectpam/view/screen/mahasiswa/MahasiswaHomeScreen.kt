@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -81,6 +82,7 @@ import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.OfflineStatusBanner
+import com.example.projectpam.view.components.ParallaxFilterScrollScaffold
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
@@ -312,134 +314,134 @@ fun MahasiswaHomeScreen(
                     if (course.kelas.isNotBlank()) "${course.nama} (Kelas ${course.kelas})" else course.nama
                 } ?: stringResource(R.string.mahasiswa_all_courses_count, courses.size)
 
+                val listState = rememberLazyListState()
+
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Search bar dipindah jadi hideable di header
-                        // item {
-                        //     ClassMuSearchField(
-                        //         query = searchQuery,
-                        //         onQueryChange = { searchQuery = it },
-                        //         placeholder = stringResource(R.string.mahasiswa_search_placeholder),
-                        //         modifier = Modifier.padding(horizontal = 16.dp)
-                        //     )
-                        // }
-
-                        // Compact course dropdown + unread counter
-                        item {
-                            Row(
+                    ParallaxFilterScrollScaffold(
+                        listState = listState,
+                        filterContent = {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .padding(top = 12.dp, bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(modifier = Modifier.weight(1f, fill = false)) {
-                                    Surface(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable { courseDropdownExpanded = true },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                // Compact course dropdown + unread counter
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Box(modifier = Modifier.weight(1f, fill = false)) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable { courseDropdownExpanded = true },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surface,
+                                            border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
                                         ) {
-                                            Text(
-                                                text = selectedCourseName,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Icon(
-                                                imageVector = Icons.Outlined.KeyboardArrowDown,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(17.dp)
-                                            )
-                                        }
-                                    }
-
-                                    DropdownMenu(
-                                        expanded = courseDropdownExpanded,
-                                        onDismissRequest = { courseDropdownExpanded = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(stringResource(R.string.mahasiswa_all_courses_count, courses.size))
-                                            },
-                                            onClick = {
-                                                selectedCourseId = null
-                                                courseDropdownExpanded = false
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = selectedCourseName,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Icon(
+                                                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(17.dp)
+                                                )
                                             }
-                                        )
-                                        courses.forEach { course ->
+                                        }
+
+                                        DropdownMenu(
+                                            expanded = courseDropdownExpanded,
+                                            onDismissRequest = { courseDropdownExpanded = false }
+                                        ) {
                                             DropdownMenuItem(
                                                 text = {
-                                                    Text(
-                                                        if (course.kelas.isNotBlank()) {
-                                                            "${course.nama} (Kelas ${course.kelas})"
-                                                        } else {
-                                                            course.nama
-                                                        }
-                                                    )
+                                                    Text(stringResource(R.string.mahasiswa_all_courses_count, courses.size))
                                                 },
                                                 onClick = {
-                                                    selectedCourseId = course.idMk
+                                                    selectedCourseId = null
                                                     courseDropdownExpanded = false
                                                 }
                                             )
+                                            courses.forEach { course ->
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            if (course.kelas.isNotBlank()) {
+                                                                "${course.nama} (Kelas ${course.kelas})"
+                                                            } else {
+                                                                course.nama
+                                                            }
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        selectedCourseId = course.idMk
+                                                        courseDropdownExpanded = false
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
+
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    Text(
+                                        text = if (unreadCount > 0) {
+                                            stringResource(R.string.mahasiswa_unread_badge, unreadCount)
+                                        } else {
+                                            stringResource(R.string.mahasiswa_all_read_badge)
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (unreadCount > 0) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
                                 }
 
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Text(
-                                    text = if (unreadCount > 0) {
-                                        stringResource(R.string.mahasiswa_unread_badge, unreadCount)
-                                    } else {
-                                        stringResource(R.string.mahasiswa_all_read_badge)
+                                // Category filter chips
+                                val categories: List<BroadcastCategory?> = listOf(null) + BroadcastCategory.entries
+                                FilterChipRow(
+                                    items = categories,
+                                    selectedItem = selectedCategory,
+                                    itemLabel = { category ->
+                                        if (category == null) {
+                                            stringResource(R.string.filter_all)
+                                        } else {
+                                            stringResource(category.labelRes)
+                                        }
                                     },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (unreadCount > 0) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                    onItemSelected = { selectedCategory = it }
                                 )
                             }
                         }
-
-                        // Category filter chips
-                        item {
-                            val categories: List<BroadcastCategory?> = listOf(null) + BroadcastCategory.entries
-                            FilterChipRow(
-                                items = categories,
-                                selectedItem = selectedCategory,
-                                itemLabel = { category ->
-                                    if (category == null) {
-                                        stringResource(R.string.filter_all)
-                                    } else {
-                                        stringResource(category.labelRes)
-                                    }
-                                },
-                                onItemSelected = { selectedCategory = it }
-                            )
-                        }
-
-                        if (hasActiveFilter) {
+                    ) { topPadding ->
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = topPadding, bottom = 112.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (hasActiveFilter) {
                             item {
                                 ActiveFilterBanner(
                                     shownCount = filteredBroadcasts.size,
@@ -476,6 +478,7 @@ fun MahasiswaHomeScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -39,6 +40,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +68,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,6 +83,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -89,9 +93,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -196,8 +204,8 @@ fun CrimsonBannerHeaderContainer(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
-                    .padding(top = 48.dp, end = 18.dp)
-                    .size(76.dp)
+                    .padding(top = 42.dp, end = 18.dp)
+                    .size(68.dp)
             )
             Column(
                 modifier = Modifier
@@ -856,6 +864,135 @@ fun <T> FilterChipRow(
                     color = labelColor,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.5.dp)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Wrapper scroll-aware filter bar (Opsi 2 · Parallax Fade & Shrink):
+ * - Saat daftar di-scroll ke atas, filter mengecil (1.0 -> 0.93), memudar, dan bergeser halus
+ *   di belakang kartu (zIndex lebih rendah) memberi efek kedalaman parallax.
+ * - Saat daftar di-scroll sedikit ke bawah (quick-return) atau kembali ke atas,
+ *   filter langsung bloom kembali di atas daftar (zIndex lebih tinggi) dengan spring lembut.
+ */
+@Composable
+fun ParallaxFilterScrollScaffold(
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+    filterContent: @Composable () -> Unit,
+    listContent: @Composable (topContentPadding: Dp) -> Unit
+) {
+    val density = LocalDensity.current
+    val bgColor = MaterialTheme.colorScheme.background
+    var filterHeightPx by remember { mutableIntStateOf(0) }
+    var isFilterHidden by remember { mutableStateOf(false) }
+    var scrollAccumulator by remember { mutableFloatStateOf(0f) }
+
+    val isAtTop by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 24
+        }
+    }
+    LaunchedEffect(isAtTop) {
+        if (isAtTop) {
+            isFilterHidden = false
+            scrollAccumulator = 0f
+        }
+    }
+
+    val nestedScrollConnection = remember(density) {
+        val hideThresholdPx = with(density) { 26.dp.toPx() }
+        val showThresholdPx = with(density) { 18.dp.toPx() }
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val dy = consumed.y
+                if (dy == 0f) return Offset.Zero
+                if (dy < 0f) {
+                    if (scrollAccumulator > 0f) scrollAccumulator = 0f
+                    scrollAccumulator += dy
+                    if (scrollAccumulator <= -hideThresholdPx && !isAtTop) {
+                        isFilterHidden = true
+                        scrollAccumulator = 0f
+                    }
+                } else {
+                    if (scrollAccumulator < 0f) scrollAccumulator = 0f
+                    scrollAccumulator += dy
+                    if (scrollAccumulator >= showThresholdPx) {
+                        isFilterHidden = false
+                        scrollAccumulator = 0f
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    val collapseProgress by animateFloatAsState(
+        targetValue = if (isFilterHidden) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.86f,
+            stiffness = 340f
+        ),
+        label = "parallaxFilterCollapse"
+    )
+
+    val showBackdrop by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 12
+        }
+    }
+    val backdropAlpha by animateFloatAsState(
+        targetValue = if (showBackdrop && !isFilterHidden) 0.96f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "parallaxFilterBackdrop"
+    )
+
+    val topPaddingDp = with(density) { filterHeightPx.toDp() }.coerceAtLeast(12.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(nestedScrollConnection)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(1f)
+        ) {
+            listContent(topPaddingDp)
+        }
+
+        if (!isFilterHidden || collapseProgress < 0.98f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .zIndex(if (isFilterHidden) 0f else 2f)
+                    .onSizeChanged { if (it.height > 0) filterHeightPx = it.height }
+                    .graphicsLayer {
+                        val p = collapseProgress.coerceIn(0f, 1f)
+                        val scale = 1f - (0.07f * p)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = (1f - (p * 1.15f)).coerceIn(0f, 1f)
+                        translationY = -20.dp.toPx() * p
+                    }
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                bgColor.copy(alpha = backdropAlpha),
+                                bgColor.copy(alpha = backdropAlpha),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            ) {
+                filterContent()
             }
         }
     }

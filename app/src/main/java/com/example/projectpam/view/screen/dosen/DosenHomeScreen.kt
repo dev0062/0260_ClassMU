@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
@@ -93,6 +94,7 @@ import com.example.projectpam.view.components.FilterChipRow
 import com.example.projectpam.view.components.FloatingCenterAction
 import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.OfflineStatusBanner
+import com.example.projectpam.view.components.ParallaxFilterScrollScaffold
 import com.example.projectpam.view.components.ReactionSummaryPill
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.TargetClassBadge
@@ -295,44 +297,45 @@ fun DosenHomeScreen(
                     onLogout = onLogout
                 )
             } else {
+                val listState = rememberLazyListState()
+
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Search bar dipindah jadi hideable di header
-                        // item {
-                        //     ClassMuSearchField(
-                        //         query = searchQuery,
-                        //         onQueryChange = { searchQuery = it },
-                        //         placeholder = stringResource(R.string.dosen_search_placeholder),
-                        //         modifier = Modifier.padding(horizontal = 16.dp)
-                        //     )
-                        // }
-
-                        // Mata Kuliah Diampu Filter Chips
-                        item {
-                            val courseOptions: List<String?> = listOf(null) + taughtCourses.map { it.idMk }
-                            FilterChipRow(
-                                items = courseOptions,
-                                selectedItem = selectedCourseId,
-                                itemLabel = { id ->
-                                    if (id == null) {
-                                        stringResource(R.string.dosen_all_mk)
-                                    } else {
-                                        taughtCourses.firstOrNull { it.idMk == id }?.nama ?: id
-                                    }
-                                },
-                                onItemSelected = { selectedCourseId = it }
-                            )
+                    ParallaxFilterScrollScaffold(
+                        listState = listState,
+                        filterContent = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 12.dp, bottom = 12.dp)
+                            ) {
+                                // Mata Kuliah Diampu Filter Chips
+                                val courseOptions: List<String?> = listOf(null) + taughtCourses.map { it.idMk }
+                                FilterChipRow(
+                                    items = courseOptions,
+                                    selectedItem = selectedCourseId,
+                                    itemLabel = { id ->
+                                        if (id == null) {
+                                            stringResource(R.string.dosen_all_mk)
+                                        } else {
+                                            taughtCourses.firstOrNull { it.idMk == id }?.nama ?: id
+                                        }
+                                    },
+                                    onItemSelected = { selectedCourseId = it }
+                                )
+                            }
                         }
-
-                        if (hasActiveFilter) {
+                    ) { topPadding ->
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = topPadding, bottom = 112.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (hasActiveFilter) {
                             item {
                                 ActiveFilterBanner(
                                     shownCount = dosenBroadcasts.size,
@@ -392,6 +395,7 @@ fun DosenHomeScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

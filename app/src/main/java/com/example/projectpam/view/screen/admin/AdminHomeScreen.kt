@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -106,6 +107,7 @@ import com.example.projectpam.view.components.FloatingCenterAction
 import com.example.projectpam.view.components.HeaderSearchIconButton
 import com.example.projectpam.view.components.InitialsAvatar
 import com.example.projectpam.view.components.OfflineStatusBanner
+import com.example.projectpam.view.components.ParallaxFilterScrollScaffold
 import com.example.projectpam.view.components.RoleBadge
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
@@ -331,102 +333,103 @@ fun AdminHomeScreen(
                     onLogout = onLogout
                 )
             } else {
+                val listState = rememberLazyListState()
+
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Search bar dipindah jadi hideable di header
-                        // item {
-                        //     ClassMuSearchField(
-                        //         query = searchQuery,
-                        //         onQueryChange = { searchQuery = it },
-                        //         placeholder = stringResource(R.string.admin_search_placeholder),
-                        //         modifier = Modifier.padding(horizontal = 16.dp)
-                        //     )
-                        // }
-
-                        // Interactive role stats summary strip (tap to quick-filter)
-                        item {
-                            val totalCount = users.size
-                            val mhsCount = users.count { it.role == UserRole.MAHASISWA }
-                            val dosenCount = users.count { it.role == UserRole.DOSEN }
-                            Surface(
+                    ParallaxFilterScrollScaffold(
+                        listState = listState,
+                        filterContent = {
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                                    .padding(top = 12.dp, bottom = 12.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        AdminStatCell(
-                                            label = stringResource(R.string.admin_stat_total),
-                                            value = totalCount,
-                                            isSelected = selectedRole == null,
-                                            onClick = { selectedRole = null },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        AdminStatCell(
-                                            label = stringResource(R.string.admin_stat_mahasiswa),
-                                            value = mhsCount,
-                                            isSelected = selectedRole == UserRole.MAHASISWA,
-                                            onClick = {
-                                                selectedRole = if (selectedRole == UserRole.MAHASISWA) null else UserRole.MAHASISWA
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        AdminStatCell(
-                                            label = stringResource(R.string.admin_stat_dosen),
-                                            value = dosenCount,
-                                            isSelected = selectedRole == UserRole.DOSEN,
-                                            onClick = {
-                                                selectedRole = if (selectedRole == UserRole.DOSEN) null else UserRole.DOSEN
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.admin_stat_hint),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.padding(horizontal = 4.dp)
-                                    )
-                                }
+                                val roleOptions: List<UserRole?> = listOf(null) + UserRole.entries
+                                FilterChipRow(
+                                    items = roleOptions,
+                                    selectedItem = selectedRole,
+                                    itemLabel = { role ->
+                                        if (role == null) {
+                                            stringResource(R.string.filter_all)
+                                        } else {
+                                            stringResource(role.labelRes)
+                                        }
+                                    },
+                                    onItemSelected = { selectedRole = it }
+                                )
                             }
                         }
-
-                        item {
-                            val roleOptions: List<UserRole?> = listOf(null) + UserRole.entries
-                            FilterChipRow(
-                                items = roleOptions,
-                                selectedItem = selectedRole,
-                                itemLabel = { role ->
-                                    if (role == null) {
-                                        stringResource(R.string.filter_all)
-                                    } else {
-                                        stringResource(role.labelRes)
+                    ) { topPadding ->
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = topPadding, bottom = 112.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // Interactive role stats summary strip (tap to quick-filter)
+                            item {
+                                val totalCount = users.size
+                                val mhsCount = users.count { it.role == UserRole.MAHASISWA }
+                                val dosenCount = users.count { it.role == UserRole.DOSEN }
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            AdminStatCell(
+                                                label = stringResource(R.string.admin_stat_total),
+                                                value = totalCount,
+                                                isSelected = selectedRole == null,
+                                                onClick = { selectedRole = null },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            AdminStatCell(
+                                                label = stringResource(R.string.admin_stat_mahasiswa),
+                                                value = mhsCount,
+                                                isSelected = selectedRole == UserRole.MAHASISWA,
+                                                onClick = {
+                                                    selectedRole = if (selectedRole == UserRole.MAHASISWA) null else UserRole.MAHASISWA
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            AdminStatCell(
+                                                label = stringResource(R.string.admin_stat_dosen),
+                                                value = dosenCount,
+                                                isSelected = selectedRole == UserRole.DOSEN,
+                                                onClick = {
+                                                    selectedRole = if (selectedRole == UserRole.DOSEN) null else UserRole.DOSEN
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(R.string.admin_stat_hint),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
                                     }
-                                },
-                                onItemSelected = { selectedRole = it }
-                            )
-                        }
+                                }
+                            }
 
-                        if (hasActiveFilter) {
+                            if (hasActiveFilter) {
                             item {
                                 ActiveFilterBanner(
                                     shownCount = filteredUsers.size,
@@ -473,6 +476,7 @@ fun AdminHomeScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }
