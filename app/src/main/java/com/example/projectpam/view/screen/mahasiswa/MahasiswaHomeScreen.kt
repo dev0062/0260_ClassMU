@@ -58,7 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
@@ -73,6 +75,7 @@ import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.BroadcastCard
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.CrimsonBannerHeaderContainer
 import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
@@ -81,6 +84,7 @@ import com.example.projectpam.view.components.OfflineStatusBanner
 import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MaroonPrimary
 
 /**
  * Beranda Mahasiswa Editorial Minimalis (REQ-MHS-1..5):
@@ -163,8 +167,8 @@ fun MahasiswaHomeScreen(
             )
         },
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
-                Column(modifier = Modifier.statusBarsPadding()) {
+            Column {
+                CrimsonBannerHeaderContainer {
                     AnimatedContent(
                         targetState = selectedTab,
                         transitionSpec = {
@@ -181,6 +185,7 @@ fun MahasiswaHomeScreen(
                                     ),
                                     title = stringResource(R.string.mahasiswa_header_info),
                                     subtitle = "${currentUser.nama} · ${currentUser.nomorInduk}",
+                                    onBanner = true,
                                     trailingContent = {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -196,7 +201,8 @@ fun MahasiswaHomeScreen(
                                                         .clip(CircleShape)
                                                         .clickable(onClick = onMarkAllRead),
                                                     shape = CircleShape,
-                                                    color = MaterialTheme.colorScheme.primaryContainer
+                                                    color = Color.White,
+                                                    shadowElevation = 2.dp
                                                 ) {
                                                     Row(
                                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -206,19 +212,21 @@ fun MahasiswaHomeScreen(
                                                         Icon(
                                                             imageVector = Icons.Outlined.DoneAll,
                                                             contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
-                                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            tint = MaroonPrimary,
                                                             modifier = Modifier.size(14.dp)
                                                         )
                                                         Text(
                                                             text = stringResource(R.string.mahasiswa_mark_all_read),
                                                             style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaroonPrimary
                                                         )
                                                     }
                                                 }
                                             }
                                             HeaderSearchIconButton(
                                                 isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                                onBanner = true,
                                                 onClick = {
                                                     if (searchExpanded) {
                                                         searchQuery = ""
@@ -240,7 +248,8 @@ fun MahasiswaHomeScreen(
                                         query = searchQuery,
                                         onQueryChange = { searchQuery = it },
                                         placeholder = stringResource(R.string.mahasiswa_search_placeholder),
-                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                                        onBanner = true,
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                                     )
                                 }
                             }
@@ -248,15 +257,18 @@ fun MahasiswaHomeScreen(
                             EditorialPanelHeader(
                                 eyebrowText = stringResource(R.string.brand_eyebrow_profile),
                                 title = stringResource(R.string.profile_title),
+                                onBanner = true,
                                 trailingContent = {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer
+                                        color = Color.White,
+                                        shadowElevation = 2.dp
                                     ) {
                                         Text(
                                             text = stringResource(R.string.role_mahasiswa),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaroonPrimary,
                                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                         )
                                     }
@@ -264,9 +276,9 @@ fun MahasiswaHomeScreen(
                             )
                         }
                     }
-                    if (isOffline) {
-                        OfflineStatusBanner()
-                    }
+                }
+                if (isOffline) {
+                    OfflineStatusBanner()
                 }
             }
         }
@@ -312,7 +324,7 @@ fun MahasiswaHomeScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Search bar dipindah jadi hideable di header

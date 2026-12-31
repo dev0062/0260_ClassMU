@@ -149,7 +149,46 @@ fun ClassMuLogoMark(
 }
 
 /**
- * Header Panel Editorial V2:
+ * Bingkai Banner Crimson dengan Watermark Samar Logo TI UMY (Opsi C):
+ * Sudut bawah membulat 24.dp, watermark putih transparan tipis di kanan bawah,
+ * kontras tinggi terhadap daftar putih di bawahnya.
+ */
+@Composable
+fun CrimsonBannerHeaderContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+        color = MaroonPrimary,
+        shadowElevation = 4.dp
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Watermark samar logo Ti UMY (tanpa teks) di pojok kanan bawah banner
+            Image(
+                painter = painterResource(id = R.drawable.watermark_ti_umy),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alpha = 0.08f,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 14.dp, y = 14.dp)
+                    .size(132.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * Header Panel Editorial V2 (mendukung mode onBanner di atas CrimsonBannerHeaderContainer):
  * Eyebrow mini logo + konteks di atas, judul besar sejajar presisi dengan grid kartu (16.dp).
  */
 @Composable
@@ -158,13 +197,23 @@ fun EditorialPanelHeader(
     title: String,
     subtitle: String? = null,
     eyebrowColor: Color = MaterialTheme.colorScheme.primary,
+    onBanner: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val resolvedEyebrowColor = if (onBanner) Color.White.copy(alpha = 0.90f) else eyebrowColor
+    val resolvedTitleColor = if (onBanner) Color.White else MaterialTheme.colorScheme.onBackground
+    val resolvedSubtitleColor = if (onBanner) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (onBanner) 12.dp else 12.dp,
+                bottom = if (onBanner) 16.dp else 12.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(
@@ -175,14 +224,24 @@ fun EditorialPanelHeader(
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ClassMuLogoMark(size = 22.dp, framed = false)
+                if (onBanner) {
+                    ClassMuLogoMark(
+                        size = 26.dp,
+                        cornerRadius = 8.dp,
+                        framed = true,
+                        shadowElevation = 2.dp,
+                        containerColor = Color.White
+                    )
+                } else {
+                    ClassMuLogoMark(size = 22.dp, framed = false)
+                }
                 Text(
                     text = eyebrowText,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = eyebrowColor,
+                    color = resolvedEyebrowColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -195,7 +254,7 @@ fun EditorialPanelHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = resolvedTitleColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -203,7 +262,7 @@ fun EditorialPanelHeader(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = resolvedSubtitleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -213,11 +272,13 @@ fun EditorialPanelHeader(
 
 /**
  * Tombol ikon pencarian bulat di pojok kanan header untuk buka/sembunyikan search bar.
+ * Saat onBanner = true menggunakan putih solid ber-ikon crimson agar kontras dan sangat jelas.
  */
 @Composable
 fun HeaderSearchIconButton(
     isExpanded: Boolean,
     onClick: () -> Unit,
+    onBanner: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -226,19 +287,24 @@ fun HeaderSearchIconButton(
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = if (isExpanded) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
+        color = when {
+            onBanner -> Color.White
+            isExpanded -> MaterialTheme.colorScheme.primaryContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant
         },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isExpanded) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-            } else {
-                ClassMuTheme.colors.cardBorder
-            }
-        )
+        shadowElevation = if (onBanner) 2.dp else 0.dp,
+        border = if (onBanner) {
+            null
+        } else {
+            BorderStroke(
+                width = 1.dp,
+                color = if (isExpanded) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                } else {
+                    ClassMuTheme.colors.cardBorder
+                }
+            )
+        }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -246,10 +312,10 @@ fun HeaderSearchIconButton(
                 contentDescription = stringResource(
                     if (isExpanded) R.string.action_clear_search else R.string.action_search
                 ),
-                tint = if (isExpanded) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                tint = when {
+                    onBanner -> MaroonPrimary
+                    isExpanded -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 modifier = Modifier.size(17.dp)
             )
@@ -513,15 +579,17 @@ fun ClassMuSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,
+    onBanner: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp),
+            .height(44.dp),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
+        color = if (onBanner) Color.White else MaterialTheme.colorScheme.surfaceVariant,
+        shadowElevation = if (onBanner) 2.dp else 0.dp,
+        border = if (onBanner) null else BorderStroke(1.dp, ClassMuTheme.colors.cardBorder)
     ) {
         Row(
             modifier = Modifier

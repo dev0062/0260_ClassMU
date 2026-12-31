@@ -78,7 +78,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -96,6 +98,7 @@ import com.example.projectpam.viewmodel.mapper.labelRes
 import com.example.projectpam.view.components.ActiveFilterBanner
 import com.example.projectpam.view.components.BottomNavItem
 import com.example.projectpam.view.components.ClassMuSearchField
+import com.example.projectpam.view.components.CrimsonBannerHeaderContainer
 import com.example.projectpam.view.components.EditorialPanelHeader
 import com.example.projectpam.view.components.EmptyStateView
 import com.example.projectpam.view.components.FilterChipRow
@@ -108,6 +111,7 @@ import com.example.projectpam.view.components.StitchBottomNavBar
 import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.view.screen.profile.ProfileScreen
 import com.example.projectpam.view.theme.ClassMuTheme
+import com.example.projectpam.view.theme.MaroonPrimary
 import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 
@@ -209,8 +213,8 @@ fun AdminHomeScreen(
             )
         },
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
-                Column(modifier = Modifier.statusBarsPadding()) {
+            Column {
+                CrimsonBannerHeaderContainer {
                     AnimatedContent(
                         targetState = selectedTab,
                         transitionSpec = {
@@ -222,9 +226,9 @@ fun AdminHomeScreen(
                             Column {
                                 EditorialPanelHeader(
                                     eyebrowText = stringResource(R.string.brand_eyebrow_admin),
-                                    eyebrowColor = MaterialTheme.colorScheme.onBackground,
                                     title = stringResource(R.string.admin_title),
                                     subtitle = "${stringResource(R.string.admin_panel_subtitle)} · ${stringResource(R.string.admin_accounts_pill, users.size)}",
+                                    onBanner = true,
                                     trailingContent = {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -232,17 +236,20 @@ fun AdminHomeScreen(
                                         ) {
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
-                                                color = MaterialTheme.colorScheme.primaryContainer
+                                                color = Color.White,
+                                                shadowElevation = 2.dp
                                             ) {
                                                 Text(
                                                     text = ClassMuUtils.activePeriodLabel(),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaroonPrimary,
                                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                                 )
                                             }
                                             HeaderSearchIconButton(
                                                 isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                                onBanner = true,
                                                 onClick = {
                                                     if (searchExpanded) {
                                                         searchQuery = ""
@@ -264,24 +271,27 @@ fun AdminHomeScreen(
                                         query = searchQuery,
                                         onQueryChange = { searchQuery = it },
                                         placeholder = stringResource(R.string.admin_search_placeholder),
-                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                                        onBanner = true,
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                                     )
                                 }
                             }
                         } else {
                             EditorialPanelHeader(
                                 eyebrowText = stringResource(R.string.brand_eyebrow_profile),
-                                eyebrowColor = MaterialTheme.colorScheme.onBackground,
                                 title = stringResource(R.string.profile_title),
+                                onBanner = true,
                                 trailingContent = {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer
+                                        color = Color.White,
+                                        shadowElevation = 2.dp
                                     ) {
                                         Text(
                                             text = stringResource(R.string.role_admin),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaroonPrimary,
                                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                         )
                                     }
@@ -289,9 +299,9 @@ fun AdminHomeScreen(
                             )
                         }
                     }
-                    if (isOffline) {
-                        OfflineStatusBanner()
-                    }
+                }
+                if (isOffline) {
+                    OfflineStatusBanner()
                 }
             }
         }
@@ -333,7 +343,7 @@ fun AdminHomeScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp),
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Search bar dipindah jadi hideable di header
