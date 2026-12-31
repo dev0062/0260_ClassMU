@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -90,9 +91,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +117,7 @@ import com.example.projectpam.view.theme.MaroonPrimary
 import com.example.projectpam.view.theme.MonoLabelTextStyle
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -162,7 +167,7 @@ fun ClassMuLogoMark(
 /**
  * Bingkai Banner Crimson (Warna 2 · Classic UMY Crimson #BE123C) dengan Watermark Logo TI UMY:
  * Sudut bawah membulat 24.dp, watermark putih transparan bersih di ruang kanan-tengah
- * (tidak terpotong/ketutupan teks), otomatis meredup halus saat mode pencarian aktif.
+ * tepat di samping judul/subjudul sehingga tetap diam stabil saat laci pencarian memanjang.
  */
 @Composable
 fun CrimsonBannerHeaderContainer(
@@ -171,8 +176,8 @@ fun CrimsonBannerHeaderContainer(
     content: @Composable () -> Unit
 ) {
     val watermarkAlpha by animateFloatAsState(
-        targetValue = if (dimWatermark) 0.05f else 0.14f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        targetValue = if (dimWatermark) 0.10f else 0.14f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "tiWatermarkAlpha"
     )
     Surface(
@@ -182,15 +187,16 @@ fun CrimsonBannerHeaderContainer(
         shadowElevation = 4.dp
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Watermark logo Ti UMY (tanpa teks) di ruang kosong kanan-tengah banner agar tidak ketutupan
+            // Watermark logo Ti UMY (tanpa teks) dipancang di samping judul/subjudul agar tidak ikut turun saat search drawer terbuka
             Image(
                 painter = painterResource(id = R.drawable.watermark_ti_umy),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 alpha = watermarkAlpha,
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 18.dp, bottom = 10.dp)
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 48.dp, end = 18.dp)
                     .size(76.dp)
             )
             Column(
@@ -207,8 +213,8 @@ fun CrimsonBannerHeaderContainer(
 /**
  * Header Panel Editorial V2 dengan dukungan:
  * - Mode onBanner di atas CrimsonBannerHeaderContainer
- * - Animasi A (Morphing Header Bar): baris judul/subjudul berubah mulus di tempat
- *   menjadi kolom pencarian tanpa mengubah tinggi banner (zero layout shift).
+ * - Opsi 4 · Elastic Spring Drawer (Ultra-Smooth): judul/subjudul tetap terlihat sementara
+ *   laci pencarian meluncur keluar-masuk memakai interpolasi tinggi presisi + spring physics.
  */
 @Composable
 fun EditorialPanelHeader(
@@ -230,6 +236,28 @@ fun EditorialPanelHeader(
     val resolvedSubtitleColor = if (onBanner) Color.White.copy(alpha = 0.84f) else MaterialTheme.colorScheme.onSurfaceVariant
     val isSearchMode = searchExpanded && onSearchQueryChange != null
 
+    val expandProgress by animateFloatAsState(
+        targetValue = if (isSearchMode) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.84f,
+            stiffness = 380f
+        ),
+        label = "elasticSearchDrawerProgress"
+    )
+
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(isSearchMode) {
+        if (isSearchMode) {
+            delay(120)
+            runCatching { focusRequester.requestFocus() }
+        } else {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -238,8 +266,7 @@ fun EditorialPanelHeader(
                 end = 16.dp,
                 top = 12.dp,
                 bottom = if (onBanner) 14.dp else 12.dp
-            ),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -277,81 +304,68 @@ fun EditorialPanelHeader(
             }
         }
 
-        // Fixed-height morphing container (54.dp) -> zero vertical jump saat buka/tutup search bar
-        Box(
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (!subtitle.isNullOrBlank() || onSearchQueryChange != null) 54.dp else 36.dp),
-            contentAlignment = Alignment.CenterStart
+                .padding(end = if (onBanner) 86.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            AnimatedContent(
-                targetState = isSearchMode,
-                transitionSpec = {
-                    if (targetState) {
-                        (slideInHorizontally(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        ) { fullWidth -> fullWidth / 5 } + fadeIn(tween(220, easing = FastOutSlowInEasing)))
-                            .togetherWith(
-                                slideOutHorizontally(
-                                    animationSpec = tween(160, easing = FastOutSlowInEasing)
-                                ) { fullWidth -> -fullWidth / 8 } + fadeOut(tween(130))
-                            )
-                    } else {
-                        (slideInHorizontally(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        ) { fullWidth -> -fullWidth / 6 } + fadeIn(tween(220, easing = FastOutSlowInEasing)))
-                            .togetherWith(
-                                slideOutHorizontally(
-                                    animationSpec = tween(170, easing = FastOutSlowInEasing)
-                                ) { fullWidth -> fullWidth / 5 } + fadeOut(tween(130))
-                            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = resolvedTitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = resolvedSubtitleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        // Elastic Spring Search Drawer (Opsi 4) — interpolasi tinggi & transformasi mulus tanpa stutter
+        if (onSearchQueryChange != null && (isSearchMode || expandProgress > 0.005f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        val animatedHeight = (placeable.height * expandProgress)
+                            .roundToInt()
+                            .coerceAtLeast(0)
+                        layout(placeable.width, animatedHeight) {
+                            placeable.placeRelative(0, 0)
+                        }
                     }
-                },
-                label = "morphingHeaderSearchBar"
-            ) { searching ->
-                if (searching && onSearchQueryChange != null) {
-                    val focusRequester = remember { FocusRequester() }
-                    LaunchedEffect(Unit) {
-                        runCatching { focusRequester.requestFocus() }
-                    }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .graphicsLayer {
+                            val clamped = expandProgress.coerceIn(0f, 1f)
+                            alpha = ((clamped - 0.10f) / 0.90f).coerceIn(0f, 1f)
+                            translationY = -12.dp.toPx() * (1f - clamped)
+                            scaleX = 0.96f + (0.04f * clamped)
+                            scaleY = 0.90f + (0.10f * clamped)
+                        }
+                ) {
                     ClassMuSearchField(
                         query = searchQuery,
                         onQueryChange = onSearchQueryChange,
                         placeholder = searchPlaceholder,
                         onBanner = onBanner,
-                        onLeadingClose = onCloseSearch,
+                        onLeadingClose = null,
                         focusRequester = focusRequester
                     )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = if (onBanner) 86.dp else 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = resolvedTitleColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!subtitle.isNullOrBlank()) {
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = resolvedSubtitleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -359,8 +373,8 @@ fun EditorialPanelHeader(
 }
 
 /**
- * Tombol ikon pencarian bulat di pojok kanan header untuk buka/sembunyikan search bar.
- * Saat onBanner = true menggunakan putih solid ber-ikon crimson agar kontras dan sangat jelas.
+ * Tombol pencarian di pojok kanan header (Opsi 4):
+ * Berubah mulus dari ikon bulat Search menjadi kapsul "Tutup" saat drawer pencarian terbuka.
  */
 @Composable
 fun HeaderSearchIconButton(
@@ -369,9 +383,20 @@ fun HeaderSearchIconButton(
     onBanner: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val contentTint = when {
+        onBanner -> MaroonPrimary
+        isExpanded -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
         modifier = modifier
-            .size(34.dp)
+            .height(34.dp)
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = 0.82f,
+                    stiffness = 420f
+                )
+            )
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
@@ -394,27 +419,47 @@ fun HeaderSearchIconButton(
             )
         }
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            AnimatedContent(
-                targetState = isExpanded,
-                transitionSpec = {
-                    (scaleIn(tween(180), initialScale = 0.72f) + fadeIn(tween(180))) togetherWith
-                        (scaleOut(tween(130), targetScale = 0.72f) + fadeOut(tween(120)))
-                },
-                label = "searchIconToggle"
-            ) { expanded ->
-                Icon(
-                    imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.Search,
-                    contentDescription = stringResource(
-                        if (expanded) R.string.action_clear_search else R.string.action_search
-                    ),
-                    tint = when {
-                        onBanner -> MaroonPrimary
-                        expanded -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(17.dp)
-                )
+        AnimatedContent(
+            targetState = isExpanded,
+            transitionSpec = {
+                (fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.88f)) togetherWith
+                    (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.88f))
+            },
+            contentAlignment = Alignment.Center,
+            label = "searchPillToggle"
+        ) { expanded ->
+            if (expanded) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.action_clear_search),
+                        tint = contentTint,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "Tutup",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = contentTint,
+                        maxLines = 1
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier.size(34.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = stringResource(R.string.action_search),
+                        tint = contentTint,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
             }
         }
     }
