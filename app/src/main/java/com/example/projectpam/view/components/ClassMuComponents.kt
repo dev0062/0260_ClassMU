@@ -2,13 +2,22 @@ package com.example.projectpam.view.components
 
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,6 +77,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -149,15 +160,21 @@ fun ClassMuLogoMark(
 }
 
 /**
- * Bingkai Banner Crimson dengan Watermark Samar Logo TI UMY (Opsi C):
- * Sudut bawah membulat 24.dp, watermark putih transparan tipis di kanan bawah,
- * kontras tinggi terhadap daftar putih di bawahnya.
+ * Bingkai Banner Crimson (Warna 2 · Classic UMY Crimson #BE123C) dengan Watermark Logo TI UMY:
+ * Sudut bawah membulat 24.dp, watermark putih transparan bersih di ruang kanan-tengah
+ * (tidak terpotong/ketutupan teks), otomatis meredup halus saat mode pencarian aktif.
  */
 @Composable
 fun CrimsonBannerHeaderContainer(
+    dimWatermark: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val watermarkAlpha by animateFloatAsState(
+        targetValue = if (dimWatermark) 0.05f else 0.14f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "tiWatermarkAlpha"
+    )
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
@@ -165,16 +182,16 @@ fun CrimsonBannerHeaderContainer(
         shadowElevation = 4.dp
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Watermark samar logo Ti UMY (tanpa teks) di pojok kanan bawah banner
+            // Watermark logo Ti UMY (tanpa teks) di ruang kosong kanan-tengah banner agar tidak ketutupan
             Image(
                 painter = painterResource(id = R.drawable.watermark_ti_umy),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                alpha = 0.08f,
+                alpha = watermarkAlpha,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 14.dp, y = 14.dp)
-                    .size(132.dp)
+                    .padding(end = 18.dp, bottom = 10.dp)
+                    .size(76.dp)
             )
             Column(
                 modifier = Modifier
@@ -188,8 +205,10 @@ fun CrimsonBannerHeaderContainer(
 }
 
 /**
- * Header Panel Editorial V2 (mendukung mode onBanner di atas CrimsonBannerHeaderContainer):
- * Eyebrow mini logo + konteks di atas, judul besar sejajar presisi dengan grid kartu (16.dp).
+ * Header Panel Editorial V2 dengan dukungan:
+ * - Mode onBanner di atas CrimsonBannerHeaderContainer
+ * - Animasi A (Morphing Header Bar): baris judul/subjudul berubah mulus di tempat
+ *   menjadi kolom pencarian tanpa mengubah tinggi banner (zero layout shift).
  */
 @Composable
 fun EditorialPanelHeader(
@@ -198,12 +217,18 @@ fun EditorialPanelHeader(
     subtitle: String? = null,
     eyebrowColor: Color = MaterialTheme.colorScheme.primary,
     onBanner: Boolean = false,
+    searchExpanded: Boolean = false,
+    searchQuery: String = "",
+    onSearchQueryChange: ((String) -> Unit)? = null,
+    searchPlaceholder: String = "",
+    onCloseSearch: (() -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val resolvedEyebrowColor = if (onBanner) Color.White.copy(alpha = 0.90f) else eyebrowColor
     val resolvedTitleColor = if (onBanner) Color.White else MaterialTheme.colorScheme.onBackground
-    val resolvedSubtitleColor = if (onBanner) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val resolvedSubtitleColor = if (onBanner) Color.White.copy(alpha = 0.84f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val isSearchMode = searchExpanded && onSearchQueryChange != null
 
     Column(
         modifier = modifier
@@ -211,10 +236,10 @@ fun EditorialPanelHeader(
             .padding(
                 start = 16.dp,
                 end = 16.dp,
-                top = if (onBanner) 12.dp else 12.dp,
-                bottom = if (onBanner) 16.dp else 12.dp
+                top = 12.dp,
+                bottom = if (onBanner) 14.dp else 12.dp
             ),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -251,21 +276,84 @@ fun EditorialPanelHeader(
                 trailingContent()
             }
         }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = resolvedTitleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (!subtitle.isNullOrBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = resolvedSubtitleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+
+        // Fixed-height morphing container (54.dp) -> zero vertical jump saat buka/tutup search bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (!subtitle.isNullOrBlank() || onSearchQueryChange != null) 54.dp else 36.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            AnimatedContent(
+                targetState = isSearchMode,
+                transitionSpec = {
+                    if (targetState) {
+                        (slideInHorizontally(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ) { fullWidth -> fullWidth / 5 } + fadeIn(tween(220, easing = FastOutSlowInEasing)))
+                            .togetherWith(
+                                slideOutHorizontally(
+                                    animationSpec = tween(160, easing = FastOutSlowInEasing)
+                                ) { fullWidth -> -fullWidth / 8 } + fadeOut(tween(130))
+                            )
+                    } else {
+                        (slideInHorizontally(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ) { fullWidth -> -fullWidth / 6 } + fadeIn(tween(220, easing = FastOutSlowInEasing)))
+                            .togetherWith(
+                                slideOutHorizontally(
+                                    animationSpec = tween(170, easing = FastOutSlowInEasing)
+                                ) { fullWidth -> fullWidth / 5 } + fadeOut(tween(130))
+                            )
+                    }
+                },
+                label = "morphingHeaderSearchBar"
+            ) { searching ->
+                if (searching && onSearchQueryChange != null) {
+                    val focusRequester = remember { FocusRequester() }
+                    LaunchedEffect(Unit) {
+                        runCatching { focusRequester.requestFocus() }
+                    }
+                    ClassMuSearchField(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        placeholder = searchPlaceholder,
+                        onBanner = onBanner,
+                        onLeadingClose = onCloseSearch,
+                        focusRequester = focusRequester
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = if (onBanner) 86.dp else 0.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = resolvedTitleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = resolvedSubtitleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -307,18 +395,27 @@ fun HeaderSearchIconButton(
         }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = if (isExpanded) Icons.Outlined.Close else Icons.Outlined.Search,
-                contentDescription = stringResource(
-                    if (isExpanded) R.string.action_clear_search else R.string.action_search
-                ),
-                tint = when {
-                    onBanner -> MaroonPrimary
-                    isExpanded -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+            AnimatedContent(
+                targetState = isExpanded,
+                transitionSpec = {
+                    (scaleIn(tween(180), initialScale = 0.72f) + fadeIn(tween(180))) togetherWith
+                        (scaleOut(tween(130), targetScale = 0.72f) + fadeOut(tween(120)))
                 },
-                modifier = Modifier.size(17.dp)
-            )
+                label = "searchIconToggle"
+            ) { expanded ->
+                Icon(
+                    imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.Search,
+                    contentDescription = stringResource(
+                        if (expanded) R.string.action_clear_search else R.string.action_search
+                    ),
+                    tint = when {
+                        onBanner -> MaroonPrimary
+                        expanded -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(17.dp)
+                )
+            }
         }
     }
 }
@@ -580,8 +677,14 @@ fun ClassMuSearchField(
     onQueryChange: (String) -> Unit,
     placeholder: String,
     onBanner: Boolean = false,
+    onLeadingClose: (() -> Unit)? = null,
+    focusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier
 ) {
+    val fieldTextColor = if (onBanner) Color(0xFF0F172A) else MaterialTheme.colorScheme.onSurface
+    val fieldPlaceholderColor = if (onBanner) Color(0xFF64748B) else MaterialTheme.colorScheme.outline
+    val fieldIconColor = if (onBanner) MaroonPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -594,22 +697,37 @@ fun ClassMuSearchField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp),
+                .padding(start = if (onLeadingClose != null) 6.dp else 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = stringResource(R.string.action_search),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
+            if (onLeadingClose != null) {
+                IconButton(
+                    onClick = onLeadingClose,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = fieldIconColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = stringResource(R.string.action_search),
+                    tint = fieldIconColor,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+            }
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = fieldPlaceholderColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -619,10 +737,12 @@ fun ClassMuSearchField(
                     onValueChange = onQueryChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = fieldTextColor
                     ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
+                    cursorBrush = SolidColor(MaroonPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .let { m -> if (focusRequester != null) m.focusRequester(focusRequester) else m }
                 )
             }
             if (query.isNotEmpty()) {
@@ -633,7 +753,7 @@ fun ClassMuSearchField(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.action_clear_search),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = fieldPlaceholderColor,
                         modifier = Modifier.size(16.dp)
                     )
                 }

@@ -214,7 +214,9 @@ fun AdminHomeScreen(
         },
         topBar = {
             Column {
-                CrimsonBannerHeaderContainer {
+                CrimsonBannerHeaderContainer(
+                    dimWatermark = selectedTab == 0 && (searchExpanded || searchQuery.isNotBlank())
+                ) {
                     AnimatedContent(
                         targetState = selectedTab,
                         transitionSpec = {
@@ -223,59 +225,52 @@ fun AdminHomeScreen(
                         label = "adminHeaderTransition"
                     ) { tab ->
                         if (tab == 0) {
-                            Column {
-                                EditorialPanelHeader(
-                                    eyebrowText = stringResource(R.string.brand_eyebrow_admin),
-                                    title = stringResource(R.string.admin_title),
-                                    subtitle = "${stringResource(R.string.admin_panel_subtitle)} · ${stringResource(R.string.admin_accounts_pill, users.size)}",
-                                    onBanner = true,
-                                    trailingContent = {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            EditorialPanelHeader(
+                                eyebrowText = stringResource(R.string.brand_eyebrow_admin),
+                                title = stringResource(R.string.admin_title),
+                                subtitle = "${stringResource(R.string.admin_panel_subtitle)} · ${stringResource(R.string.admin_accounts_pill, users.size)}",
+                                onBanner = true,
+                                searchExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                searchQuery = searchQuery,
+                                onSearchQueryChange = { searchQuery = it },
+                                searchPlaceholder = stringResource(R.string.admin_search_placeholder),
+                                onCloseSearch = {
+                                    searchQuery = ""
+                                    searchExpanded = false
+                                },
+                                trailingContent = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color.White,
+                                            shadowElevation = 2.dp
                                         ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = Color.White,
-                                                shadowElevation = 2.dp
-                                            ) {
-                                                Text(
-                                                    text = ClassMuUtils.activePeriodLabel(),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaroonPrimary,
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                                )
-                                            }
-                                            HeaderSearchIconButton(
-                                                isExpanded = searchExpanded || searchQuery.isNotBlank(),
-                                                onBanner = true,
-                                                onClick = {
-                                                    if (searchExpanded) {
-                                                        searchQuery = ""
-                                                        searchExpanded = false
-                                                    } else {
-                                                        searchExpanded = true
-                                                    }
-                                                }
+                                            Text(
+                                                text = ClassMuUtils.activePeriodLabel(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaroonPrimary,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                             )
                                         }
+                                        HeaderSearchIconButton(
+                                            isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                            onBanner = true,
+                                            onClick = {
+                                                if (searchExpanded || searchQuery.isNotBlank()) {
+                                                    searchQuery = ""
+                                                    searchExpanded = false
+                                                } else {
+                                                    searchExpanded = true
+                                                }
+                                            }
+                                        )
                                     }
-                                )
-                                AnimatedVisibility(
-                                    visible = searchExpanded || searchQuery.isNotBlank(),
-                                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
-                                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
-                                ) {
-                                    ClassMuSearchField(
-                                        query = searchQuery,
-                                        onQueryChange = { searchQuery = it },
-                                        placeholder = stringResource(R.string.admin_search_placeholder),
-                                        onBanner = true,
-                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                                    )
                                 }
-                            }
+                            )
                         } else {
                             EditorialPanelHeader(
                                 eyebrowText = stringResource(R.string.brand_eyebrow_profile),

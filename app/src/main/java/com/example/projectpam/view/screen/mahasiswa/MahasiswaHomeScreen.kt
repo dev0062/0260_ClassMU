@@ -168,7 +168,9 @@ fun MahasiswaHomeScreen(
         },
         topBar = {
             Column {
-                CrimsonBannerHeaderContainer {
+                CrimsonBannerHeaderContainer(
+                    dimWatermark = selectedTab == 0 && (searchExpanded || searchQuery.isNotBlank())
+                ) {
                     AnimatedContent(
                         targetState = selectedTab,
                         transitionSpec = {
@@ -177,82 +179,75 @@ fun MahasiswaHomeScreen(
                         label = "mahasiswaHeaderTransition"
                     ) { tab ->
                         if (tab == 0) {
-                            Column {
-                                EditorialPanelHeader(
-                                    eyebrowText = stringResource(
-                                        R.string.brand_eyebrow_mahasiswa,
-                                        ClassMuUtils.activePeriodLabel()
-                                    ),
-                                    title = stringResource(R.string.mahasiswa_header_info),
-                                    subtitle = "${currentUser.nama} · ${currentUser.nomorInduk}",
-                                    onBanner = true,
-                                    trailingContent = {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            EditorialPanelHeader(
+                                eyebrowText = stringResource(
+                                    R.string.brand_eyebrow_mahasiswa,
+                                    ClassMuUtils.activePeriodLabel()
+                                ),
+                                title = stringResource(R.string.mahasiswa_header_info),
+                                subtitle = "${currentUser.nama} · ${currentUser.nomorInduk}",
+                                onBanner = true,
+                                searchExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                searchQuery = searchQuery,
+                                onSearchQueryChange = { searchQuery = it },
+                                searchPlaceholder = stringResource(R.string.mahasiswa_search_placeholder),
+                                onCloseSearch = {
+                                    searchQuery = ""
+                                    searchExpanded = false
+                                },
+                                trailingContent = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        AnimatedVisibility(
+                                            visible = unreadCount > 0,
+                                            enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                                            exit = scaleOut(tween(150)) + fadeOut(tween(150))
                                         ) {
-                                            AnimatedVisibility(
-                                                visible = unreadCount > 0,
-                                                enter = scaleIn(tween(180)) + fadeIn(tween(180)),
-                                                exit = scaleOut(tween(150)) + fadeOut(tween(150))
+                                            Surface(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .clickable(onClick = onMarkAllRead),
+                                                shape = CircleShape,
+                                                color = Color.White,
+                                                shadowElevation = 2.dp
                                             ) {
-                                                Surface(
-                                                    modifier = Modifier
-                                                        .clip(CircleShape)
-                                                        .clickable(onClick = onMarkAllRead),
-                                                    shape = CircleShape,
-                                                    color = Color.White,
-                                                    shadowElevation = 2.dp
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.DoneAll,
-                                                            contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
-                                                            tint = MaroonPrimary,
-                                                            modifier = Modifier.size(14.dp)
-                                                        )
-                                                        Text(
-                                                            text = stringResource(R.string.mahasiswa_mark_all_read),
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaroonPrimary
-                                                        )
-                                                    }
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.DoneAll,
+                                                        contentDescription = stringResource(R.string.mahasiswa_mark_all_read),
+                                                        tint = MaroonPrimary,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                    Text(
+                                                        text = stringResource(R.string.mahasiswa_mark_all_read),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaroonPrimary
+                                                    )
                                                 }
                                             }
-                                            HeaderSearchIconButton(
-                                                isExpanded = searchExpanded || searchQuery.isNotBlank(),
-                                                onBanner = true,
-                                                onClick = {
-                                                    if (searchExpanded) {
-                                                        searchQuery = ""
-                                                        searchExpanded = false
-                                                    } else {
-                                                        searchExpanded = true
-                                                    }
-                                                }
-                                            )
                                         }
+                                        HeaderSearchIconButton(
+                                            isExpanded = searchExpanded || searchQuery.isNotBlank(),
+                                            onBanner = true,
+                                            onClick = {
+                                                if (searchExpanded || searchQuery.isNotBlank()) {
+                                                    searchQuery = ""
+                                                    searchExpanded = false
+                                                } else {
+                                                    searchExpanded = true
+                                                }
+                                            }
+                                        )
                                     }
-                                )
-                                AnimatedVisibility(
-                                    visible = searchExpanded || searchQuery.isNotBlank(),
-                                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
-                                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
-                                ) {
-                                    ClassMuSearchField(
-                                        query = searchQuery,
-                                        onQueryChange = { searchQuery = it },
-                                        placeholder = stringResource(R.string.mahasiswa_search_placeholder),
-                                        onBanner = true,
-                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                                    )
                                 }
-                            }
+                            )
                         } else {
                             EditorialPanelHeader(
                                 eyebrowText = stringResource(R.string.brand_eyebrow_profile),
