@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.ToggleOff
 import androidx.compose.material.icons.outlined.ToggleOn
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -89,7 +90,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
 import com.example.projectpam.model.domain.AppThemeMode
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.CsvImportResult
 import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
@@ -144,7 +147,8 @@ fun AdminHomeScreen(
         kodeMk: String?,
         namaMk: String?,
         semester: String?,
-        kelas: String?
+        kelas: String?,
+        courseAssignments: List<CourseAssignmentInput>
     ) -> UserSaveResult,
     onUpdateUser: suspend (
         userId: String,
@@ -153,8 +157,10 @@ fun AdminHomeScreen(
         email: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        courseAssignments: List<CourseAssignmentInput>?
     ) -> UserSaveResult,
+    onImportCsv: suspend (csvText: String, defaultRole: UserRole?) -> CsvImportResult? = { _, _ -> null },
     onToggleUserActive: (String) -> Unit,
     onResetPassword: (userId: String, newPassword: String) -> Unit,
     onDeleteUser: (String) -> Unit,
@@ -170,6 +176,7 @@ fun AdminHomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
     var showFormSheet by remember { mutableStateOf(false) }
+    var showCsvSheet by remember { mutableStateOf(false) }
     var editingUser by remember { mutableStateOf<UserModel?>(null) }
     var pendingDeleteUser by remember { mutableStateOf<UserModel?>(null) }
     var pendingResetUser by remember { mutableStateOf<UserModel?>(null) }
@@ -246,17 +253,31 @@ fun AdminHomeScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .clickable { showCsvSheet = true },
+                                            shape = CircleShape,
                                             color = Color.White,
                                             shadowElevation = 2.dp
                                         ) {
-                                            Text(
-                                                text = ClassMuUtils.activePeriodLabel(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaroonPrimary,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.UploadFile,
+                                                    contentDescription = "Import CSV",
+                                                    tint = MaroonPrimary,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                                Text(
+                                                    text = "CSV",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaroonPrimary
+                                                )
+                                            }
                                         }
                                         HeaderSearchIconButton(
                                             isExpanded = searchExpanded || searchQuery.isNotBlank(),
@@ -507,22 +528,35 @@ fun AdminHomeScreen(
             initialUser = editingUser,
             isEditingSelf = editingUser?.id == currentUser.id,
             availableCourses = courses,
+            allUsers = users,
             assignedCoursesSummary = editingCourseDetails,
             onDismiss = { showFormSheet = false },
-            onSubmitAdd = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas ->
-                val result = onAddUser(nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas)
+            onSubmitAdd = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas, courseAssignments ->
+                val result = onAddUser(
+                    nama, nomorInduk, email, password, role, prodi, isActive,
+                    kodeMk, namaMk, semester, kelas, courseAssignments
+                )
                 if (result is UserSaveResult.Success) {
                     showFormSheet = false
                 }
                 result
             },
-            onSubmitEdit = { userId, nama, nomorInduk, email, role, prodi, isActive ->
-                val result = onUpdateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
+            onSubmitEdit = { userId, nama, nomorInduk, email, role, prodi, isActive, courseAssignments ->
+                val result = onUpdateUser(
+                    userId, nama, nomorInduk, email, role, prodi, isActive, courseAssignments
+                )
                 if (result is UserSaveResult.Success) {
                     showFormSheet = false
                 }
                 result
             }
+        )
+    }
+
+    if (showCsvSheet) {
+        CsvImportSheet(
+            onDismiss = { showCsvSheet = false },
+            onImport = { csvText, defaultRole -> onImportCsv(csvText, defaultRole) }
         )
     }
 

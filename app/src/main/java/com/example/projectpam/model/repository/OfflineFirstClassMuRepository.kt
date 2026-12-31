@@ -7,7 +7,9 @@ import com.example.projectpam.model.mapper.toDomain
 import com.example.projectpam.model.mapper.toEntity
 import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
+import com.example.projectpam.api.dto.CourseAssignmentDto
 import com.example.projectpam.api.dto.CreateUserRequest
+import com.example.projectpam.api.dto.CsvImportRequest
 import com.example.projectpam.api.dto.LoginRequest
 import com.example.projectpam.api.dto.ReactionRequest
 import com.example.projectpam.api.dto.ResetPasswordRequest
@@ -18,7 +20,9 @@ import com.example.projectpam.model.domain.AccountInactiveException
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.CsvImportResult
 import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.UserDeleteResult
 import com.example.projectpam.model.domain.UserModel
@@ -275,6 +279,38 @@ class OfflineFirstClassMuRepository(
         return attempt.getOrDefault(false)
     }
 
+    private fun extractServerErrorMessage(err: HttpException): String? {
+        val raw = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+        if (raw.isBlank()) return null
+        val match = Regex(""""(?:message|error)"\s*:\s*"([^"]+)"""").find(raw)
+        return match?.groupValues?.getOrNull(1)?.trim()?.ifBlank { null }
+    }
+
+    private suspend fun refreshAdminCatalogFromServer(bearerToken: String) {
+        val authHeader = "Bearer $bearerToken"
+        runCatching {
+            val remoteUsers = apiService.getUsers(authHeader)
+            if (remoteUsers.isNotEmpty()) {
+                dao.insertUsers(remoteUsers.map { it.toEntity() })
+                dao.deleteUsersNotIn(remoteUsers.map { it.idUser })
+            }
+        }
+        runCatching {
+            val remoteCourses = apiService.getCourses(authHeader)
+            dao.deleteAllCourses()
+            if (remoteCourses.isNotEmpty()) {
+                dao.insertCourses(remoteCourses.map { it.toEntity() })
+            }
+        }
+        runCatching {
+            val remoteKrs = apiService.getKrs(authHeader)
+            dao.deleteAllKrs()
+            if (remoteKrs.isNotEmpty()) {
+                dao.insertKrsEntries(remoteKrs.map { it.toEntity() })
+            }
+        }
+    }
+
     override suspend fun addUser(
         nama: String,
         nomorInduk: String,
@@ -287,13 +323,29 @@ class OfflineFirstClassMuRepository(
         kodeMk: String?,
         namaMk: String?,
         semester: String?,
-        kelas: String?
+        kelas: String?,
+        courseAssignments: List<CourseAssignmentInput>
     ): UserSaveResult {
         if (dao.countByNomorInduk(nomorInduk.trim()) > 0) {
             return UserSaveResult.DuplicateIdentifier
         }
         if (dao.countByEmail(email.trim()) > 0) {
             return UserSaveResult.DuplicateEmail
+        }
+
+        val normalizedDtos = courseAssignments.mapNotNull { item ->
+            val k = item.kodeMk.trim().uppercase()
+            val n = item.namaMk.trim()
+            if (k.isBlank() && n.isBlank()) {
+                null
+            } else {
+                CourseAssignmentDto(
+                    kodeMk = k,
+                    namaMk = n,
+                    semester = item.semester.trim().ifBlank { "1" },
+                    kelas = item.kelas.trim().uppercase()
+                )
+            }
         }
 
         if (!bearerToken.isNullOrBlank()) {
@@ -311,7 +363,8 @@ class OfflineFirstClassMuRepository(
                         kodeMk = kodeMk?.trim()?.uppercase()?.ifBlank { null },
                         namaMk = namaMk?.trim()?.ifBlank { null },
                         semester = semester?.trim()?.ifBlank { null },
-                        kelas = kelas?.trim()?.uppercase()?.ifBlank { null }
+                        kelas = kelas?.trim()?.uppercase()?.ifBlank { null },
+                        courseAssignments = normalizedDtos.ifEmpty { null }
                     )
                 )
             }
@@ -319,21 +372,8 @@ class OfflineFirstClassMuRepository(
             if (remoteCreated != null) {
                 val hashedOffline = ClassMuUtils.hashOfflinePassword(remoteCreated.idUser, password)
                 dao.insertUser(remoteCreated.toEntity(localPassword = hashedOffline))
-                if (!kodeMk.isNullOrBlank() || !namaMk.isNullOrBlank()) {
-                    runCatching {
-                        val remoteCourses = apiService.getCourses("Bearer $bearerToken")
-                        dao.deleteAllCourses()
-                        if (remoteCourses.isNotEmpty()) {
-                            dao.insertCourses(remoteCourses.map { it.toEntity() })
-                        }
-                    }
-                    runCatching {
-                        val remoteKrs = apiService.getKrs("Bearer $bearerToken")
-                        dao.deleteAllKrs()
-                        if (remoteKrs.isNotEmpty()) {
-                            dao.insertKrsEntries(remoteKrs.map { it.toEntity() })
-                        }
-                    }
+                if (!kodeMk.isNullOrBlank() || !namaMk.isNullOrBlank() || normalizedDtos.isNotEmpty()) {
+                    refreshAdminCatalogFromServer(bearerToken)
                 }
                 return UserSaveResult.Success(remoteCreated.toDomain(localPassword = hashedOffline))
             }
@@ -346,7 +386,8 @@ class OfflineFirstClassMuRepository(
                     } else {
                         UserSaveResult.DuplicateIdentifier
                     }
-                    else -> UserSaveResult.InvalidInput
+                    else -> extractServerErrorMessage(err)?.let { UserSaveResult.ServerError(it) }
+                        ?: UserSaveResult.InvalidInput
                 }
             }
             return UserSaveResult.NetworkError
@@ -379,13 +420,29 @@ class OfflineFirstClassMuRepository(
         role: UserRole,
         prodi: String,
         isActive: Boolean,
-        bearerToken: String?
+        bearerToken: String?,
+        courseAssignments: List<CourseAssignmentInput>?
     ): UserSaveResult {
         if (dao.countByNomorInduk(nomorInduk.trim(), excludeId = userId) > 0) {
             return UserSaveResult.DuplicateIdentifier
         }
         if (dao.countByEmail(email.trim(), excludeId = userId) > 0) {
             return UserSaveResult.DuplicateEmail
+        }
+
+        val normalizedDtos = courseAssignments?.mapNotNull { item ->
+            val k = item.kodeMk.trim().uppercase()
+            val n = item.namaMk.trim()
+            if (k.isBlank() && n.isBlank()) {
+                null
+            } else {
+                CourseAssignmentDto(
+                    kodeMk = k,
+                    namaMk = n,
+                    semester = item.semester.trim().ifBlank { "1" },
+                    kelas = item.kelas.trim().uppercase()
+                )
+            }
         }
 
         if (!bearerToken.isNullOrBlank()) {
@@ -399,7 +456,8 @@ class OfflineFirstClassMuRepository(
                         email = email.trim(),
                         role = role.name,
                         prodi = prodi.trim(),
-                        isActive = isActive
+                        isActive = isActive,
+                        courseAssignments = normalizedDtos
                     )
                 )
             }
@@ -407,6 +465,9 @@ class OfflineFirstClassMuRepository(
             if (remoteUpdated != null) {
                 val existingPass = dao.getUserById(userId)?.passwordHash.orEmpty()
                 dao.insertUser(remoteUpdated.toEntity(localPassword = existingPass))
+                if (normalizedDtos != null) {
+                    refreshAdminCatalogFromServer(bearerToken)
+                }
                 return UserSaveResult.Success(remoteUpdated.toDomain(localPassword = existingPass))
             }
             val err = remoteAttempt.exceptionOrNull()
@@ -418,7 +479,8 @@ class OfflineFirstClassMuRepository(
                     } else {
                         UserSaveResult.DuplicateIdentifier
                     }
-                    else -> UserSaveResult.InvalidInput
+                    else -> extractServerErrorMessage(err)?.let { UserSaveResult.ServerError(it) }
+                        ?: UserSaveResult.InvalidInput
                 }
             }
             return UserSaveResult.NetworkError
@@ -436,6 +498,49 @@ class OfflineFirstClassMuRepository(
         )
         dao.updateUser(updated)
         return UserSaveResult.Success(updated.toDomain())
+    }
+
+    override suspend fun importUsersCsv(
+        csvText: String,
+        defaultRole: UserRole?,
+        bearerToken: String?
+    ): CsvImportResult? {
+        if (bearerToken.isNullOrBlank()) return null
+        val attempt = runCatching {
+            apiService.importUsersCsv(
+                bearerToken = "Bearer $bearerToken",
+                request = CsvImportRequest(
+                    csvText = csvText,
+                    defaultRole = defaultRole?.name
+                )
+            )
+        }
+        val response = attempt.getOrNull()
+        if (response != null) {
+            refreshAdminCatalogFromServer(bearerToken)
+            return CsvImportResult(
+                createdUsers = response.createdUsers,
+                reusedUsers = response.reusedUsers,
+                assignedCourses = response.assignedCourses,
+                assignedKrs = response.assignedKrs,
+                failedRows = response.failedRows,
+                errors = response.errors.map { err -> "Baris ${err.row}: ${err.message}" }
+            )
+        }
+        val err = attempt.exceptionOrNull()
+        if (err is HttpException) {
+            rethrowIfAccountInactive(err)
+            val msg = extractServerErrorMessage(err) ?: "Import CSV ditolak oleh server."
+            return CsvImportResult(
+                createdUsers = 0,
+                reusedUsers = 0,
+                assignedCourses = 0,
+                assignedKrs = 0,
+                failedRows = 1,
+                errors = listOf(msg)
+            )
+        }
+        return null
     }
 
     override suspend fun toggleUserActive(userId: String, bearerToken: String?): UserModel? {

@@ -10,7 +10,9 @@ import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.CsvImportResult
 import com.example.projectpam.model.domain.UserDeleteResult
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
@@ -408,7 +410,8 @@ class ClassMuViewModel(
         kodeMk: String? = null,
         namaMk: String? = null,
         semester: String? = null,
-        kelas: String? = null
+        kelas: String? = null,
+        courseAssignments: List<CourseAssignmentInput> = emptyList()
     ): UserSaveResult {
         val token = _uiState.value.authToken
         val result = useCases.addUser(
@@ -423,7 +426,8 @@ class ClassMuViewModel(
             kodeMk = kodeMk,
             namaMk = namaMk,
             semester = semester,
-            kelas = kelas
+            kelas = kelas,
+            courseAssignments = courseAssignments
         )
         if (result is UserSaveResult.Success) {
             _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_added) }
@@ -438,14 +442,44 @@ class ClassMuViewModel(
         email: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        courseAssignments: List<CourseAssignmentInput>? = null
     ): UserSaveResult {
         val token = _uiState.value.authToken
-        val result = useCases.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive, token)
+        val result = useCases.updateUser(
+            userId = userId,
+            nama = nama,
+            nomorInduk = nomorInduk,
+            email = email,
+            role = role,
+            prodi = prodi,
+            isActive = isActive,
+            bearerToken = token,
+            courseAssignments = courseAssignments
+        )
         if (result is UserSaveResult.Success) {
             _uiState.update { it.copy(snackbarMessageRes = R.string.snackbar_user_updated) }
         }
         return result
+    }
+
+    suspend fun importUsersCsv(
+        csvText: String,
+        defaultRole: UserRole?
+    ): CsvImportResult? {
+        val token = _uiState.value.authToken
+        return try {
+            useCases.addUser.importCsv(
+                csvText = csvText,
+                defaultRole = defaultRole,
+                bearerToken = token
+            )
+        } catch (_: AccountInactiveException) {
+            val current = _uiState.value
+            _uiState.update { it.copy(snackbarMessageRes = R.string.login_error_inactive) }
+            useCases.logout(current.authToken, current.courses)
+            null
+        }
     }
 
     fun toggleUserActive(userId: String) {

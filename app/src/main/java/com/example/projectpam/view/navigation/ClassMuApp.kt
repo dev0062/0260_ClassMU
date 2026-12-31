@@ -302,11 +302,19 @@ fun HostNavigasi(
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = { viewModel.refreshFeed() },
                 snackbarHostState = snackbarHostState,
-                onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas ->
-                    viewModel.addUser(nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas)
+                onAddUser = { nama, nomorInduk, email, password, role, prodi, isActive, kodeMk, namaMk, semester, kelas, courseAssignments ->
+                    viewModel.addUser(
+                        nama, nomorInduk, email, password, role, prodi, isActive,
+                        kodeMk, namaMk, semester, kelas, courseAssignments
+                    )
                 },
-                onUpdateUser = { userId, nama, nomorInduk, email, role, prodi, isActive ->
-                    viewModel.updateUser(userId, nama, nomorInduk, email, role, prodi, isActive)
+                onUpdateUser = { userId, nama, nomorInduk, email, role, prodi, isActive, courseAssignments ->
+                    viewModel.updateUser(
+                        userId, nama, nomorInduk, email, role, prodi, isActive, courseAssignments
+                    )
+                },
+                onImportCsv = { csvText, defaultRole ->
+                    viewModel.importUsersCsv(csvText, defaultRole)
                 },
                 onToggleUserActive = { userId ->
                     viewModel.toggleUserActive(userId)

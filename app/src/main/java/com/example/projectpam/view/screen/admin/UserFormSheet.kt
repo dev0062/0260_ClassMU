@@ -31,7 +31,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -43,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -50,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,6 +71,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.projectpam.R
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.UserModel
 import com.example.projectpam.model.domain.UserRole
@@ -88,6 +93,7 @@ fun UserFormSheet(
     initialUser: UserModel?,
     isEditingSelf: Boolean = false,
     availableCourses: List<CourseInfo> = emptyList(),
+    allUsers: List<UserModel> = emptyList(),
     assignedCoursesSummary: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSubmitAdd: suspend (
@@ -101,7 +107,8 @@ fun UserFormSheet(
         kodeMk: String?,
         namaMk: String?,
         semester: String?,
-        kelas: String?
+        kelas: String?,
+        courseAssignments: List<CourseAssignmentInput>
     ) -> UserSaveResult,
     onSubmitEdit: suspend (
         userId: String,
@@ -110,7 +117,8 @@ fun UserFormSheet(
         email: String,
         role: UserRole,
         prodi: String,
-        isActive: Boolean
+        isActive: Boolean,
+        courseAssignments: List<CourseAssignmentInput>?
     ) -> UserSaveResult
 ) {
     val context = LocalContext.current
@@ -131,24 +139,60 @@ fun UserFormSheet(
     var newCourseSemester by remember(initialUser) { mutableStateOf("1") }
     var kelasInput by remember(initialUser) { mutableStateOf("") }
 
+    // Daftar Multi-MK untuk Dosen (baik Tambah maupun Edit + Alihkan Dosen Pengampu)
+    val dosenAssignments = remember(initialUser, availableCourses) {
+        mutableStateListOf<CourseAssignmentInput>().apply {
+            if (initialUser?.role == UserRole.DOSEN) {
+                availableCourses
+                    .filter {
+                        (it.idDosen == initialUser.id || it.idDosen == initialUser.nomorInduk) &&
+                            ClassMuUtils.isSemesterInActiveTerm(it.semester)
+                    }
+                    .forEach { c ->
+                        add(
+                            CourseAssignmentInput(
+                                kodeMk = c.kode,
+                                namaMk = c.nama,
+                                semester = c.semester,
+                                kelas = c.kelas
+                            )
+                        )
+                    }
+            }
+        }
+    }
+
     var nameErrorRes by remember { mutableStateOf<Int?>(null) }
     var idErrorText by remember { mutableStateOf<String?>(null) }
     var emailErrorRes by remember { mutableStateOf<Int?>(null) }
     var passwordErrorRes by remember { mutableStateOf<Int?>(null) }
     var courseErrorRes by remember { mutableStateOf<Int?>(null) }
     var submitErrorRes by remember { mutableStateOf<Int?>(null) }
+    var submitErrorText by remember { mutableStateOf<String?>(null) }
 
     val activeAvailableCourses = remember(availableCourses) {
         availableCourses.filter { ClassMuUtils.isSemesterInActiveTerm(it.semester) }
     }
-    val matchingCourses = remember(courseQuery, activeAvailableCourses) {
+    val userNameByIdOrNidn = remember(allUsers) {
+        buildMap {
+            allUsers.forEach { u ->
+                put(u.id, u.nama)
+                put(u.nomorInduk, u.nama)
+            }
+        }
+    }
+    val assignedCodeSet = dosenAssignments.map { it.kodeMk.trim().uppercase() }.toSet()
+    val matchingCourses = remember(courseQuery, activeAvailableCourses, assignedCodeSet, role) {
         val q = courseQuery.trim()
         if (q.isEmpty()) {
             emptyList()
         } else {
             activeAvailableCourses
-                .filter { it.kode.contains(q, ignoreCase = true) || it.nama.contains(q, ignoreCase = true) }
-                .take(4)
+                .filter { c ->
+                    (role != UserRole.DOSEN || c.kode.uppercase() !in assignedCodeSet) &&
+                        (c.kode.contains(q, ignoreCase = true) || c.nama.contains(q, ignoreCase = true))
+                }
+                .take(5)
         }
     }
     val resolvedExistingCourse = remember(selectedCourse, courseQuery, activeAvailableCourses) {
@@ -156,6 +200,59 @@ fun UserFormSheet(
             val q = courseQuery.trim()
             q.isNotEmpty() && (it.kode.equals(q, ignoreCase = true) || it.nama.equals(q, ignoreCase = true))
         }
+    }
+
+    fun tryAppendPendingDosenCourse(): Boolean {
+        val hasPending = courseQuery.isNotBlank() || kelasInput.isNotBlank() || newCourseCode.isNotBlank()
+        if (!hasPending) return true
+
+        val singleClassRegex = Regex("^[A-Z]{1,2}$")
+        val cleanClasses = kelasInput.split(",")
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() }
+            .distinct()
+
+        val err = when {
+            resolvedExistingCourse == null && courseQuery.trim().isEmpty() ->
+                R.string.user_form_course_error_name_empty
+            resolvedExistingCourse == null && courseQuery.trim().length > ClassMuUtils.MAX_COURSE_NAME_LENGTH ->
+                R.string.user_form_course_error_name_max
+            resolvedExistingCourse == null && newCourseCode.trim().isEmpty() ->
+                R.string.user_form_course_error_code_empty
+            resolvedExistingCourse == null && (newCourseSemester.trim().toIntOrNull() !in 1..14) ->
+                R.string.user_form_course_error_semester
+            resolvedExistingCourse == null && !ClassMuUtils.isSemesterInActiveTerm(newCourseSemester) ->
+                R.string.user_form_course_error_inactive_semester
+            kelasInput.isNotBlank() && (cleanClasses.isEmpty() || cleanClasses.any { !singleClassRegex.matches(it) }) ->
+                R.string.user_form_course_error_class
+            else -> null
+        }
+        if (err != null) {
+            courseErrorRes = err
+            return false
+        }
+
+        val entry = CourseAssignmentInput(
+            kodeMk = resolvedExistingCourse?.kode ?: newCourseCode.trim().uppercase(),
+            namaMk = resolvedExistingCourse?.nama ?: courseQuery.trim(),
+            semester = resolvedExistingCourse?.semester ?: newCourseSemester.trim().ifBlank { "1" },
+            kelas = cleanClasses.sorted().joinToString(",")
+        )
+        val existingIdx = dosenAssignments.indexOfFirst {
+            it.kodeMk.equals(entry.kodeMk, ignoreCase = true)
+        }
+        if (existingIdx >= 0) {
+            dosenAssignments[existingIdx] = entry
+        } else {
+            dosenAssignments.add(entry)
+        }
+        courseQuery = ""
+        selectedCourse = null
+        newCourseCode = ""
+        newCourseSemester = "1"
+        kelasInput = ""
+        courseErrorRes = null
+        return true
     }
 
     val idLabel = stringResource(
@@ -195,42 +292,57 @@ fun UserFormSheet(
             null
         }
 
-        val hasCourseInput = isAddMode &&
-            (role == UserRole.DOSEN || role == UserRole.MAHASISWA) &&
-            (courseQuery.isNotBlank() || kelasInput.isNotBlank() || newCourseCode.isNotBlank())
         val singleClassRegex = Regex("^[A-Z]{1,2}$")
-        val cleanClasses = kelasInput.split(",")
-            .map { it.trim().uppercase() }
-            .filter { it.isNotBlank() }
-            .distinct()
+        var submitCourseAssignments: List<CourseAssignmentInput> = emptyList()
+        var submitKodeMk: String? = null
+        var submitNamaMk: String? = null
+        var submitSemester: String? = null
+        var submitKelas: String? = null
 
-        courseErrorRes = if (hasCourseInput) {
-            when (role) {
-                UserRole.MAHASISWA -> when {
+        if (role == UserRole.DOSEN) {
+            if (!tryAppendPendingDosenCourse()) {
+                return
+            }
+            // Validasi kelas di setiap kartu MK dosen
+            for (item in dosenAssignments) {
+                val clsTokens = item.kelas.split(",")
+                    .map { it.trim().uppercase() }
+                    .filter { it.isNotBlank() }
+                if (item.kelas.isNotBlank() && (clsTokens.isEmpty() || clsTokens.any { !singleClassRegex.matches(it) })) {
+                    courseErrorRes = R.string.user_form_course_error_class
+                    return
+                }
+            }
+            courseErrorRes = null
+            submitCourseAssignments = dosenAssignments.toList()
+            val first = submitCourseAssignments.firstOrNull()
+            submitKodeMk = first?.kodeMk?.trim()?.uppercase()?.ifBlank { null }
+            submitNamaMk = first?.namaMk?.trim()?.ifBlank { null }
+            submitSemester = first?.semester?.trim()?.ifBlank { "1" }
+            submitKelas = first?.kelas?.trim()?.uppercase()?.ifBlank { null }
+        } else {
+            val hasCourseInput = isAddMode && role == UserRole.MAHASISWA &&
+                (courseQuery.isNotBlank() || kelasInput.isNotBlank() || newCourseCode.isNotBlank())
+            val cleanClasses = kelasInput.split(",")
+                .map { it.trim().uppercase() }
+                .filter { it.isNotBlank() }
+                .distinct()
+
+            courseErrorRes = if (hasCourseInput) {
+                when {
                     resolvedExistingCourse == null -> R.string.user_form_course_error_not_found_mhs
                     cleanClasses.size != 1 || !singleClassRegex.matches(cleanClasses.first()) ->
                         R.string.user_form_course_error_class
                     else -> null
                 }
-                UserRole.DOSEN -> when {
-                    resolvedExistingCourse == null && courseQuery.trim().isEmpty() ->
-                        R.string.user_form_course_error_name_empty
-                    resolvedExistingCourse == null && courseQuery.trim().length > ClassMuUtils.MAX_COURSE_NAME_LENGTH ->
-                        R.string.user_form_course_error_name_max
-                    resolvedExistingCourse == null && newCourseCode.trim().isEmpty() ->
-                        R.string.user_form_course_error_code_empty
-                    resolvedExistingCourse == null && (newCourseSemester.trim().toIntOrNull() !in 1..14) ->
-                        R.string.user_form_course_error_semester
-                    resolvedExistingCourse == null && !ClassMuUtils.isSemesterInActiveTerm(newCourseSemester) ->
-                        R.string.user_form_course_error_inactive_semester
-                    kelasInput.isNotBlank() && (cleanClasses.isEmpty() || cleanClasses.any { !singleClassRegex.matches(it) }) ->
-                        R.string.user_form_course_error_class
-                    else -> null
-                }
-                UserRole.ADMIN -> null
+            } else {
+                null
             }
-        } else {
-            null
+            if (hasCourseInput) {
+                submitKodeMk = resolvedExistingCourse?.kode ?: newCourseCode.trim().uppercase().ifBlank { null }
+                submitNamaMk = resolvedExistingCourse?.nama ?: courseQuery.trim().ifBlank { null }
+                submitKelas = cleanClasses.joinToString(",").ifBlank { null }
+            }
         }
 
         if (nameErrorRes != null || idErrorText != null || emailErrorRes != null ||
@@ -239,27 +351,7 @@ fun UserFormSheet(
             return
         }
         submitErrorRes = null
-
-        val submitKodeMk = if (hasCourseInput) {
-            resolvedExistingCourse?.kode ?: newCourseCode.trim().uppercase().ifBlank { null }
-        } else {
-            null
-        }
-        val submitNamaMk = if (hasCourseInput) {
-            resolvedExistingCourse?.nama ?: courseQuery.trim().ifBlank { null }
-        } else {
-            null
-        }
-        val submitSemester = if (hasCourseInput && role == UserRole.DOSEN) {
-            resolvedExistingCourse?.semester ?: newCourseSemester.trim().ifBlank { "1" }
-        } else {
-            null
-        }
-        val submitKelas = if (hasCourseInput && cleanClasses.isNotEmpty()) {
-            cleanClasses.joinToString(",")
-        } else {
-            null
-        }
+        submitErrorText = null
 
         val defaultProdi = initialUser?.prodi.orEmpty()
         coroutineScope.launch {
@@ -275,10 +367,20 @@ fun UserFormSheet(
                     submitKodeMk,
                     submitNamaMk,
                     submitSemester,
-                    submitKelas
+                    submitKelas,
+                    submitCourseAssignments
                 )
             } else {
-                onSubmitEdit(initialUser.id, nama, nomorInduk, email, role, defaultProdi, isActive)
+                onSubmitEdit(
+                    initialUser.id,
+                    nama,
+                    nomorInduk,
+                    email,
+                    role,
+                    defaultProdi,
+                    isActive,
+                    if (role == UserRole.DOSEN) submitCourseAssignments else null
+                )
             }
 
             when (result) {
@@ -286,6 +388,7 @@ fun UserFormSheet(
                     idErrorText = context.getString(R.string.user_form_error_id_duplicate)
                 UserSaveResult.DuplicateEmail -> emailErrorRes = R.string.user_form_error_email_duplicate
                 UserSaveResult.InvalidInput -> submitErrorRes = R.string.user_form_error_server_rejected
+                is UserSaveResult.ServerError -> submitErrorText = result.message
                 UserSaveResult.NetworkError -> submitErrorRes = R.string.user_form_error_network
                 is UserSaveResult.Success -> Unit
             }
@@ -399,8 +502,10 @@ fun UserFormSheet(
                                         newCourseCode = ""
                                         newCourseSemester = "1"
                                         kelasInput = ""
+                                        dosenAssignments.clear()
                                         courseErrorRes = null
                                         submitErrorRes = null
+                                        submitErrorText = null
                                     },
                                 shape = RoundedCornerShape(12.dp),
                                 color = chipBg,
@@ -512,7 +617,7 @@ fun UserFormSheet(
                 }
 
                 AnimatedVisibility(
-                    visible = isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA),
+                    visible = role == UserRole.DOSEN || (isAddMode && role == UserRole.MAHASISWA),
                     enter = expandVertically(tween(240)) + fadeIn(tween(220)),
                     exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
                 ) {
@@ -540,6 +645,121 @@ fun UserFormSheet(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+
+                            // Daftar Multi-MK Dosen yang sudah ditambahkan (masing-masing punya kelas sendiri)
+                            if (role == UserRole.DOSEN && dosenAssignments.isNotEmpty()) {
+                                dosenAssignments.forEachIndexed { idx, item ->
+                                    val existingOwnerCourse = availableCourses.firstOrNull {
+                                        it.kode.equals(item.kodeMk, ignoreCase = true)
+                                    }
+                                    val isReassigning = existingOwnerCourse != null &&
+                                        existingOwnerCourse.idDosen.isNotBlank() &&
+                                        existingOwnerCourse.idDosen != initialUser?.id &&
+                                        existingOwnerCourse.idDosen != initialUser?.nomorInduk
+                                    val oldOwnerName = if (isReassigning) {
+                                        userNameByIdOrNidn[existingOwnerCourse?.idDosen]
+                                            ?: existingOwnerCourse?.namaDosen?.ifBlank { existingOwnerCourse.idDosen }
+                                            ?: ""
+                                    } else {
+                                        ""
+                                    }
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                        border = BorderStroke(0.75.dp, ClassMuTheme.colors.cardBorder)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = "${item.kodeMk} · ${item.namaMk}",
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = "Semester ${item.semester.ifBlank { "-" }}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        dosenAssignments.removeAt(idx)
+                                                        courseErrorRes = null
+                                                    },
+                                                    modifier = Modifier.size(30.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Delete,
+                                                        contentDescription = "Hapus MK",
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (isReassigning && oldOwnerName.isNotBlank()) {
+                                                Text(
+                                                    text = "Dialihkan dari $oldOwnerName",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            val rowClassSet = item.kelas
+                                                .split(",")
+                                                .map { it.trim().uppercase() }
+                                                .filter { it.isNotBlank() }
+                                                .toSet()
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                listOf("A", "B", "C", "D", "E", "F").forEach { cls ->
+                                                    val isPicked = cls in rowClassSet
+                                                    FilterChip(
+                                                        selected = isPicked,
+                                                        onClick = {
+                                                            val next = if (isPicked) rowClassSet - cls else rowClassSet + cls
+                                                            dosenAssignments[idx] = item.copy(
+                                                                kelas = next.sorted().joinToString(",")
+                                                            )
+                                                            courseErrorRes = null
+                                                        },
+                                                        label = { Text(cls) }
+                                                    )
+                                                }
+                                            }
+                                            OutlinedTextField(
+                                                value = item.kelas,
+                                                onValueChange = { raw ->
+                                                    val filtered = raw.uppercase()
+                                                        .filter { ch -> ch.isLetter() || ch == ',' || ch == ' ' }
+                                                        .take(30)
+                                                    dosenAssignments[idx] = item.copy(kelas = filtered)
+                                                    courseErrorRes = null
+                                                },
+                                                placeholder = {
+                                                    Text(stringResource(R.string.user_form_course_class_placeholder_dosen))
+                                                },
+                                                singleLine = true,
+                                                shape = RoundedCornerShape(12.dp),
+                                                colors = classMuTonalTextFieldColors(),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             FormField(
                                 label = stringResource(R.string.user_form_course_search_label),
                                 value = courseQuery,
@@ -590,6 +810,13 @@ fun UserFormSheet(
                                                         append("Semester ${course.semester.ifBlank { "-" }}")
                                                         if (course.kelas.isNotBlank()) {
                                                             append(" · Kelas: ${course.kelas}")
+                                                        }
+                                                        val owner = userNameByIdOrNidn[course.idDosen] ?: course.namaDosen
+                                                        if (role == UserRole.DOSEN && owner.isNotBlank() &&
+                                                            course.idDosen != initialUser?.id &&
+                                                            course.idDosen != initialUser?.nomorInduk
+                                                        ) {
+                                                            append(" · Saat ini: $owner")
                                                         }
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
@@ -706,6 +933,22 @@ fun UserFormSheet(
                                 )
                             }
 
+                            if (role == UserRole.DOSEN) {
+                                OutlinedButton(
+                                    onClick = { tryAppendPendingDosenCourse() },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text("Tambahkan MK ke Daftar")
+                                }
+                            }
+
                             courseErrorRes?.let { errRes ->
                                 val errMsg = if (errRes == R.string.user_form_course_error_inactive_semester) {
                                     stringResource(errRes, ClassMuUtils.activePeriodLabel())
@@ -721,7 +964,7 @@ fun UserFormSheet(
                         }
                     }
                 }
-                if (!isAddMode && (role == UserRole.DOSEN || role == UserRole.MAHASISWA)) {
+                if (!isAddMode && role == UserRole.MAHASISWA) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -815,18 +1058,19 @@ fun UserFormSheet(
                 }
 
                 AnimatedVisibility(
-                    visible = submitErrorRes != null,
+                    visible = submitErrorRes != null || submitErrorText != null,
                     enter = expandVertically(tween(200)) + fadeIn(tween(180)),
                     exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
                 ) {
-                    submitErrorRes?.let { errRes ->
+                    val errText = submitErrorText ?: submitErrorRes?.let { stringResource(it) }
+                    errText?.let { message ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.errorContainer
                         ) {
                             Text(
-                                text = stringResource(errRes),
+                                text = message,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)

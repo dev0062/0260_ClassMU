@@ -1,5 +1,7 @@
 package com.example.projectpam.model.usecase.admin
 
+import com.example.projectpam.model.domain.CourseAssignmentInput
+import com.example.projectpam.model.domain.CsvImportResult
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
 import com.example.projectpam.model.repository.ClassMuRepository
@@ -24,7 +26,8 @@ class AddUserUseCase(
         kodeMk: String? = null,
         namaMk: String? = null,
         semester: String? = null,
-        kelas: String? = null
+        kelas: String? = null,
+        courseAssignments: List<CourseAssignmentInput> = emptyList()
     ): UserSaveResult {
         val cleanName = nama.trim()
         val cleanId = nomorInduk.trim()
@@ -61,7 +64,21 @@ class AddUserUseCase(
             kodeMk = kodeMk?.trim()?.uppercase()?.ifBlank { null },
             namaMk = namaMk?.trim()?.ifBlank { null },
             semester = semester?.trim()?.ifBlank { null },
-            kelas = kelas?.trim()?.uppercase()?.ifBlank { null }
+            kelas = kelas?.trim()?.uppercase()?.ifBlank { null },
+            courseAssignments = courseAssignments
+        )
+    }
+
+    suspend fun importCsv(
+        csvText: String,
+        defaultRole: UserRole? = null,
+        bearerToken: String? = null
+    ): CsvImportResult? {
+        if (csvText.isBlank()) return null
+        return repository.importUsersCsv(
+            csvText = csvText,
+            defaultRole = defaultRole,
+            bearerToken = bearerToken
         )
     }
 }

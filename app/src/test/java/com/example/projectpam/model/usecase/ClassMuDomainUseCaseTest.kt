@@ -5,6 +5,7 @@ import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastActionResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.CourseInfo
 import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.SessionState
@@ -393,7 +394,8 @@ private class FakeClassMuRepository(
     override suspend fun addUser(
         nama: String, nomorInduk: String, email: String, password: String,
         role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?,
-        kodeMk: String?, namaMk: String?, semester: String?, kelas: String?
+        kodeMk: String?, namaMk: String?, semester: String?, kelas: String?,
+        courseAssignments: List<CourseAssignmentInput>
     ): UserSaveResult {
         if (usersFlow.value.any { it.nomorInduk.equals(nomorInduk, true) }) {
             return UserSaveResult.DuplicateIdentifier
@@ -412,7 +414,8 @@ private class FakeClassMuRepository(
 
     override suspend fun updateUser(
         userId: String, nama: String, nomorInduk: String, email: String,
-        role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?
+        role: UserRole, prodi: String, isActive: Boolean, bearerToken: String?,
+        courseAssignments: List<CourseAssignmentInput>?
     ): UserSaveResult {
         val existing = usersFlow.value.firstOrNull { it.id == userId } ?: return UserSaveResult.InvalidInput
         val updated = existing.copy(nama = nama, nomorInduk = nomorInduk, email = email, role = role, prodi = prodi, isActive = isActive)

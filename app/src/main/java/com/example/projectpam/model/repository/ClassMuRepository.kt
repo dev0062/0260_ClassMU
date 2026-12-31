@@ -3,7 +3,9 @@ package com.example.projectpam.model.repository
 import com.example.projectpam.model.domain.AuthResult
 import com.example.projectpam.model.domain.BroadcastCategory
 import com.example.projectpam.model.domain.BroadcastMessage
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.CourseInfo
+import com.example.projectpam.model.domain.CsvImportResult
 import com.example.projectpam.model.domain.KrsEntry
 import com.example.projectpam.model.domain.UserDeleteResult
 import com.example.projectpam.model.domain.UserModel
@@ -38,7 +40,8 @@ interface ClassMuRepository {
         kodeMk: String? = null,
         namaMk: String? = null,
         semester: String? = null,
-        kelas: String? = null
+        kelas: String? = null,
+        courseAssignments: List<CourseAssignmentInput> = emptyList()
     ): UserSaveResult
 
     suspend fun updateUser(
@@ -49,8 +52,15 @@ interface ClassMuRepository {
         role: UserRole,
         prodi: String,
         isActive: Boolean,
-        bearerToken: String? = null
+        bearerToken: String? = null,
+        courseAssignments: List<CourseAssignmentInput>? = null
     ): UserSaveResult
+
+    suspend fun importUsersCsv(
+        csvText: String,
+        defaultRole: UserRole? = null,
+        bearerToken: String? = null
+    ): CsvImportResult? = null
 
     suspend fun toggleUserActive(userId: String, bearerToken: String? = null): UserModel?
     suspend fun resetUserPassword(userId: String, newPassword: String, bearerToken: String? = null): Boolean

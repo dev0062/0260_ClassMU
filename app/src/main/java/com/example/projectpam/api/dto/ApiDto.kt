@@ -29,6 +29,36 @@ data class UserDto(
 )
 
 @Serializable
+data class CourseAssignmentDto(
+    @SerialName("kode_mk") val kodeMk: String = "",
+    @SerialName("nama_mk") val namaMk: String = "",
+    val semester: String = "",
+    val kelas: String = ""
+)
+
+@Serializable
+data class CsvImportRequest(
+    @SerialName("csv_text") val csvText: String,
+    @SerialName("default_role") val defaultRole: String? = null
+)
+
+@Serializable
+data class CsvImportRowErrorDto(
+    val row: Int = 0,
+    val message: String = ""
+)
+
+@Serializable
+data class CsvImportResponse(
+    @SerialName("created_users") val createdUsers: Int = 0,
+    @SerialName("reused_users") val reusedUsers: Int = 0,
+    @SerialName("assigned_courses") val assignedCourses: Int = 0,
+    @SerialName("assigned_krs") val assignedKrs: Int = 0,
+    @SerialName("failed_rows") val failedRows: Int = 0,
+    val errors: List<CsvImportRowErrorDto> = emptyList()
+)
+
+@Serializable
 data class CreateUserRequest(
     @SerialName("nomor_induk") val nomorInduk: String,
     @SerialName("nama_lengkap") val namaLengkap: String,
@@ -40,7 +70,8 @@ data class CreateUserRequest(
     @SerialName("kode_mk") val kodeMk: String? = null,
     @SerialName("nama_mk") val namaMk: String? = null,
     val semester: String? = null,
-    val kelas: String? = null
+    val kelas: String? = null,
+    @SerialName("course_assignments") val courseAssignments: List<CourseAssignmentDto>? = null
 )
 
 @Serializable
@@ -50,7 +81,8 @@ data class UpdateUserRequest(
     val email: String,
     val role: String,
     val prodi: String,
-    @SerialName("is_active") val isActive: Boolean
+    @SerialName("is_active") val isActive: Boolean,
+    @SerialName("course_assignments") val courseAssignments: List<CourseAssignmentDto>? = null
 )
 
 @Serializable

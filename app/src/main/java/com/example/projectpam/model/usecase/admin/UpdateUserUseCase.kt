@@ -1,5 +1,6 @@
 package com.example.projectpam.model.usecase.admin
 
+import com.example.projectpam.model.domain.CourseAssignmentInput
 import com.example.projectpam.model.domain.UserRole
 import com.example.projectpam.model.domain.UserSaveResult
 import com.example.projectpam.model.repository.ClassMuRepository
@@ -19,7 +20,8 @@ class UpdateUserUseCase(
         role: UserRole,
         prodi: String,
         isActive: Boolean,
-        bearerToken: String? = null
+        bearerToken: String? = null,
+        courseAssignments: List<CourseAssignmentInput>? = null
     ): UserSaveResult {
         val cleanName = nama.trim()
         val cleanId = nomorInduk.trim()
@@ -40,7 +42,8 @@ class UpdateUserUseCase(
             role = role,
             prodi = prodi.trim(),
             isActive = isActive,
-            bearerToken = bearerToken
+            bearerToken = bearerToken,
+            courseAssignments = courseAssignments
         )
     }
 }

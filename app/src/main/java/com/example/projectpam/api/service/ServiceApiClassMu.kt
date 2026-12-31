@@ -4,6 +4,8 @@ import com.example.projectpam.api.dto.BroadcastDto
 import com.example.projectpam.api.dto.BroadcastPayloadRequest
 import com.example.projectpam.api.dto.CourseDto
 import com.example.projectpam.api.dto.CreateUserRequest
+import com.example.projectpam.api.dto.CsvImportRequest
+import com.example.projectpam.api.dto.CsvImportResponse
 import com.example.projectpam.api.dto.FcmTokenRequest
 import com.example.projectpam.api.dto.KrsDto
 import com.example.projectpam.api.dto.LoginRequest
@@ -58,6 +60,12 @@ interface ServiceApiClassMu {
         @Header("Authorization") bearerToken: String,
         @Body request: CreateUserRequest
     ): UserDto
+
+    @POST("users/import-csv")
+    suspend fun importUsersCsv(
+        @Header("Authorization") bearerToken: String,
+        @Body request: CsvImportRequest
+    ): CsvImportResponse
 
     @PUT("users/{id}")
     suspend fun updateUser(
