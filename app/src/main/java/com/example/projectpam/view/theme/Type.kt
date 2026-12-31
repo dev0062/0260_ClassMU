@@ -9,8 +9,8 @@ import androidx.compose.ui.unit.sp
 import com.example.projectpam.R
 
 /**
- * Tipografi Seragam ClassMU (Compact & Airy Scale — 2 Font):
- * - Outfit untuk judul & hirarki utama yang presisi dan lega
+ * Tipografi Seragam ClassMU (Revisi V2 — 2 Font):
+ * - Outfit untuk judul & hirarki utama yang presisi, tegas, dan modern
  * - Manrope untuk isi bacaan, label UI, serta NIM/NIDN/kode MK/jam dengan angka tabular (tnum)
  */
 val OutfitFontFamily = FontFamily(
@@ -25,11 +25,15 @@ val ManropeFontFamily = FontFamily(
     Font(R.font.manrope_bold, FontWeight.Bold)
 )
 
+/**
+ * Gaya metadata angka/kode seragam memakai Manrope dengan tabular figures ("tnum")
+ * agar NIM, NIDN, kode MK, jam, dan counter sejajar rapi tanpa berganti keluarga font.
+ */
 val MonoSmallTextStyle = TextStyle(
     fontFamily = ManropeFontFamily,
     fontWeight = FontWeight.Medium,
-    fontSize = 11.sp,
-    lineHeight = 15.sp,
+    fontSize = 12.sp,
+    lineHeight = 16.5.sp,
     letterSpacing = 0.sp,
     fontFeatureSettings = "tnum"
 )
@@ -37,8 +41,8 @@ val MonoSmallTextStyle = TextStyle(
 val MonoLabelTextStyle = TextStyle(
     fontFamily = ManropeFontFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 10.sp,
-    lineHeight = 13.5.sp,
+    fontSize = 11.sp,
+    lineHeight = 15.sp,
     letterSpacing = 0.05.sp,
     fontFeatureSettings = "tnum"
 )
@@ -47,87 +51,87 @@ val Typography = Typography(
     displaySmall = TextStyle(
         fontFamily = OutfitFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.5).sp
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = OutfitFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 27.sp,
-        letterSpacing = (-0.45).sp
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.55).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = OutfitFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 18.5.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.3).sp
+        fontSize = 21.sp,
+        lineHeight = 27.sp,
+        letterSpacing = (-0.35).sp
     ),
     titleLarge = TextStyle(
         fontFamily = OutfitFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.5.sp,
-        lineHeight = 22.sp,
+        fontSize = 18.5.sp,
+        lineHeight = 24.sp,
         letterSpacing = (-0.25).sp
     ),
     titleMedium = TextStyle(
         fontFamily = OutfitFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 20.5.sp,
+        fontSize = 16.5.sp,
+        lineHeight = 22.5.sp,
         letterSpacing = (-0.2).sp
     ),
     titleSmall = TextStyle(
         fontFamily = OutfitFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 19.sp,
-        letterSpacing = (-0.1).sp
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.15).sp
     ),
     bodyLarge = TextStyle(
         fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 21.5.sp,
+        fontSize = 15.sp,
+        lineHeight = 24.sp,
         letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.5.sp,
-        lineHeight = 18.5.sp,
+        fontSize = 13.5.sp,
+        lineHeight = 20.5.sp,
         letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
         fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 11.5.sp,
-        lineHeight = 16.sp,
+        fontSize = 12.sp,
+        lineHeight = 17.5.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     ),
     labelLarge = TextStyle(
         fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 17.sp,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
         letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
         fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.5.sp,
-        lineHeight = 15.sp,
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
         fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 10.5.sp,
-        lineHeight = 13.5.sp,
+        fontSize = 11.sp,
+        lineHeight = 14.5.sp,
         letterSpacing = 0.05.sp,
         fontFeatureSettings = "tnum"
     )
