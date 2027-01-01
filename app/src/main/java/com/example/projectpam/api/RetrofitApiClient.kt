@@ -82,7 +82,7 @@ object RetrofitApiClient {
      * Membuka koneksi Server-Sent Events (`GET /api/events`) agar perubahan data
      * dari perangkat lain langsung memicu sinkronisasi otomatis secara real-time.
      */
-    fun observeRealtimeSync(bearerToken: String, baseUrl: String = resolveBaseUrl()): Flow<Unit> = flow {
+     fun observeRealtimeSync(bearerToken: String, baseUrl: String = resolveBaseUrl()): Flow<Unit> = flow {
         val url = baseUrl.trimEnd('/') + "/events"
         val request = Request.Builder()
             .url(url)

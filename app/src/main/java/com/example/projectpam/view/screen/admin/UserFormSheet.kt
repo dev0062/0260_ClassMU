@@ -126,21 +126,23 @@ fun UserFormSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isAddMode = initialUser == null
 
-    var nama by remember(initialUser) { mutableStateOf(initialUser?.nama ?: "") }
-    var role by remember(initialUser) { mutableStateOf(initialUser?.role ?: UserRole.MAHASISWA) }
-    var nomorInduk by remember(initialUser) { mutableStateOf(initialUser?.nomorInduk ?: "") }
-    var email by remember(initialUser) { mutableStateOf(initialUser?.email ?: "") }
-    var password by remember(initialUser) { mutableStateOf("") }
-    var isActive by remember(initialUser) { mutableStateOf(initialUser?.isActive ?: true) }
+    val initialKey = initialUser?.id
+    var nama by remember(initialKey) { mutableStateOf(initialUser?.nama ?: "") }
+    var role by remember(initialKey) { mutableStateOf(initialUser?.role ?: UserRole.MAHASISWA) }
+    var nomorInduk by remember(initialKey) { mutableStateOf(initialUser?.nomorInduk ?: "") }
+    var email by remember(initialKey) { mutableStateOf(initialUser?.email ?: "") }
+    var password by remember(initialKey) { mutableStateOf("") }
+    var isActive by remember(initialKey) { mutableStateOf(initialUser?.isActive ?: true) }
 
-    var courseQuery by remember(initialUser) { mutableStateOf("") }
-    var selectedCourse by remember(initialUser) { mutableStateOf<CourseInfo?>(null) }
-    var newCourseCode by remember(initialUser) { mutableStateOf("") }
-    var newCourseSemester by remember(initialUser) { mutableStateOf("1") }
-    var kelasInput by remember(initialUser) { mutableStateOf("") }
+    var courseQuery by remember(initialKey) { mutableStateOf("") }
+    var selectedCourse by remember(initialKey) { mutableStateOf<CourseInfo?>(null) }
+    var newCourseCode by remember(initialKey) { mutableStateOf("") }
+    var newCourseSemester by remember(initialKey) { mutableStateOf("1") }
+    var kelasInput by remember(initialKey) { mutableStateOf("") }
 
     // Daftar Multi-MK untuk Dosen (baik Tambah maupun Edit + Alihkan Dosen Pengampu)
-    val dosenAssignments = remember(initialUser, availableCourses) {
+    // Di-key hanya berdasarkan initialKey agar pembaruan SSE/Room di background tidak mereset edit yang belum disimpan.
+    val dosenAssignments = remember(initialKey) {
         mutableStateListOf<CourseAssignmentInput>().apply {
             if (initialUser?.role == UserRole.DOSEN) {
                 availableCourses
@@ -202,9 +204,15 @@ fun UserFormSheet(
         }
     }
 
-    fun tryAppendPendingDosenCourse(): Boolean {
+    fun tryAppendPendingDosenCourse(requireNonEmpty: Boolean = false): Boolean {
         val hasPending = courseQuery.isNotBlank() || kelasInput.isNotBlank() || newCourseCode.isNotBlank()
-        if (!hasPending) return true
+        if (!hasPending) {
+            if (requireNonEmpty) {
+                courseErrorRes = R.string.user_form_course_error_name_empty
+                return false
+            }
+            return true
+        }
 
         val singleClassRegex = Regex("^[A-Z]{1,2}$")
         val cleanClasses = kelasInput.split(",")
@@ -223,7 +231,7 @@ fun UserFormSheet(
                 R.string.user_form_course_error_semester
             resolvedExistingCourse == null && !ClassMuUtils.isSemesterInActiveTerm(newCourseSemester) ->
                 R.string.user_form_course_error_inactive_semester
-            kelasInput.isNotBlank() && (cleanClasses.isEmpty() || cleanClasses.any { !singleClassRegex.matches(it) }) ->
+            cleanClasses.isEmpty() || cleanClasses.any { !singleClassRegex.matches(it) } ->
                 R.string.user_form_course_error_class
             else -> null
         }
@@ -303,12 +311,12 @@ fun UserFormSheet(
             if (!tryAppendPendingDosenCourse()) {
                 return
             }
-            // Validasi kelas di setiap kartu MK dosen
+            // Validasi kelas di setiap kartu MK dosen (minimal 1 kelas valid per MK)
             for (item in dosenAssignments) {
                 val clsTokens = item.kelas.split(",")
                     .map { it.trim().uppercase() }
                     .filter { it.isNotBlank() }
-                if (item.kelas.isNotBlank() && (clsTokens.isEmpty() || clsTokens.any { !singleClassRegex.matches(it) })) {
+                if (clsTokens.isEmpty() || clsTokens.any { !singleClassRegex.matches(it) }) {
                     courseErrorRes = R.string.user_form_course_error_class
                     return
                 }
@@ -764,10 +772,14 @@ fun UserFormSheet(
                                 label = stringResource(R.string.user_form_course_search_label),
                                 value = courseQuery,
                                 onValueChange = {
+                                    val hadSelection = selectedCourse != null
                                     courseQuery = it.take(ClassMuUtils.MAX_COURSE_NAME_LENGTH)
                                     selectedCourse = null
-                                    if (it.isBlank()) {
+                                    if (it.isBlank() || hadSelection) {
                                         newCourseCode = ""
+                                        if (hadSelection && role == UserRole.DOSEN) {
+                                            kelasInput = ""
+                                        }
                                     }
                                     courseErrorRes = null
                                 },
@@ -796,6 +808,9 @@ fun UserFormSheet(
                                                         courseQuery = "${course.kode} - ${course.nama}"
                                                         newCourseCode = course.kode
                                                         newCourseSemester = course.semester.ifBlank { "1" }
+                                                        if (role == UserRole.DOSEN) {
+                                                            kelasInput = course.kelas
+                                                        }
                                                         courseErrorRes = null
                                                     }
                                                     .padding(horizontal = 12.dp, vertical = 9.dp)
@@ -935,7 +950,7 @@ fun UserFormSheet(
 
                             if (role == UserRole.DOSEN) {
                                 OutlinedButton(
-                                    onClick = { tryAppendPendingDosenCourse() },
+                                    onClick = { tryAppendPendingDosenCourse(requireNonEmpty = true) },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {

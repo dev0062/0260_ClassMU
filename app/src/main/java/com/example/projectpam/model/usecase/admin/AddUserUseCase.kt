@@ -43,13 +43,46 @@ class AddUserUseCase(
         if (!ClassMuUtils.isStrongPassword(cleanPass)) {
             return UserSaveResult.InvalidInput
         }
+        val singleClassRegex = Regex("^[A-Z]{1,2}$")
+        val cleanKodeMk = kodeMk?.trim()?.uppercase()?.ifBlank { null }
+        if (cleanKodeMk != null && cleanKodeMk.length > 10) {
+            return UserSaveResult.InvalidInput
+        }
         val cleanNamaMk = namaMk?.trim()?.ifBlank { null }
         if (cleanNamaMk != null && cleanNamaMk.length > ClassMuUtils.MAX_COURSE_NAME_LENGTH) {
             return UserSaveResult.InvalidInput
         }
         val cleanSemester = semester?.trim()?.ifBlank { null }
-        if (cleanSemester != null && !ClassMuUtils.isSemesterInActiveTerm(cleanSemester)) {
-            return UserSaveResult.InvalidInput
+        if (cleanSemester != null) {
+            val semNum = cleanSemester.toIntOrNull()
+            if (semNum != null && semNum !in 1..14) return UserSaveResult.InvalidInput
+            if (!ClassMuUtils.isSemesterInActiveTerm(cleanSemester)) {
+                return UserSaveResult.InvalidInput
+            }
+        }
+        val cleanKelas = kelas?.trim()?.uppercase()?.ifBlank { null }
+        if (cleanKelas != null) {
+            val kelasTokens = cleanKelas.split(",").map { it.trim() }.filter { it.isNotBlank() }
+            if (kelasTokens.isEmpty() || kelasTokens.any { !singleClassRegex.matches(it) }) {
+                return UserSaveResult.InvalidInput
+            }
+        }
+
+        for (item in courseAssignments) {
+            val itemKode = item.kodeMk.trim().uppercase()
+            val itemNama = item.namaMk.trim()
+            if (itemKode.isBlank() && itemNama.isBlank()) return UserSaveResult.InvalidInput
+            if (itemKode.length > 10) return UserSaveResult.InvalidInput
+            if (itemNama.length > ClassMuUtils.MAX_COURSE_NAME_LENGTH) return UserSaveResult.InvalidInput
+            val itemSem = item.semester.trim()
+            if (itemSem.isNotBlank()) {
+                val semNum = itemSem.toIntOrNull()
+                if (semNum != null && semNum !in 1..14) return UserSaveResult.InvalidInput
+                if (!ClassMuUtils.isSemesterInActiveTerm(itemSem)) return UserSaveResult.InvalidInput
+            }
+            val itemClasses = item.kelas.split(",").map { it.trim().uppercase() }.filter { it.isNotBlank() }
+            if (role == UserRole.DOSEN && itemClasses.isEmpty()) return UserSaveResult.InvalidInput
+            if (itemClasses.any { !singleClassRegex.matches(it) }) return UserSaveResult.InvalidInput
         }
 
         return repository.addUser(
@@ -61,10 +94,10 @@ class AddUserUseCase(
             prodi = prodi.trim(),
             isActive = isActive,
             bearerToken = bearerToken,
-            kodeMk = kodeMk?.trim()?.uppercase()?.ifBlank { null },
-            namaMk = namaMk?.trim()?.ifBlank { null },
-            semester = semester?.trim()?.ifBlank { null },
-            kelas = kelas?.trim()?.uppercase()?.ifBlank { null },
+            kodeMk = cleanKodeMk,
+            namaMk = cleanNamaMk,
+            semester = cleanSemester,
+            kelas = cleanKelas,
             courseAssignments = courseAssignments
         )
     }

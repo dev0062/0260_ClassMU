@@ -235,7 +235,7 @@ fun AdminHomeScreen(
                     ) { tab ->
                         if (tab == 0) {
                             EditorialPanelHeader(
-                                eyebrowText = stringResource(R.string.brand_eyebrow_admin),
+                                eyebrowText = "${stringResource(R.string.brand_eyebrow_admin)} · ${ClassMuUtils.activePeriodLabel()}",
                                 title = stringResource(R.string.admin_title),
                                 subtitle = "${stringResource(R.string.admin_panel_subtitle)} · ${stringResource(R.string.admin_accounts_pill, users.size)}",
                                 onBanner = true,

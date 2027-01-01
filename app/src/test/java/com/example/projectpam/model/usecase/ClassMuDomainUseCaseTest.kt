@@ -19,6 +19,7 @@ import com.example.projectpam.model.usecase.admin.AddUserUseCase
 import com.example.projectpam.model.usecase.admin.DeleteUserUseCase
 import com.example.projectpam.model.usecase.admin.ResetUserPasswordUseCase
 import com.example.projectpam.model.usecase.admin.ToggleUserStatusUseCase
+import com.example.projectpam.model.usecase.admin.UpdateUserUseCase
 import com.example.projectpam.model.usecase.auth.LoginUseCase
 import com.example.projectpam.model.usecase.auth.LogoutUseCase
 import com.example.projectpam.model.usecase.auth.UpdatePushNotificationsUseCase
@@ -212,6 +213,106 @@ class ClassMuDomainUseCaseTest {
             UserSaveResult.InvalidInput,
             addUser("Budi Santoso", "20240140779", "budi.ft24@mail.umy.ac.id", "Ab1     c", UserRole.MAHASISWA, "TI", true)
         )
+    }
+
+    @Test
+    fun `QA multi-MK dosen memvalidasi semester aktif dan format kelas pada tambah maupun edit user`() = runBlocking {
+        val addUser = AddUserUseCase(fakeRepo)
+        val updateUser = UpdateUserUseCase(fakeRepo)
+
+        // Tolak MK semester Genap (4) pada periode Ganjil
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser(
+                nama = "Dr. Asroni",
+                nomorInduk = "0512038999",
+                email = "asroni.qa@mail.umy.ac.id",
+                password = "Password123",
+                role = UserRole.DOSEN,
+                prodi = "TI",
+                isActive = true,
+                courseAssignments = listOf(
+                    CourseAssignmentInput(kodeMk = "QA501", namaMk = "PAM", semester = "5", kelas = "A,B"),
+                    CourseAssignmentInput(kodeMk = "QA402", namaMk = "RPL", semester = "4", kelas = "C")
+                )
+            )
+        )
+        // Tolak MK dosen tanpa kelas atau format kelas tidak valid
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            addUser(
+                nama = "Dr. Asroni",
+                nomorInduk = "0512038999",
+                email = "asroni.qa@mail.umy.ac.id",
+                password = "Password123",
+                role = UserRole.DOSEN,
+                prodi = "TI",
+                isActive = true,
+                courseAssignments = listOf(
+                    CourseAssignmentInput(kodeMk = "QA501", namaMk = "PAM", semester = "5", kelas = "")
+                )
+            )
+        )
+        // Terima multi-MK dosen valid dengan kelas berbeda per MK
+        val addOk = addUser(
+            nama = "Dr. Asroni",
+            nomorInduk = "0512038999",
+            email = "asroni.qa@mail.umy.ac.id",
+            password = "Password123",
+            role = UserRole.DOSEN,
+            prodi = "TI",
+            isActive = true,
+            courseAssignments = listOf(
+                CourseAssignmentInput(kodeMk = "QA501", namaMk = "PAM", semester = "5", kelas = "A,B"),
+                CourseAssignmentInput(kodeMk = "QA303", namaMk = "IBD", semester = "3", kelas = "C,D")
+            )
+        )
+        assertTrue(addOk is UserSaveResult.Success)
+
+        // UpdateUserUseCase tolak kelas kosong atau semester tidak aktif, tapi terima multi-MK valid & list kosong
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            updateUser(
+                userId = dosenUser.id,
+                nama = dosenUser.nama,
+                nomorInduk = dosenUser.nomorInduk,
+                email = dosenUser.email,
+                role = UserRole.DOSEN,
+                prodi = dosenUser.prodi,
+                isActive = true,
+                courseAssignments = listOf(
+                    CourseAssignmentInput(kodeMk = "TI501", namaMk = "PAM", semester = "5", kelas = "")
+                )
+            )
+        )
+        assertEquals(
+            UserSaveResult.InvalidInput,
+            updateUser(
+                userId = dosenUser.id,
+                nama = dosenUser.nama,
+                nomorInduk = dosenUser.nomorInduk,
+                email = dosenUser.email,
+                role = UserRole.DOSEN,
+                prodi = dosenUser.prodi,
+                isActive = true,
+                courseAssignments = listOf(
+                    CourseAssignmentInput(kodeMk = "TI402", namaMk = "MK Genap", semester = "2", kelas = "A")
+                )
+            )
+        )
+        val editOk = updateUser(
+            userId = dosenUser.id,
+            nama = dosenUser.nama,
+            nomorInduk = dosenUser.nomorInduk,
+            email = dosenUser.email,
+            role = UserRole.DOSEN,
+            prodi = dosenUser.prodi,
+            isActive = true,
+            courseAssignments = listOf(
+                CourseAssignmentInput(kodeMk = "TI501", namaMk = "PAM", semester = "5", kelas = "A,E")
+            )
+        )
+        assertTrue(editOk is UserSaveResult.Success)
     }
 
     @Test

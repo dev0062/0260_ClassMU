@@ -901,7 +901,7 @@ fun ParallaxFilterScrollScaffold(
         }
     }
 
-    val nestedScrollConnection = remember(density) {
+    val nestedScrollConnection = remember(density, listState) {
         val hideThresholdPx = with(density) { 26.dp.toPx() }
         val showThresholdPx = with(density) { 18.dp.toPx() }
         object : NestedScrollConnection {

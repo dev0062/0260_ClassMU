@@ -169,12 +169,16 @@ class OfflineFirstClassMuRepository(
         }
     }
 
+    private fun rethrowIfAccountInactive(code: Int, errBody: String) {
+        if (code == 401 || (code == 403 && errBody.contains("dinonaktifkan", ignoreCase = true))) {
+            throw AccountInactiveException()
+        }
+    }
+
     private fun rethrowIfAccountInactive(err: Throwable) {
         val http = err as? HttpException ?: return
         val errBody = runCatching { http.response()?.errorBody()?.string() }.getOrNull().orEmpty()
-        if (http.code() == 401 || (http.code() == 403 && errBody.contains("dinonaktifkan", ignoreCase = true))) {
-            throw AccountInactiveException()
-        }
+        rethrowIfAccountInactive(http.code(), errBody)
     }
 
     private suspend fun syncAfterLogin(user: UserModel, bearerToken: String) {
@@ -279,11 +283,14 @@ class OfflineFirstClassMuRepository(
         return attempt.getOrDefault(false)
     }
 
-    private fun extractServerErrorMessage(err: HttpException): String? {
-        val raw = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
-        if (raw.isBlank()) return null
-        val match = Regex(""""(?:message|error)"\s*:\s*"([^"]+)"""").find(raw)
-        return match?.groupValues?.getOrNull(1)?.trim()?.ifBlank { null }
+    private fun extractServerErrorMessage(errBody: String): String? {
+        if (errBody.isBlank()) return null
+        val match = Regex(""""(?:message|error)"\s*:\s*"((?:\\.|[^"\\])+)"""").find(errBody)
+        return match?.groupValues?.getOrNull(1)
+            ?.replace("\\\"", "\"")
+            ?.replace("\\n", "\n")
+            ?.trim()
+            ?.ifBlank { null }
     }
 
     private suspend fun refreshAdminCatalogFromServer(bearerToken: String) {
@@ -380,13 +387,14 @@ class OfflineFirstClassMuRepository(
             val err = remoteAttempt.exceptionOrNull()
             if (err is HttpException) {
                 val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+                rethrowIfAccountInactive(err.code(), errBody)
                 return when (err.code()) {
                     409 -> if (errBody.contains("email", ignoreCase = true)) {
                         UserSaveResult.DuplicateEmail
                     } else {
                         UserSaveResult.DuplicateIdentifier
                     }
-                    else -> extractServerErrorMessage(err)?.let { UserSaveResult.ServerError(it) }
+                    else -> extractServerErrorMessage(errBody)?.let { UserSaveResult.ServerError(it) }
                         ?: UserSaveResult.InvalidInput
                 }
             }
@@ -464,6 +472,9 @@ class OfflineFirstClassMuRepository(
             val remoteUpdated = remoteAttempt.getOrNull()
             if (remoteUpdated != null) {
                 val existingPass = dao.getUserById(userId)?.passwordHash.orEmpty()
+                if (remoteUpdated.idUser != userId) {
+                    dao.deleteUserById(userId)
+                }
                 dao.insertUser(remoteUpdated.toEntity(localPassword = existingPass))
                 if (normalizedDtos != null) {
                     refreshAdminCatalogFromServer(bearerToken)
@@ -473,13 +484,14 @@ class OfflineFirstClassMuRepository(
             val err = remoteAttempt.exceptionOrNull()
             if (err is HttpException) {
                 val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+                rethrowIfAccountInactive(err.code(), errBody)
                 return when (err.code()) {
                     409 -> if (errBody.contains("email", ignoreCase = true)) {
                         UserSaveResult.DuplicateEmail
                     } else {
                         UserSaveResult.DuplicateIdentifier
                     }
-                    else -> extractServerErrorMessage(err)?.let { UserSaveResult.ServerError(it) }
+                    else -> extractServerErrorMessage(errBody)?.let { UserSaveResult.ServerError(it) }
                         ?: UserSaveResult.InvalidInput
                 }
             }
@@ -529,8 +541,9 @@ class OfflineFirstClassMuRepository(
         }
         val err = attempt.exceptionOrNull()
         if (err is HttpException) {
-            rethrowIfAccountInactive(err)
-            val msg = extractServerErrorMessage(err) ?: "Import CSV ditolak oleh server."
+            val errBody = runCatching { err.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+            rethrowIfAccountInactive(err.code(), errBody)
+            val msg = extractServerErrorMessage(errBody) ?: "Import CSV ditolak oleh server."
             return CsvImportResult(
                 createdUsers = 0,
                 reusedUsers = 0,

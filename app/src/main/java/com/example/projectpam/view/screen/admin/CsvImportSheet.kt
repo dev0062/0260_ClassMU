@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +65,9 @@ import com.example.projectpam.view.components.classMuTonalTextFieldColors
 import com.example.projectpam.view.theme.ClassMuTheme
 import com.example.projectpam.view.theme.MonoSmallTextStyle
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+
+private const val MAX_CSV_UPLOAD_BYTES = 512 * 1024
 
 private const val TEMPLATE_COMBINED =
     "role,nomor_induk,nama_lengkap,email,password,kode_mk,nama_mk,semester,kelas\n" +
@@ -118,9 +122,30 @@ fun CsvImportSheet(
         if (uri != null) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    stream.bufferedReader(Charsets.UTF_8).readText()
-                }.orEmpty()
-            }.onSuccess { content ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val read = stream.read(buf)
+                        if (read <= 0) break
+                        total += read
+                        if (total > MAX_CSV_UPLOAD_BYTES) {
+                            throw IllegalArgumentException("FILE_TOO_LARGE")
+                        }
+                        out.write(buf, 0, read)
+                    }
+                    out.toByteArray()
+                } ?: ByteArray(0)
+            }.onSuccess { bytes ->
+                val isZipXlsx = bytes.size >= 4 &&
+                    bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte() &&
+                    bytes[2] == 0x03.toByte() && bytes[3] == 0x04.toByte()
+                val hasBinaryNull = bytes.any { it == 0.toByte() }
+                if (isZipXlsx || hasBinaryNull) {
+                    localError = "File tampak bukan teks CSV (misal .xlsx). Di Excel, pilih Save As → CSV UTF-8 (.csv) lalu unggah ulang."
+                    return@onSuccess
+                }
+                val content = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
                 if (content.isBlank()) {
                     localError = "File CSV kosong atau tidak bisa dibaca."
                 } else {
@@ -129,8 +154,12 @@ fun CsvImportSheet(
                     localError = null
                     importResult = null
                 }
-            }.onFailure {
-                localError = "Gagal membaca file CSV yang dipilih."
+            }.onFailure { err ->
+                localError = if (err.message == "FILE_TOO_LARGE") {
+                    "Ukuran file CSV melebihi batas maksimal 512 KB."
+                } else {
+                    "Gagal membaca file CSV yang dipilih."
+                }
             }
         }
     }
@@ -195,17 +224,26 @@ fun CsvImportSheet(
                 ) {
                     FilterChip(
                         selected = selectedRoleMode == null,
-                        onClick = { selectedRoleMode = null },
+                        onClick = {
+                            selectedRoleMode = null
+                            importResult = null
+                        },
                         label = { Text("Gabungan") }
                     )
                     FilterChip(
                         selected = selectedRoleMode == UserRole.DOSEN,
-                        onClick = { selectedRoleMode = UserRole.DOSEN },
+                        onClick = {
+                            selectedRoleMode = UserRole.DOSEN
+                            importResult = null
+                        },
                         label = { Text("Dosen") }
                     )
                     FilterChip(
                         selected = selectedRoleMode == UserRole.MAHASISWA,
-                        onClick = { selectedRoleMode = UserRole.MAHASISWA },
+                        onClick = {
+                            selectedRoleMode = UserRole.MAHASISWA
+                            importResult = null
+                        },
                         label = { Text("Mahasiswa") }
                     )
                 }
@@ -227,15 +265,16 @@ fun CsvImportSheet(
                         filePicker.launch(arrayOf("text/*", "text/csv", "application/csv", "*/*"))
                     },
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.UploadFile,
                         contentDescription = null,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text("Pilih File .csv", maxLines = 1)
+                    Spacer(modifier = Modifier.size(5.dp))
+                    Text("Pilih .csv", maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = {
@@ -244,15 +283,16 @@ fun CsvImportSheet(
                         localError = null
                         importResult = null
                     },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Description,
                         contentDescription = null,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.size(4.dp))
-                    Text("Contoh")
+                    Text("Contoh", maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = {
@@ -260,12 +300,13 @@ fun CsvImportSheet(
                         cm.setPrimaryClip(ClipData.newPlainText("Template CSV ClassMU", template))
                         Toast.makeText(context, "Contoh CSV disalin", Toast.LENGTH_SHORT).show()
                     },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ContentCopy,
                         contentDescription = "Salin contoh CSV",
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -283,6 +324,7 @@ fun CsvImportSheet(
                 onValueChange = {
                     csvText = it
                     localError = null
+                    importResult = null
                 },
                 label = { Text("Isi CSV (bisa tempel / edit langsung)") },
                 placeholder = {
